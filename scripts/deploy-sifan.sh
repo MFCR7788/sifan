@@ -38,7 +38,15 @@ cd "$REPO_DIR"
 # ---------- 1. 拉取最新代码 ----------
 if [ "$SKIP_BUILD" -eq 0 ]; then
   log "拉取 GitHub 最新代码..."
-  git pull --ff-only origin main
+  # 国内网络下 git 传输层（github.com:443）经常 502，
+  # 此时代码可能已通过 scripts/push-via-api.py 同步到远端，
+  # 本地与远端已一致 —— 拉取失败不再中断，退回本地工作区继续部署。
+  if git pull --ff-only origin main; then
+    log "  ✓ 已同步到远端最新"
+  else
+    log "  ! 远端拉取失败（网络受限），改用本地工作区代码继续部署"
+    log "  本地 HEAD: $(git rev-parse --short HEAD)"
+  fi
 
   log "本地构建（Next.js production）..."
   rm -rf .next
