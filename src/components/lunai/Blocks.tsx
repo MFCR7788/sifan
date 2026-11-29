@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import Reveal from './Reveal';
+import SplitText, { TitleLine } from './SplitText';
 
 /**
  * 叙事页通用顶部 Hero：极简编辑风（白底 + 极小英文标签 + 超大标题）
@@ -32,11 +33,13 @@ export function LunaiHero({
               <span className="lunai-caps text-[0.62rem] text-mute">{eyebrow}</span>
             </Reveal>
           )}
-          <Reveal delay={90}>
-            <h1 className="lunai-display break-keep mt-6 text-[clamp(2.4rem,6.4vw,4.75rem)] text-snow">
-              {title}
-            </h1>
-          </Reveal>
+          <h1 className="lunai-display break-keep mt-6 text-[clamp(2.4rem,6.4vw,4.75rem)] text-snow">
+            {typeof title === 'string' ? (
+              <SplitText text={title} delay={140} stagger={30} />
+            ) : (
+              <TitleLine delay={80}>{title}</TitleLine>
+            )}
+          </h1>
           {description && (
             <Reveal delay={160}>
               <p className="mt-7 max-w-2xl text-base leading-relaxed text-mist md:text-lg md:leading-loose">

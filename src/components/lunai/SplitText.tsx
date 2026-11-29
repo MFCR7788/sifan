@@ -123,3 +123,52 @@ export function SplitLines({
     </Tag>
   );
 }
+
+/**
+ * 整块遮罩上移
+ *
+ * nggaigc 的 capability-title-line 手法：内容被一条看不见的边界挡住，
+ * 进入视口时整块从下方升起 —— 比逐字更适合含副标题、含 span 的复合标题。
+ */
+export function TitleLine({
+  children,
+  className = '',
+  delay = 0,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  delay?: number;
+}) {
+  const ref = useRef<HTMLSpanElement | null>(null);
+  const [inView, setInView] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setInView(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setInView(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.15, rootMargin: '0px 0px -40px 0px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  return (
+    <span
+      ref={ref}
+      className={`lunai-title-line ${inView ? 'lunai-title-line--in' : ''} ${className}`}
+      style={{ transitionDelay: `${delay}ms` }}
+    >
+      <span className="lunai-title-line-in">{children}</span>
+    </span>
+  );
+}

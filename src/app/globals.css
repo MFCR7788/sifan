@@ -173,6 +173,21 @@ body {
   animation-name: lunai-line-in-up;
 }
 
+/* 整块遮罩上移（复合标题 / 含副标题的标题） */
+.lunai-title-line {
+  display: block;
+  overflow: hidden;
+}
+.lunai-title-line-in {
+  display: block;
+  transform: translateY(105%);
+  transition: transform 0.95s var(--lunai-ease);
+  will-change: transform;
+}
+.lunai-title-line--in .lunai-title-line-in {
+  transform: translateY(0);
+}
+
 /* ============================================================
    微交互（复刻 nggaigc 的 hover 语言）
    ============================================================ */

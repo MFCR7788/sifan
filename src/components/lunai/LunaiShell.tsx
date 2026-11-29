@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import LunaiNav from './LunaiNav';
 import LunaiFooter from './LunaiFooter';
 import SmoothScroll, { ScrollProgress } from './SmoothScroll';
+import SplitText, { TitleLine } from './SplitText';
 
 /**
  * 路耐官网统一外壳
@@ -74,7 +75,11 @@ export function LunaiPageHeader({
           centered ? 'mx-auto max-w-4xl' : 'max-w-4xl'
         }`}
       >
-        {title}
+        {typeof title === 'string' ? (
+          <SplitText text={title} delay={120} stagger={30} />
+        ) : (
+          <TitleLine delay={60}>{title}</TitleLine>
+        )}
       </h1>
       {description && (
         <p
