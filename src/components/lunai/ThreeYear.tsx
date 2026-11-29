@@ -53,7 +53,7 @@ export default function ThreeYear() {
           <div className="mt-14 grid grid-cols-1 gap-6 lg:grid-cols-3">
             {years.map((y, i) => (
               <Reveal key={y.year} delay={i * 130}>
-                <article className="group relative h-full overflow-hidden rounded-xl border border-black/[0.07] bg-ink p-8 transition-all duration-500 hover:border-black/[0.1]">
+                <article className="lunai-hit group relative h-full overflow-hidden rounded-xl border border-black/[0.07] bg-ink p-8 transition-all duration-500 hover:border-black/[0.1]">
                   <div className="flex items-baseline gap-3">
                     <span className="lunai-num text-xs tracking-[0.3em] text-gold/88">
                       {y.year}
@@ -66,7 +66,7 @@ export default function ThreeYear() {
                     )}
                   </div>
 
-                  <h3 className="lunai-serif mt-4 text-[clamp(1.5rem,2.8vw,2rem)] text-snow">
+                  <h3 className="lunai-serif lunai-hit-title mt-4 text-[clamp(1.5rem,2.8vw,2rem)] text-snow">
                     {y.theme}
                   </h3>
 

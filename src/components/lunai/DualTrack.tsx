@@ -89,7 +89,7 @@ export default function DualTrack() {
         <div className="mt-14 grid grid-cols-1 gap-6 lg:grid-cols-2">
           {tracks.map((t, idx) => (
             <Reveal key={t.name} delay={idx * 140}>
-              <article className="group relative h-full overflow-hidden rounded-xl border border-black/[0.07] bg-white p-8 transition-all duration-500 hover:border-black/[0.1] md:p-10">
+              <article className="lunai-hit group relative h-full overflow-hidden rounded-xl border border-black/[0.07] bg-white p-8 transition-all duration-500 hover:border-black/[0.1] md:p-10">
                 {/* 顶部渐层 */}
                 <div
                   className={`pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b ${t.accent} to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100`}
@@ -100,7 +100,7 @@ export default function DualTrack() {
                   <span className="text-[0.6rem] uppercase tracking-[0.34em] text-gold/88">
                     {t.tag}
                   </span>
-                  <h3 className="lunai-serif mt-3 text-[clamp(1.75rem,3.4vw,2.5rem)] text-snow">
+                  <h3 className="lunai-serif lunai-hit-title mt-3 text-[clamp(1.75rem,3.4vw,2.5rem)] text-snow">
                     {t.name}
                   </h3>
                   <p className="mt-2 text-sm tracking-wide text-mist/95">{t.sub}</p>

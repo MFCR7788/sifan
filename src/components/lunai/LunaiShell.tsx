@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import LunaiNav from './LunaiNav';
 import LunaiFooter from './LunaiFooter';
+import SmoothScroll, { ScrollProgress } from './SmoothScroll';
 
 /**
  * 路耐官网统一外壳
@@ -32,6 +33,8 @@ export default function LunaiShell({
 }) {
   return (
     <div className={`min-h-screen bg-ink text-snow ${className}`}>
+      <SmoothScroll />
+      <ScrollProgress />
       {nav && <LunaiNav />}
       <main className={contentClassName}>{children}</main>
       {footer && <LunaiFooter />}

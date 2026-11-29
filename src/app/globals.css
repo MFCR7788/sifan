@@ -16,6 +16,7 @@
   --lunai-ink-2: #f7f7f5;       /* 浅表面 / 卡片底 */
   --lunai-ink-3: #efefec;       /* 次级表面 */
   --lunai-ink-4: #e4e4df;       /* 描边 / 分隔 */
+  --lunai-ink-deep: #080d18;    /* 墨蓝深底（预加载遮罩 / 深色强调块） */
 
   /* ===== 文字层级 ===== */
   --lunai-snow: #0a0a0a;        /* 主文字 近黑 */
@@ -30,6 +31,15 @@
 
   --lunai-line: rgba(200, 169, 106, 0.34); /* 金色分割线 */
   --lunai-line-soft: rgba(10, 10, 10, 0.08);
+
+  /* ===== 动效：统一缓动（沿用 nggaigc 的 cubic-bezier(.4,0,.1,1)） ===== */
+  --lunai-ease: cubic-bezier(0.4, 0, 0.1, 1);
+  --lunai-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --lunai-dur: 0.4s;
+  --lunai-dur-slow: 0.6s;
+
+  /* 滚动进度（0 → 1），由平滑滚动组件实时写入 */
+  --lunai-scroll: 0;
 }
 
 @theme inline {
@@ -85,9 +95,33 @@ body {
   50%      { opacity: 0.85; }
 }
 
+/* 逐字符入场（nggaigc 的 entry-char：字符从下方带轻微旋转归位） */
+@keyframes lunai-char-in {
+  from { opacity: 0; transform: translateY(0.58em) rotate(-2.5deg); }
+  to   { opacity: 1; transform: translateY(0) rotate(0deg); }
+}
+
+/* 遮罩退场 */
+@keyframes lunai-veil-out {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-2.5%); }
+}
+
+/* 首屏入场闸门：开场遮罩未放行前，暂停首屏的淡入动画，
+   否则动画会在遮罩背后空放一遍，用户看到的是「已经播完的静态画面」。 */
+.lunai-hero[data-ready='0'] .lunai-gate {
+  animation-play-state: paused;
+}
+
+/* 数字滚轮位 */
+@keyframes lunai-digit-roll {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-10em); }
+}
+
 .lunai-reveal {
   opacity: 0;
-  animation: lunai-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: lunai-rise 0.9s var(--lunai-ease-out) forwards;
 }
 .lunai-fade {
   opacity: 0;
@@ -96,7 +130,7 @@ body {
 .lunai-line-in {
   transform: scaleX(0);
   transform-origin: left;
-  animation: lunai-line 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: lunai-line 1s var(--lunai-ease-out) forwards;
 }
 .lunai-sweep::after {
   content: "";
@@ -109,6 +143,183 @@ body {
 .lunai-pulse {
   animation: lunai-pulse 3.4s ease-in-out infinite;
 }
+
+/* 逐字符入场容器：每个字符单独触发 */
+.lunai-char {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.58em) rotate(-2.5deg);
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
+}
+.lunai-char--in {
+  animation: lunai-char-in 0.85s var(--lunai-ease) forwards;
+}
+/* 字符之间的空格保持宽度 */
+.lunai-char--space {
+  width: 0.32em;
+}
+/* 行级入场：整行上移，不做旋转（长行旋转会失衡） */
+.lunai-char--line {
+  display: block;
+  transform: translateY(0.42em);
+  transform-origin: 50% 100%;
+}
+@keyframes lunai-line-in-up {
+  from { opacity: 0; transform: translateY(0.42em); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.lunai-char--line.lunai-char--in {
+  animation-name: lunai-line-in-up;
+}
+
+/* ============================================================
+   微交互（复刻 nggaigc 的 hover 语言）
+   ============================================================ */
+
+/* ① 文字上下翻滚：hover 时下层文字上移，露出上层同字
+      两层用 grid 叠在同一格，容器宽度自动取两者最大值，
+      否则 "Menu / Close" 这种宽度不同的状态切换会被裁掉半截。 */
+.lunai-roll {
+  position: relative;
+  display: inline-grid;
+  overflow: hidden;
+  vertical-align: top;
+  line-height: 1.2;
+}
+.lunai-roll > b {
+  grid-area: 1 / 1;
+  display: block;
+  font-weight: inherit;
+  transition: transform var(--lunai-dur) var(--lunai-ease);
+  will-change: transform;
+}
+.lunai-roll > b + b {
+  transform: translateY(100%);
+}
+.lunai-roll:hover > b:first-child,
+.lunai-roll:focus-visible > b:first-child {
+  transform: translateY(-100%);
+}
+.lunai-roll:hover > b + b,
+.lunai-roll:focus-visible > b + b {
+  transform: translateY(0);
+}
+
+/* ② CTA：文字左移让位，箭头从右侧补位 */
+.lunai-cta {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.lunai-cta > .lunai-cta-text {
+  display: inline-block;
+  transition: transform var(--lunai-dur) var(--lunai-ease);
+  will-change: transform;
+}
+.lunai-cta > .lunai-cta-arrow {
+  display: inline-block;
+  transform: translateX(0.9em);
+  opacity: 0;
+  transition:
+    transform var(--lunai-dur) var(--lunai-ease),
+    opacity 0.25s var(--lunai-ease);
+}
+.lunai-cta:hover > .lunai-cta-text,
+.lunai-cta:focus-visible > .lunai-cta-text {
+  transform: translateX(-1.15em);
+}
+.lunai-cta:hover > .lunai-cta-arrow,
+.lunai-cta:focus-visible > .lunai-cta-arrow {
+  transform: translateX(0);
+  opacity: 1;
+}
+
+/* ③ 卡片 hover：标题右移 6px，↗ 箭头旋转 45° */
+.lunai-hit .lunai-hit-title {
+  transition: transform var(--lunai-dur) var(--lunai-ease);
+  will-change: transform;
+}
+.lunai-hit:hover .lunai-hit-title,
+.lunai-hit:focus-within .lunai-hit-title {
+  transform: translateX(6px);
+}
+.lunai-hit .lunai-hit-arrow {
+  display: inline-block;
+  transition: transform var(--lunai-dur) var(--lunai-ease);
+  will-change: transform;
+}
+.lunai-hit:hover .lunai-hit-arrow,
+.lunai-hit:focus-within .lunai-hit-arrow {
+  transform: rotate(45deg);
+}
+
+/* ④ 顶部滚动进度条 */
+.lunai-progress {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  z-index: 60;
+  pointer-events: none;
+  transform-origin: left center;
+  transform: scaleX(var(--lunai-scroll, 0));
+  background: linear-gradient(90deg, var(--lunai-gold-dim), var(--lunai-gold));
+  opacity: 0;
+  transition: opacity 0.4s var(--lunai-ease);
+}
+.lunai-progress--on {
+  opacity: 1;
+}
+
+/* ⑤ 全屏菜单逐项错位进场 */
+.lunai-menu-item {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.5s var(--lunai-ease),
+    transform 0.5s var(--lunai-ease);
+  transition-delay: var(--open-delay, 0ms);
+}
+.lunai-menu-item--in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* MENU / CLOSE 状态互换：展开时第一层（Menu）上移，第二层（Close）归位 */
+.lunai-toggle-texts[aria-expanded="true"] > b:first-child {
+  transform: translateY(-100%);
+}
+.lunai-toggle-texts[aria-expanded="true"] > b + b {
+  transform: translateY(0);
+}
+/* 收起时不等延迟，避免拖尾 */
+.lunai-menu-item:not(.lunai-menu-item--in) {
+  transition-delay: 0ms;
+}
+
+/* ⑥ 预加载遮罩 */
+.lunai-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: var(--lunai-ink-deep, #080d18);
+  color: #fff;
+}
+.lunai-digit {
+  display: inline-block;
+  overflow: hidden;
+  width: 1ch;
+  height: var(--dh, 1em);
+  line-height: var(--dh, 1em);
+  vertical-align: top;
+}
+.lunai-digit > span {
+  display: block;
+  transition: transform 0.45s var(--lunai-ease);
+  will-change: transform;
+}
+
 
 /* ===== 标题：无衬线、更紧的字距（保留类名，切换字形） ===== */
 .lunai-serif {
@@ -186,7 +397,7 @@ body {
 /* 箭头 ↗ */
 .lunai-arrow {
   display: inline-block;
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform var(--lunai-dur) var(--lunai-ease);
 }
 .group:hover .lunai-arrow {
   transform: translate(3px, -3px);
@@ -223,10 +434,18 @@ html { scroll-behavior: smooth; }
 
 @media (prefers-reduced-motion: reduce) {
   .lunai-reveal, .lunai-fade, .lunai-line-in, .lunai-sweep::after,
-  .lunai-pulse, .lunai-arrow-down {
+  .lunai-pulse, .lunai-arrow-down, .lunai-char, .lunai-veil {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
+  }
+  .lunai-roll > b,
+  .lunai-cta > .lunai-cta-text,
+  .lunai-cta > .lunai-cta-arrow,
+  .lunai-hit .lunai-hit-title,
+  .lunai-hit .lunai-hit-arrow,
+  .lunai-menu-item {
+    transition: none !important;
   }
   html { scroll-behavior: auto; }
 }

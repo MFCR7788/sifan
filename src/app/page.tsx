@@ -11,6 +11,8 @@ import StoreModel from '@/components/lunai/StoreModel';
 import SupplyChain from '@/components/lunai/SupplyChain';
 import Partnership from '@/components/lunai/Partnership';
 import ThreeYear from '@/components/lunai/ThreeYear';
+import Preloader from '@/components/lunai/Preloader';
+import SmoothScroll, { ScrollProgress } from '@/components/lunai/SmoothScroll';
 
 /**
  * 路耐 LUNAI 公司官网首页
@@ -19,6 +21,9 @@ import ThreeYear from '@/components/lunai/ThreeYear';
 export default function Home() {
   return (
     <div className="min-h-screen bg-ink text-snow">
+      <Preloader />
+      <SmoothScroll />
+      <ScrollProgress />
       <LunaiNav />
 
       <main>

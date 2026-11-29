@@ -101,14 +101,20 @@ export function LunaiFeatureCard({
 }) {
   return (
     <Reveal className={className}>
-      <article className="group relative h-full rounded-xl border border-black/[0.07] bg-white p-7 transition-all duration-500 hover:border-black/[0.1] md:p-8">
+      <article className="lunai-hit group relative h-full rounded-xl border border-black/[0.07] bg-white p-7 transition-all duration-500 hover:border-black/[0.1] md:p-8">
         <span className="absolute inset-x-0 top-0 h-px scale-x-0 bg-gold/70 transition-transform duration-500 group-hover:scale-x-100" />
         {index && (
-          <div className="lunai-num text-xs tracking-[0.32em] text-gold/85">
+          <div className="flex items-center gap-2.5 text-xs tracking-[0.32em] text-gold/85">
             {index}
+            <span
+              className="lunai-hit-arrow text-[0.7rem] tracking-normal text-mute/70"
+              aria-hidden="true"
+            >
+              ↗
+            </span>
           </div>
         )}
-        <h3 className="lunai-serif mt-4 text-lg leading-snug text-snow">
+        <h3 className="lunai-serif lunai-hit-title mt-4 text-lg leading-snug text-snow">
           {title}
         </h3>
         {description && (

@@ -16,6 +16,13 @@ const navItems = [
 
 /**
  * 路耐官网导航（极简编辑风）
+ *
+ * 动效沿用 nggaigc 的交互语言：
+ *  - 导航项 hover 时文字上下翻滚（下层文字上移，顶出同字）
+ *  - CTA hover 时文字左移让位、箭头从右侧补位
+ *  - 移动端 MENU / CLOSE 双层文字翻滚 + 圆点旋转 270°
+ *  - 全屏菜单逐项错位进场（--open-delay 递增）
+ *
  * 与原 Navigation（SaaS 业务系统导航）并存，互不影响：
  * 官网层用本组件，SaaS 页面继续用原组件，登录态与充值等逻辑零风险。
  */
@@ -52,14 +59,17 @@ export default function LunaiNav() {
             <BrandMark size="md" variant="dark" priority />
           </Link>
 
-          <nav className="hidden items-center gap-8 md:flex">
+          <nav className="hidden items-center gap-9 md:flex">
             {navItems.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="text-[0.82rem] tracking-wide text-mist transition-colors duration-300 hover:text-snow"
+                className="lunai-roll text-[0.82rem] tracking-wide text-mist transition-colors duration-300 hover:text-snow"
               >
-                {item.name}
+                <b>{item.name}</b>
+                <b className="text-gold-dim" aria-hidden="true">
+                  {item.name}
+                </b>
               </Link>
             ))}
           </nav>
@@ -67,9 +77,12 @@ export default function LunaiNav() {
           <div className="hidden items-center gap-2.5 md:flex">
             <Link
               href="/login"
-              className="rounded-full bg-snow px-5 py-2.5 text-[0.82rem] font-medium tracking-wide text-white transition-opacity hover:opacity-80"
+              className="lunai-cta group inline-flex items-center justify-center gap-2 rounded-full bg-snow px-5 py-2.5 text-[0.82rem] font-medium tracking-wide text-white transition-opacity hover:opacity-85"
             >
-              系统登录
+              <span className="lunai-cta-text">系统登录</span>
+              <span className="lunai-cta-arrow text-[0.7rem]" aria-hidden="true">
+                ↗
+              </span>
             </Link>
             <Link
               href="/contact"
@@ -79,31 +92,37 @@ export default function LunaiNav() {
             </Link>
           </div>
 
-          {/* 移动端菜单按钮 */}
+          {/* 移动端菜单按钮 —— MENU / CLOSE 文字翻滚 + 圆点旋转 */}
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
-            className="flex h-10 w-10 items-center justify-center rounded-full border border-black/[0.1] text-snow md:hidden"
+            className="flex items-center gap-2.5 py-2 text-snow md:hidden"
             aria-label={open ? '关闭菜单' : '打开菜单'}
             aria-expanded={open}
           >
-            <span className="relative block h-[10px] w-[18px]">
-              <span
-                className={`absolute left-0 block h-px w-full bg-current transition-all duration-300 ${
-                  open ? 'top-1 rotate-45' : 'top-0'
-                }`}
-              />
-              <span
-                className={`absolute left-0 block h-px w-full bg-current transition-all duration-300 ${
-                  open ? 'top-1 -rotate-45' : 'top-2'
-                }`}
-              />
+            <span
+              className="lunai-roll lunai-toggle-texts text-[0.78rem] font-medium uppercase tracking-[0.18em]"
+              aria-expanded={open}
+            >
+              <b>Menu</b>
+              <b aria-hidden="true">Close</b>
+            </span>
+            <span
+              className="flex items-center gap-[3px] transition-transform duration-500"
+              style={{
+                transform: open ? 'rotate(270deg)' : 'rotate(0deg)',
+              }}
+              aria-hidden="true"
+            >
+              {[0, 1, 2].map((i) => (
+                <span key={i} className="block h-[3px] w-[3px] rounded-full bg-current" />
+              ))}
             </span>
           </button>
         </div>
       </header>
 
-      {/* 移动端抽屉 */}
+      {/* 移动端全屏菜单 —— 逐项错位进场 */}
       <div
         className={`fixed inset-0 z-40 bg-white transition-opacity duration-300 md:hidden ${
           open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
@@ -111,25 +130,20 @@ export default function LunaiNav() {
         aria-hidden={!open}
       >
         <div className="flex h-full flex-col px-6 pb-10 pt-[92px]">
-          <div className="mb-8 border-b border-black/[0.07] pb-8">
-            <BrandMark size="lg" variant="dark" />
-          </div>
-
-          <nav className="flex flex-col gap-1">
+          <nav className="flex flex-col gap-1 border-t border-black/[0.07] pt-6">
             {navItems.map((item, i) => (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={() => setOpen(false)}
-                className="lunai-display break-keep border-b border-black/[0.07] py-5 text-[1.75rem] text-snow transition-colors hover:text-gold-dim"
-                style={{
-                  transitionDelay: `${i * 40}ms`,
-                  opacity: open ? 1 : 0,
-                  transform: open ? 'translateY(0)' : 'translateY(10px)',
-                  transition:
-                    'opacity 400ms ease, transform 400ms ease, color 200ms ease',
-                }}
+                className={`lunai-menu-item lunai-display break-keep border-b border-black/[0.07] py-5 text-[1.75rem] text-snow ${
+                  open ? 'lunai-menu-item--in' : ''
+                }`}
+                style={{ '--open-delay': `${120 + i * 55}ms` } as React.CSSProperties}
               >
+                <span className="lunai-num mr-4 align-super text-[0.6rem] tracking-[0.2em] text-mute">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
                 {item.name}
               </Link>
             ))}
@@ -139,9 +153,12 @@ export default function LunaiNav() {
             <Link
               href="/login"
               onClick={() => setOpen(false)}
-              className="block rounded-full bg-snow px-6 py-3.5 text-center text-sm font-medium text-white"
+              className="lunai-cta group block rounded-full bg-snow px-6 py-3.5 text-center text-sm font-medium text-white"
             >
-              系统登录
+              <span className="lunai-cta-text">系统登录</span>
+              <span className="lunai-cta-arrow" aria-hidden="true">
+                ↗
+              </span>
             </Link>
             <Link
               href="/contact"

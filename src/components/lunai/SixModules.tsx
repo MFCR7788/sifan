@@ -75,20 +75,28 @@ export default function SixModules() {
         <div className="mt-14 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-black/[0.07] bg-black/[0.035] md:grid-cols-2 lg:grid-cols-3">
           {modules.map((m, i) => (
             <Reveal key={m.no} delay={(i % 3) * 100}>
-              <article className="group relative h-full bg-ink-2 p-8 transition-colors duration-500 hover:bg-white md:p-9">
+              <article className="lunai-hit group relative h-full bg-ink-2 p-8 transition-colors duration-500 hover:bg-white md:p-9">
                 {/* 悬停金线 */}
                 <span className="absolute inset-x-0 top-0 h-px scale-x-0 bg-gold/70 transition-transform duration-500 group-hover:scale-x-100" />
 
                 <div className="flex items-start justify-between gap-4">
-                  <span className="lunai-num text-2xl font-light text-gold/92 transition-colors duration-500 group-hover:text-gold-dim">
-                    {m.no}
+                  <span className="flex items-center gap-2.5">
+                    <span className="lunai-num text-2xl font-light text-gold/92 transition-colors duration-500 group-hover:text-gold-dim">
+                      {m.no}
+                    </span>
+                    <span
+                      className="lunai-hit-arrow text-sm text-mute/70"
+                      aria-hidden="true"
+                    >
+                      ↗
+                    </span>
                   </span>
                   <span className="rounded-full border border-black/[0.09] px-3 py-1 text-[0.62rem] tracking-[0.2em] text-mist/78">
                     {m.name}
                   </span>
                 </div>
 
-                <h3 className="lunai-serif mt-6 text-xl leading-snug text-snow">
+                <h3 className="lunai-serif lunai-hit-title mt-6 text-xl leading-snug text-snow">
                   {m.title}
                 </h3>
 

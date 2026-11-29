@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import Reveal from './Reveal';
+import SplitText from './SplitText';
 
 /**
  * 区块标题：极小英文标签 + 超大无衬线中文标题 + 右侧序号指示
@@ -51,7 +52,11 @@ export default function SectionHeading({
           centered ? 'mx-auto max-w-4xl' : 'max-w-4xl'
         }`}
       >
-        {title}
+        {typeof title === 'string' ? (
+          <SplitText text={title} delay={120} stagger={34} />
+        ) : (
+          title
+        )}
       </h2>
 
       {description && (
