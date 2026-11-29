@@ -89,7 +89,7 @@ export default function FranchisePage() {
           <>
             加盟合作
 
-            <span className="mt-2.5 block text-[0.38em] font-normal tracking-[0.05em] text-mist/72">
+            <span className="mt-2.5 block text-[0.38em] font-normal tracking-[0.05em] text-mist/85">
               一个可复制的门店模型
             </span>
           </>
@@ -98,7 +98,7 @@ export default function FranchisePage() {
       >
         <Link
           href="/contact"
-          className="inline-flex items-center justify-center rounded-full bg-gradient-to-r from-gold-light to-gold px-8 py-3.5 text-sm font-semibold tracking-wide text-ink transition-shadow duration-300 hover:shadow-[0_0_36px_-8px_rgba(200,169,106,0.6)]"
+          className="inline-flex items-center justify-center rounded-full bg-snow px-8 py-3.5 text-sm font-semibold tracking-wide text-white transition-opacity duration-300 hover:opacity-85"
         >
           联系我们：{SITE.hotline}
         </Link>
@@ -107,7 +107,7 @@ export default function FranchisePage() {
       {/* 渠道矩阵 */}
       <LunaiSection tone="ink2">
         <Reveal>
-          <h2 className="lunai-serif text-balance text-[clamp(1.75rem,4vw,2.75rem)] text-snow">
+          <h2 className="lunai-serif break-keep text-[clamp(1.75rem,4vw,2.75rem)] text-snow">
             渠道矩阵
           </h2>
           <p className="mt-5 max-w-2xl text-sm leading-relaxed text-mist/92 md:text-base">
@@ -116,12 +116,12 @@ export default function FranchisePage() {
         </Reveal>
 
         <Reveal delay={120} className="mt-12">
-          <div className="overflow-x-auto rounded-xl border border-white/10">
+          <div className="overflow-x-auto rounded-xl border border-black/[0.07]">
             <table className="w-full min-w-[720px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-white/10 bg-ink-2/70">
+                <tr className="border-b border-black/[0.07] bg-white">
                   {['渠道类型', '合作方', '合作模式', '当前状态'].map((h) => (
-                    <th key={h} className="px-5 py-4 text-[0.62rem] font-normal uppercase tracking-[0.2em] text-mist/72">
+                    <th key={h} className="px-5 py-4 text-[0.62rem] font-normal uppercase tracking-[0.2em] text-mist/85">
                       {h}
                     </th>
                   ))}
@@ -131,7 +131,7 @@ export default function FranchisePage() {
                 {channelMatrix.map((c) => (
                   <tr
                     key={c.partner}
-                    className="border-b border-white/[0.07] transition-colors duration-300 last:border-0 hover:bg-white/[0.03]"
+                    className="border-b border-black/[0.07] transition-colors duration-300 last:border-0 hover:bg-black/[0.03]"
                   >
                     <td className="px-5 py-5">
                       <span className="lunai-serif text-base text-snow/85">{c.type}</span>
@@ -139,7 +139,7 @@ export default function FranchisePage() {
                     <td className="px-5 py-5 text-sm text-mist/92">{c.partner}</td>
                     <td className="px-5 py-5 text-sm text-gold/85">{c.model}</td>
                     <td className="px-5 py-5">
-                      <span className="rounded-full border border-gold/25 bg-gold/[0.07] px-3 py-1 text-xs text-gold/80">
+                      <span className="rounded-full border border-black/[0.09] bg-gold/[0.07] px-3 py-1 text-xs text-gold/92">
                         {c.status}
                       </span>
                     </td>
@@ -155,30 +155,30 @@ export default function FranchisePage() {
       <LunaiSection>
         <div className="grid grid-cols-1 gap-14 lg:grid-cols-2">
           <Reveal>
-            <h2 className="lunai-serif text-[clamp(1.6rem,3.4vw,2.25rem)] text-snow">
+            <h2 className="lunai-serif break-keep text-[clamp(1.6rem,3.4vw,2.25rem)] text-snow">
               店中店合作要素
             </h2>
             <p className="mt-5 text-sm leading-relaxed text-mist/92">
               渠道方出场地、卖场与收银系统；品牌方出品牌、标准、人员与货盘。库存与卖场共用，无需首批压货。
             </p>
-            <dl className="mt-9 overflow-hidden rounded-xl border border-white/10">
+            <dl className="mt-9 overflow-hidden rounded-xl border border-black/[0.07]">
               {storeElements.map((f) => (
                 <div
                   key={f.k}
-                  className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-white/[0.07] bg-ink-2/60 px-6 py-4 last:border-0"
+                  className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-black/[0.07] bg-white px-6 py-4 last:border-0"
                 >
                   <dt className="text-sm text-mist/80">{f.k}</dt>
-                  <dd className="lunai-num text-base text-gold">{f.v}</dd>
+                  <dd className="lunai-num text-base text-gold-dim">{f.v}</dd>
                 </div>
               ))}
             </dl>
           </Reveal>
 
           <Reveal delay={120}>
-            <h2 className="lunai-serif text-[clamp(1.6rem,3.4vw,2.25rem)] text-snow">
+            <h2 className="lunai-serif break-keep text-[clamp(1.6rem,3.4vw,2.25rem)] text-snow">
               加盟政策
             </h2>
-            <div className="mt-9 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 sm:grid-cols-2">
+            <div className="mt-9 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-black/[0.07] bg-black/[0.035] sm:grid-cols-2">
               {policies.map((p) => (
                 <div key={p.title} className="bg-ink-2 p-6">
                   <h3 className="lunai-serif text-base text-snow">{p.title}</h3>
@@ -193,7 +193,7 @@ export default function FranchisePage() {
       {/* 单店经济模型 */}
       <LunaiSection tone="ink2">
         <Reveal>
-          <h2 className="lunai-serif text-balance text-[clamp(1.75rem,4vw,2.75rem)] text-snow">
+          <h2 className="lunai-serif break-keep text-[clamp(1.75rem,4vw,2.75rem)] text-snow">
             单店经济模型
           </h2>
           <p className="mt-5 max-w-2xl text-sm leading-relaxed text-mist/92 md:text-base">
@@ -202,12 +202,12 @@ export default function FranchisePage() {
         </Reveal>
 
         <Reveal delay={120} className="mt-12">
-          <div className="overflow-x-auto rounded-xl border border-white/10">
+          <div className="overflow-x-auto rounded-xl border border-black/[0.07]">
             <table className="w-full min-w-[820px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-white/10 bg-ink-2/70">
+                <tr className="border-b border-black/[0.07] bg-white">
                   {['档位', '月销', '综合毛利率', '毛利', '抽佣 9%', '人力（含五险）', '月净利', '评估'].map((h) => (
-                    <th key={h} className="px-5 py-4 text-[0.62rem] font-normal uppercase tracking-[0.2em] text-mist/72">
+                    <th key={h} className="px-5 py-4 text-[0.62rem] font-normal uppercase tracking-[0.2em] text-mist/85">
                       {h}
                     </th>
                   ))}
@@ -217,12 +217,12 @@ export default function FranchisePage() {
                 {tiers.map((t) => (
                   <tr
                     key={t.name}
-                    className={`border-b border-white/[0.07] transition-colors duration-300 last:border-0 hover:bg-white/[0.03] ${
+                    className={`border-b border-black/[0.07] transition-colors duration-300 last:border-0 hover:bg-black/[0.03] ${
                       t.highlight ? 'bg-gold/[0.05]' : ''
                     }`}
                   >
                     <td className="px-5 py-5">
-                      <span className={`lunai-serif text-base ${t.highlight ? 'text-gold' : 'text-snow/85'}`}>
+                      <span className={`lunai-serif text-base ${t.highlight ? 'text-gold-dim' : 'text-snow/85'}`}>
                         {t.name}
                       </span>
                     </td>
@@ -231,7 +231,7 @@ export default function FranchisePage() {
                     <td className="lunai-num px-5 py-5 text-sm text-mist/92">¥{t.gross.toLocaleString()}</td>
                     <td className="lunai-num px-5 py-5 text-sm text-mist/92">¥{t.comm.toLocaleString()}</td>
                     <td className="lunai-num px-5 py-5 text-sm text-mist/92">¥{t.labor.toLocaleString()}</td>
-                    <td className="lunai-num px-5 py-5 text-sm font-semibold text-gold">¥{t.net.toLocaleString()}</td>
+                    <td className="lunai-num px-5 py-5 text-sm font-semibold text-gold-dim">¥{t.net.toLocaleString()}</td>
                     <td className="px-5 py-5 text-sm text-snow/85">{t.verdict}</td>
                   </tr>
                 ))}
@@ -240,7 +240,7 @@ export default function FranchisePage() {
           </div>
           <p className="mt-6 text-sm leading-relaxed text-mist/85">
             9 月开学季为路耐少年主推节点，单月为全年最强；9 月底至 12 月由路耐户外秋冬首发错峰承接，365 天无淡季。
-            <Link href="/solution" className="ml-2 text-gold underline-offset-4 hover:underline">
+            <Link href="/solution" className="ml-2 text-gold-dim underline-offset-4 hover:underline">
               查看完整错峰排布与复制路径
             </Link>
           </p>
@@ -251,16 +251,16 @@ export default function FranchisePage() {
       <LunaiSection>
         <div className="grid grid-cols-1 gap-14 lg:grid-cols-12">
           <Reveal className="lg:col-span-5">
-            <h2 className="lunai-serif text-[clamp(1.6rem,3.4vw,2.25rem)] text-snow">
+            <h2 className="lunai-serif break-keep text-[clamp(1.6rem,3.4vw,2.25rem)] text-snow">
               区域公司制
-              <span className="mt-2.5 block text-[0.42em] font-normal tracking-[0.05em] text-mist/72">
+              <span className="mt-2.5 block text-[0.42em] font-normal tracking-[0.05em] text-mist/85">
                 3 人编制
               </span>
             </h2>
-            <ul className="mt-9 space-y-px overflow-hidden rounded-xl border border-white/10 bg-white/10">
+            <ul className="mt-9 space-y-px overflow-hidden rounded-xl border border-black/[0.07] bg-black/[0.035]">
               {regionTeam.map((r) => (
                 <li key={r.role} className="bg-ink-2 p-6">
-                  <h3 className="lunai-serif text-base text-gold">{r.role}</h3>
+                  <h3 className="lunai-serif text-base text-gold-dim">{r.role}</h3>
                   <p className="mt-1.5 text-sm text-mist/92">{r.duty}</p>
                 </li>
               ))}
@@ -271,27 +271,27 @@ export default function FranchisePage() {
           </Reveal>
 
           <Reveal delay={120} className="lg:col-span-7">
-            <h2 className="lunai-serif text-[clamp(1.6rem,3.4vw,2.25rem)] text-snow">
+            <h2 className="lunai-serif break-keep text-[clamp(1.6rem,3.4vw,2.25rem)] text-snow">
               单店复制路径
             </h2>
-            <div className="mt-9 space-y-px overflow-hidden rounded-xl border border-white/10 bg-white/10">
+            <div className="mt-9 space-y-px overflow-hidden rounded-xl border border-black/[0.07] bg-black/[0.035]">
               {expandPath.map((p, i) => (
                 <div key={p.stage} className="bg-ink-2 p-6">
                   <div className="flex items-baseline gap-4">
-                    <span className="lunai-num text-xs text-gold/55">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="lunai-num text-xs text-gold/85">{String(i + 1).padStart(2, '0')}</span>
                     <h3 className="lunai-serif text-base text-snow">{p.stage}</h3>
                   </div>
                   <dl className="mt-3 space-y-1.5 pl-8 text-sm">
                     <div className="flex gap-3">
-                      <dt className="shrink-0 text-mist/55">关键动作</dt>
+                      <dt className="shrink-0 text-mist/82">关键动作</dt>
                       <dd className="text-snow/85">{p.action}</dd>
                     </div>
                     <div className="flex gap-3">
-                      <dt className="shrink-0 text-mist/55">验证标准</dt>
+                      <dt className="shrink-0 text-mist/82">验证标准</dt>
                       <dd className="text-snow/85">{p.check}</dd>
                     </div>
                     <div className="flex gap-3">
-                      <dt className="shrink-0 text-mist/55">推进方式</dt>
+                      <dt className="shrink-0 text-mist/82">推进方式</dt>
                       <dd className="text-mist/92">{p.way}</dd>
                     </div>
                   </dl>
@@ -303,8 +303,8 @@ export default function FranchisePage() {
 
         {/* 授权合规 */}
         <Reveal delay={160} className="mt-16">
-          <div className="rounded-xl border border-gold/25 bg-gradient-to-br from-gold/[0.07] to-transparent px-8 py-10 md:px-12">
-            <p className="text-xs uppercase tracking-[0.32em] text-gold/75">渠道授权口径</p>
+          <div className="rounded-xl border border-black/[0.09] bg-gradient-to-br from-gold/[0.07] to-transparent px-8 py-10 md:px-12">
+            <p className="text-xs uppercase tracking-[0.32em] text-gold/92">渠道授权口径</p>
             <h3 className="lunai-serif mt-4 text-[clamp(1.35rem,2.6vw,1.85rem)] text-snow">
               先授权、后投放
             </h3>
@@ -319,13 +319,13 @@ export default function FranchisePage() {
       <LunaiSection tone="ink2">
         <div className="grid grid-cols-1 gap-14 lg:grid-cols-2">
           <Reveal>
-            <h2 className="lunai-serif text-[clamp(1.6rem,3.4vw,2.25rem)] text-snow">
+            <h2 className="lunai-serif break-keep text-[clamp(1.6rem,3.4vw,2.25rem)] text-snow">
               加盟流程
             </h2>
             <ol className="mt-9 space-y-6">
               {flow.map((f) => (
                 <li key={f.no} className="flex items-start gap-5">
-                  <span className="lunai-num lunai-serif flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-gold/[0.07] text-base text-gold">
+                  <span className="lunai-num lunai-serif flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-black/18 bg-gold/[0.07] text-base text-gold-dim">
                     {f.no}
                   </span>
                   <div>
@@ -338,14 +338,14 @@ export default function FranchisePage() {
           </Reveal>
 
           <Reveal delay={120}>
-            <h2 className="lunai-serif text-[clamp(1.6rem,3.4vw,2.25rem)] text-snow">
+            <h2 className="lunai-serif break-keep text-[clamp(1.6rem,3.4vw,2.25rem)] text-snow">
               品牌支持
             </h2>
-            <ul className="mt-9 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10">
+            <ul className="mt-9 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-black/[0.07] bg-black/[0.035]">
               {supports.map((s) => (
                 <li key={s.title} className="flex items-start gap-4 bg-ink-2 p-6">
                   <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gold/15">
-                    <svg className="h-3.5 w-3.5 text-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="h-3.5 w-3.5 text-gold-dim" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
                     </svg>
                   </span>
@@ -363,10 +363,10 @@ export default function FranchisePage() {
       {/* CTA */}
       <LunaiSection>
         <Reveal>
-          <div className="rounded-xl border border-gold/25 bg-gradient-to-br from-gold/[0.08] to-transparent px-8 py-14 text-center md:px-14 md:py-20">
-            <p className="lunai-serif text-[clamp(1.75rem,4.4vw,2.75rem)] leading-tight text-snow">
+          <div className="rounded-xl border border-black/[0.09] bg-gradient-to-br from-gold/[0.08] to-transparent px-8 py-14 text-center md:px-14 md:py-20">
+            <p className="lunai-serif break-keep text-[clamp(1.75rem,4.4vw,2.75rem)] leading-tight text-snow">
               山高路远
-              <span className="mx-3 text-gold/45">·</span>
+              <span className="mx-3 text-gold/92">·</span>
               <span className="lunai-grad">一件路耐</span>
             </p>
             <p className="mx-auto mt-6 max-w-xl text-sm leading-relaxed text-mist/95">
@@ -375,13 +375,13 @@ export default function FranchisePage() {
             <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
               <Link
                 href="/contact"
-                className="inline-flex items-center justify-center rounded-full bg-gradient-to-r from-gold-light to-gold px-9 py-4 text-sm font-semibold tracking-wide text-ink transition-shadow duration-300 hover:shadow-[0_0_36px_-8px_rgba(200,169,106,0.6)]"
+                className="inline-flex items-center justify-center rounded-full bg-snow px-9 py-4 text-sm font-semibold tracking-wide text-white transition-opacity duration-300 hover:opacity-85"
               >
                 联系我们：{SITE.hotline}
               </Link>
               <Link
                 href="/solution"
-                className="inline-flex items-center justify-center rounded-full border border-white/18 px-9 py-4 text-sm tracking-wide text-snow/90 transition-colors duration-300 hover:border-gold/60 hover:text-gold"
+                className="inline-flex items-center justify-center rounded-full border border-black/[0.1] px-9 py-4 text-sm tracking-wide text-snow/90 transition-colors duration-300 hover:border-black/30 hover:text-gold-dim"
               >
                 查看运营模式
               </Link>

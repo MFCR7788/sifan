@@ -152,7 +152,7 @@ function PaymentSuccessContent() {
 							</div>
 						)}
 						<div className="flex items-start gap-3">
-							<div className="w-8 h-8 bg-gold rounded-full flex items-center justify-center text-white text-sm font-medium flex-shrink-0">
+							<div className="w-8 h-8 bg-gold rounded-full flex items-center justify-center text-snow text-sm font-medium flex-shrink-0">
 								1
 							</div>
 							<div>
@@ -161,7 +161,7 @@ function PaymentSuccessContent() {
 							</div>
 						</div>
 						<div className="flex items-start gap-3">
-							<div className="w-8 h-8 bg-gold rounded-full flex items-center justify-center text-white text-sm font-medium flex-shrink-0">
+							<div className="w-8 h-8 bg-gold rounded-full flex items-center justify-center text-snow text-sm font-medium flex-shrink-0">
 								2
 							</div>
 							<div>
@@ -170,7 +170,7 @@ function PaymentSuccessContent() {
 							</div>
 						</div>
 						<div className="flex items-start gap-3">
-							<div className="w-8 h-8 bg-gold rounded-full flex items-center justify-center text-white text-sm font-medium flex-shrink-0">
+							<div className="w-8 h-8 bg-gold rounded-full flex items-center justify-center text-snow text-sm font-medium flex-shrink-0">
 								3
 							</div>
 							<div>
@@ -185,7 +185,7 @@ function PaymentSuccessContent() {
 				<div className="space-y-3">
 					<Link
 						href="/"
-						className="block w-full py-3 px-6 bg-gradient-to-r from-gold-light to-gold text-ink rounded-xl font-semibold hover:brightness-105 text-center transition-all duration-200"
+						className="block w-full py-3 px-6 bg-snow text-white rounded-xl font-semibold hover:brightness-105 text-center transition-all duration-200"
 					>
 						返回首页
 					</Link>

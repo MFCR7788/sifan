@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import Reveal from './Reveal';
 
 /**
- * 叙事页通用顶部 Hero：深色渐层 + 网格纹理 + 品牌标识
+ * 叙事页通用顶部 Hero：极简编辑风（白底 + 极小英文标签 + 超大标题）
  */
 export function LunaiHero({
   eyebrow,
@@ -21,46 +21,25 @@ export function LunaiHero({
 }) {
   return (
     <section
-      className={`relative overflow-hidden bg-ink ${
-        compact ? 'pb-16 pt-32 md:pb-20 md:pt-40' : 'pb-20 pt-32 md:pb-28 md:pt-44'
+      className={`relative bg-white ${
+        compact ? 'pb-16 pt-28 md:pb-20 md:pt-36' : 'pb-20 pt-28 md:pb-28 md:pt-40'
       }`}
     >
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(110% 80% at 50% 0%, #16233c 0%, #0d1526 48%, #080d18 100%)',
-        }}
-        aria-hidden="true"
-      />
-      <div className="absolute inset-0 lunai-grid opacity-60" aria-hidden="true" />
-      <div
-        className="absolute -right-32 top-0 h-[28rem] w-[28rem] rounded-full blur-3xl"
-        style={{
-          background:
-            'radial-gradient(circle, rgba(200,169,106,0.12) 0%, transparent 70%)',
-        }}
-        aria-hidden="true"
-      />
-
-      <div className="relative mx-auto max-w-[1400px] px-6 sm:px-10 md:px-16">
+      <div className="mx-auto max-w-[1440px] px-6 sm:px-10 md:px-12">
         <div className="max-w-4xl">
           {eyebrow && (
-            <Reveal className="flex items-center gap-4">
-              <span className="h-px w-8 bg-gold/45" />
-              <span className="text-xs uppercase tracking-[0.4em] text-gold/75">
-                {eyebrow}
-              </span>
+            <Reveal>
+              <span className="lunai-caps text-[0.62rem] text-mute">{eyebrow}</span>
             </Reveal>
           )}
           <Reveal delay={90}>
-            <h1 className="lunai-serif mt-6 text-balance text-[clamp(2.25rem,6vw,4.25rem)] leading-[1.15] text-snow">
+            <h1 className="lunai-display break-keep mt-6 text-[clamp(2.4rem,6.4vw,4.75rem)] text-snow">
               {title}
             </h1>
           </Reveal>
           {description && (
             <Reveal delay={160}>
-              <p className="mt-7 max-w-2xl text-base leading-relaxed text-mist/85 md:text-lg md:leading-loose">
+              <p className="mt-7 max-w-2xl text-base leading-relaxed text-mist md:text-lg md:leading-loose">
                 {description}
               </p>
             </Reveal>
@@ -122,10 +101,10 @@ export function LunaiFeatureCard({
 }) {
   return (
     <Reveal className={className}>
-      <article className="group relative h-full rounded-xl border border-white/10 bg-ink-3/40 p-7 transition-all duration-500 hover:border-gold/30 md:p-8">
+      <article className="group relative h-full rounded-xl border border-black/[0.07] bg-white p-7 transition-all duration-500 hover:border-black/[0.1] md:p-8">
         <span className="absolute inset-x-0 top-0 h-px scale-x-0 bg-gold/70 transition-transform duration-500 group-hover:scale-x-100" />
         {index && (
-          <div className="lunai-num text-xs tracking-[0.32em] text-gold/55">
+          <div className="lunai-num text-xs tracking-[0.32em] text-gold/85">
             {index}
           </div>
         )}
@@ -136,7 +115,7 @@ export function LunaiFeatureCard({
           <p className="mt-3 text-sm leading-relaxed text-mist/95">{description}</p>
         )}
         {points && points.length > 0 && (
-          <ul className="mt-5 space-y-2 border-t border-white/10 pt-5">
+          <ul className="mt-5 space-y-2 border-t border-black/[0.07] pt-5">
             {points.map((p) => (
               <li key={p} className="flex gap-2.5 text-sm leading-relaxed text-mist/92">
                 <span className="mt-[0.6rem] h-px w-2.5 shrink-0 bg-gold/55" />
@@ -164,7 +143,7 @@ export function LunaiLightCard({
 }) {
   return (
     <Reveal className={className}>
-      <div className="overflow-hidden rounded-xl border border-white/10 bg-white">
+      <div className="overflow-hidden rounded-xl border border-black/[0.07] bg-white">
         {title && (
           <div className="border-b border-gray-100 px-7 py-5">
             <h3 className="lunai-serif text-lg text-gray-900">{title}</h3>

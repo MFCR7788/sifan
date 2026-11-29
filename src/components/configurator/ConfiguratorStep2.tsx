@@ -337,8 +337,8 @@ export default function ConfiguratorStep2({ config, updateConfig, onNext, onPrev
                             ${isSelected
                               ? 'border-gold bg-gold/15'
                               : feature.price > 0
-                                ? 'border-gray-200 bg-white hover:border-gold/45'
-                                : 'border-gray-100 bg-gray-50 hover:border-gold/35'
+                                ? 'border-gray-200 bg-white hover:border-black/20'
+                                : 'border-gray-100 bg-gray-50 hover:border-black/[0.1]'
                             }
                             ${isIncluded ? 'cursor-not-allowed' : (isPremiumOrUltimate && !isOptional ? 'cursor-not-allowed' : 'cursor-pointer')}
                           `}
@@ -350,7 +350,7 @@ export default function ConfiguratorStep2({ config, updateConfig, onNext, onPrev
                                 : 'border-gray-300'
                             }`}>
                               {isSelected && (
-                                <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <svg className="w-3 h-3 text-snow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                                 </svg>
                               )}

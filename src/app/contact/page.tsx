@@ -192,7 +192,7 @@ export default function ContactPage() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full py-4 bg-gradient-to-r from-gold-light to-gold text-ink rounded-full text-sm font-semibold tracking-wide hover:brightness-105 transition-[filter] disabled:opacity-50 min-h-[44px] flex items-center justify-center"
+                  className="w-full py-4 bg-snow text-white rounded-full text-sm font-semibold tracking-wide hover:brightness-105 transition-[filter] disabled:opacity-50 min-h-[44px] flex items-center justify-center"
                 >
                   {isSubmitting ? '提交中...' : '提交留言'}
                 </button>

@@ -49,12 +49,12 @@ function Stat({
   return (
     <Reveal
       delay={delay}
-      className="group relative border-t border-white/10 px-0 py-8 transition-colors duration-500 hover:border-gold/40 md:px-8"
+      className="group relative border-t border-black/[0.07] px-0 py-8 transition-colors duration-500 hover:border-black/18 md:px-8"
     >
       <div className="lunai-num lunai-serif flex items-baseline text-[clamp(2rem,4.2vw,3.25rem)] leading-none text-snow">
-        {prefix && <span className="mr-1 text-gold/80">{prefix}</span>}
+        {prefix && <span className="mr-1 text-gold/92">{prefix}</span>}
         {v.toFixed(decimals)}
-        {suffix && <span className="ml-1 text-gold/80">{suffix}</span>}
+        {suffix && <span className="ml-1 text-gold/92">{suffix}</span>}
       </div>
       <div className="mt-4 text-sm tracking-wide text-snow/85">{label}</div>
       {note && (
@@ -97,7 +97,7 @@ export default function StatsBar() {
   ];
 
   return (
-    <section className="relative border-y border-white/10 bg-ink">
+    <section className="relative border-y border-black/[0.07] bg-ink">
       <div className="mx-auto max-w-[1400px] px-6 sm:px-10 md:px-16">
         <div
           ref={ref}

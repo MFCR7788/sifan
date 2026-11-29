@@ -53,11 +53,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           >
             {toast.type === 'success' ? (
               <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gold/[0.07]0 flex items-center justify-center">
-                <CheckCircle className="w-5 h-5 text-white" />
+                <CheckCircle className="w-5 h-5 text-snow" />
               </div>
             ) : (
               <div className="flex-shrink-0 w-8 h-8 rounded-full bg-red-500 flex items-center justify-center">
-                <AlertCircle className="w-5 h-5 text-white" />
+                <AlertCircle className="w-5 h-5 text-snow" />
               </div>
             )}
             <div className="flex-1 text-sm font-medium text-gray-900">

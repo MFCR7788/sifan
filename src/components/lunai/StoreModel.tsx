@@ -87,15 +87,15 @@ export default function StoreModel() {
 
         {/* 经济模型表 */}
         <Reveal delay={120} className="mt-14">
-          <div className="overflow-x-auto rounded-xl border border-white/10">
+          <div className="overflow-x-auto rounded-xl border border-black/[0.07]">
             <table className="w-full min-w-[720px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-white/10 bg-white/[0.03]">
+                <tr className="border-b border-black/[0.07] bg-black/[0.03]">
                   {['档位', '月销', '综合毛利率', '毛利', '抽佣 9%', '人力（含五险）', '月净利', '评估'].map(
                     (h) => (
                       <th
                         key={h}
-                        className="px-5 py-4 text-[0.62rem] font-normal uppercase tracking-[0.2em] text-mist/72"
+                        className="px-5 py-4 text-[0.62rem] font-normal uppercase tracking-[0.2em] text-mist/85"
                       >
                         {h}
                       </th>
@@ -107,14 +107,14 @@ export default function StoreModel() {
                 {tiers.map((t) => (
                   <tr
                     key={t.name}
-                    className={`border-b border-white/[0.07] transition-colors duration-300 last:border-0 hover:bg-white/[0.03] ${
+                    className={`border-b border-black/[0.07] transition-colors duration-300 last:border-0 hover:bg-black/[0.03] ${
                       t.highlight ? 'bg-gold/[0.05]' : ''
                     }`}
                   >
                     <td className="px-5 py-5">
                       <span
                         className={`lunai-serif text-base ${
-                          t.highlight ? 'text-gold' : 'text-snow/85'
+                          t.highlight ? 'text-gold-dim' : 'text-snow/85'
                         }`}
                       >
                         {t.name}
@@ -136,7 +136,7 @@ export default function StoreModel() {
                     <td className="lunai-num px-5 py-5">
                       <span
                         className={`text-base font-medium ${
-                          t.highlight ? 'text-gold' : 'text-snow/85'
+                          t.highlight ? 'text-gold-dim' : 'text-snow/85'
                         }`}
                       >
                         ¥{t.net.toLocaleString()}
@@ -150,7 +150,7 @@ export default function StoreModel() {
               </tbody>
             </table>
           </div>
-          <p className="mt-4 text-xs leading-relaxed text-mist/72">
+          <p className="mt-4 text-xs leading-relaxed text-mist/85">
             测算口径：50 ㎡ 双品类卖场，2 人编制（主 + 副）含五险；店租、水电与物料维护按门店实际分摊计入。
           </p>
         </Reveal>
@@ -158,7 +158,7 @@ export default function StoreModel() {
         {/* 错峰主推 */}
         <div className="mt-16 grid grid-cols-1 gap-10 lg:grid-cols-12">
           <Reveal className="lg:col-span-5">
-            <div className="text-[0.62rem] uppercase tracking-[0.32em] text-gold/70">
+            <div className="text-[0.62rem] uppercase tracking-[0.32em] text-gold/90">
               错峰主推
             </div>
             <h3 className="lunai-serif mt-4 text-[clamp(1.6rem,3vw,2.25rem)] leading-snug text-snow">
@@ -171,19 +171,19 @@ export default function StoreModel() {
           </Reveal>
 
           <div className="lg:col-span-7">
-            <ol className="space-y-px overflow-hidden rounded-lg border border-white/10 bg-white/10">
+            <ol className="space-y-px overflow-hidden rounded-lg border border-black/[0.07] bg-black/[0.035]">
               {seasons.map((s, i) => (
                 <Reveal
                   as="li"
                   key={s.time}
                   delay={i * 80}
-                  className={`flex flex-col gap-1.5 bg-ink-2 px-6 py-5 transition-colors duration-300 hover:bg-ink-3/70 sm:flex-row sm:items-center sm:gap-6 ${
+                  className={`flex flex-col gap-1.5 bg-ink-2 px-6 py-5 transition-colors duration-300 hover:bg-white sm:flex-row sm:items-center sm:gap-6 ${
                     s.strong ? 'border-l-2 border-l-gold' : 'border-l-2 border-l-transparent'
                   }`}
                 >
                   <span
                     className={`lunai-num min-w-[7.5rem] text-sm ${
-                      s.strong ? 'text-gold' : 'text-mist/78'
+                      s.strong ? 'text-gold-dim' : 'text-mist/78'
                     }`}
                   >
                     {s.time}
@@ -200,25 +200,25 @@ export default function StoreModel() {
 
         {/* 复制路径 */}
         <Reveal delay={160} className="mt-16">
-          <div className="text-[0.62rem] uppercase tracking-[0.32em] text-gold/70">
+          <div className="text-[0.62rem] uppercase tracking-[0.32em] text-gold/90">
             单店复制路径
           </div>
-          <div className="mt-6 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 md:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-black/[0.07] bg-black/[0.035] md:grid-cols-2 lg:grid-cols-4">
             {path.map((p, i) => (
-              <div key={p.stage} className="bg-ink-2 p-7 transition-colors duration-500 hover:bg-ink-3/70">
+              <div key={p.stage} className="bg-ink-2 p-7 transition-colors duration-500 hover:bg-white">
                 <div className="flex items-center gap-3">
-                  <span className="lunai-num text-xs text-gold/60">
+                  <span className="lunai-num text-xs text-gold/88">
                     {String(i + 1).padStart(2, '0')}
                   </span>
                   <span className="h-px w-5 bg-gold/35" />
                 </div>
                 <h4 className="lunai-serif mt-4 text-lg text-snow">{p.stage}</h4>
                 <p className="mt-2.5 text-sm leading-relaxed text-mist/95">{p.action}</p>
-                <div className="mt-4 border-t border-white/10 pt-3">
-                  <div className="text-[0.58rem] uppercase tracking-[0.24em] text-mist/62">
+                <div className="mt-4 border-t border-black/[0.07] pt-3">
+                  <div className="text-[0.58rem] uppercase tracking-[0.24em] text-mist/75">
                     验证标准
                   </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-gold/70">{p.verify}</p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-gold/90">{p.verify}</p>
                 </div>
               </div>
             ))}

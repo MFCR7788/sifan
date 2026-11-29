@@ -21,7 +21,7 @@ export default function AppsPage() {
           <>
             应用中心
             
-            <span className="mt-2.5 block text-[0.38em] font-normal tracking-[0.05em] text-mist/45">
+            <span className="mt-2.5 block text-[0.38em] font-normal tracking-[0.05em] text-mist/78">
               公司系统模块统一入口
             </span>
           </>

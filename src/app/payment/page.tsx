@@ -182,7 +182,7 @@ function PaymentContent() {
 									}`}
 								>
 									<div className="w-10 h-10 bg-green-600 rounded-lg flex items-center justify-center">
-										<span className="text-white text-xl">💬</span>
+										<span className="text-snow text-xl">💬</span>
 									</div>
 									<div className="text-left">
 										<div className="font-medium text-gray-900">微信支付</div>
@@ -191,7 +191,7 @@ function PaymentContent() {
 									{paymentMethod === 'wechat' && (
 										<div className="ml-auto">
 											<div className="w-6 h-6 bg-green-600 rounded-full flex items-center justify-center">
-												<svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+												<svg className="w-4 h-4 text-snow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 													<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
 												</svg>
 											</div>
@@ -208,7 +208,7 @@ function PaymentContent() {
 									}`}
 								>
 									<div className="w-10 h-10 bg-gold rounded-lg flex items-center justify-center">
-										<span className="text-white text-xl">💳</span>
+										<span className="text-snow text-xl">💳</span>
 									</div>
 									<div className="text-left">
 										<div className="font-medium text-gray-900">支付宝</div>
@@ -217,7 +217,7 @@ function PaymentContent() {
 									{paymentMethod === 'alipay' && (
 										<div className="ml-auto">
 											<div className="w-6 h-6 bg-gold rounded-full flex items-center justify-center">
-												<svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+												<svg className="w-4 h-4 text-snow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 													<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
 												</svg>
 											</div>
@@ -234,7 +234,7 @@ function PaymentContent() {
 									}`}
 								>
 									<div className="w-10 h-10 bg-orange-600 rounded-lg flex items-center justify-center">
-										<span className="text-white text-xl">🏦</span>
+										<span className="text-snow text-xl">🏦</span>
 									</div>
 									<div className="text-left">
 										<div className="font-medium text-gray-900">银行转账</div>
@@ -243,7 +243,7 @@ function PaymentContent() {
 									{paymentMethod === 'bank_transfer' && (
 										<div className="ml-auto">
 											<div className="w-6 h-6 bg-orange-600 rounded-full flex items-center justify-center">
-												<svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+												<svg className="w-4 h-4 text-snow" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 													<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
 												</svg>
 											</div>
@@ -291,7 +291,7 @@ function PaymentContent() {
 											</p>
 											<button
 												onClick={handleConfirmPayment}
-												className="w-full py-3 px-6 bg-orange-600 text-white rounded-xl font-medium hover:bg-orange-700 hover:scale-105 transition-all duration-200"
+												className="w-full py-3 px-6 bg-orange-600 text-snow rounded-xl font-medium hover:bg-orange-700 hover:scale-105 transition-all duration-200"
 											>
 												我已完成银行转账
 											</button>
@@ -321,7 +321,7 @@ function PaymentContent() {
 										</div>
 										<button
 											onClick={handleConfirmPayment}
-											className="w-full max-w-xs py-3 px-6 bg-gold text-ink rounded-xl font-medium hover:brightness-105 hover:scale-105 transition-all duration-200"
+											className="w-full max-w-xs py-3 px-6 bg-gold text-on-gold rounded-xl font-medium hover:brightness-105 hover:scale-105 transition-all duration-200"
 										>
 											我已完成支付
 										</button>

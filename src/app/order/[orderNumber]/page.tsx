@@ -244,7 +244,7 @@ export default function OrderDetailPage() {
           <p className="text-gray-600 mb-6">{error || '订单不存在'}</p>
           <button
             onClick={() => router.push('/configurator')}
-            className="px-6 py-3 bg-gradient-to-r from-gold-light to-gold text-ink rounded-xl font-semibold hover:brightness-105 transition-colors"
+            className="px-6 py-3 bg-snow text-white rounded-xl font-semibold hover:brightness-105 transition-colors"
           >
             返回定制页面
           </button>
@@ -262,7 +262,7 @@ export default function OrderDetailPage() {
         <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
           {/* 打印按钮区域（打印时不显示） */}
           {!printing && (
-            <div className="bg-ink-2 text-snow border border-white/10 px-6 py-4 flex items-center justify-between">
+            <div className="bg-ink-2 text-snow border border-black/[0.07] px-6 py-4 flex items-center justify-between">
               <div>
                 <h1 className="text-xl font-semibold">定制方案订单</h1>
                 <p className="text-sm text-gray-300 mt-1">订单号: {order.orderNumber}</p>
@@ -270,7 +270,7 @@ export default function OrderDetailPage() {
               <div className="flex gap-3">
                 <button
                   onClick={() => router.push('/configurator')}
-                  className="px-4 py-2 bg-gold/15 text-gold rounded-lg hover:bg-gold/25 transition-colors flex items-center gap-2"
+                  className="px-4 py-2 bg-gold/15 text-gold-dim rounded-lg hover:bg-gold/25 transition-colors flex items-center gap-2"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -279,7 +279,7 @@ export default function OrderDetailPage() {
                 </button>
                 <button
                   onClick={handlePrint}
-                  className="px-4 py-2 bg-gold text-ink rounded-lg hover:brightness-105 transition-colors flex items-center gap-2"
+                  className="px-4 py-2 bg-gold text-on-gold rounded-lg hover:brightness-105 transition-colors flex items-center gap-2"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
@@ -301,7 +301,7 @@ export default function OrderDetailPage() {
             {/* 订单基本信息 */}
             <div className="mb-8">
               <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                <span className="w-8 h-8 bg-gold text-ink rounded-lg flex items-center justify-center text-sm">1</span>
+                <span className="w-8 h-8 bg-gold text-on-gold rounded-lg flex items-center justify-center text-sm">1</span>
                 订单信息
               </h2>
               <div className="grid grid-cols-2 gap-4 bg-gray-50 rounded-xl p-4">
@@ -335,10 +335,10 @@ export default function OrderDetailPage() {
             {/* 业务场景 */}
             <div className="mb-8">
               <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                <span className="w-8 h-8 bg-gold text-ink rounded-lg flex items-center justify-center text-sm">2</span>
+                <span className="w-8 h-8 bg-gold text-on-gold rounded-lg flex items-center justify-center text-sm">2</span>
                 业务场景
               </h2>
-              <div className="bg-gold/[0.07] rounded-xl p-4 border-2 border-gold/35">
+              <div className="bg-gold/[0.07] rounded-xl p-4 border-2 border-black/[0.1]">
                 <p className="text-lg font-semibold text-gold-dim">{platformNames[order.platform] || order.platform}</p>
               </div>
             </div>
@@ -347,7 +347,7 @@ export default function OrderDetailPage() {
             {order.selectedFeatures && order.selectedFeatures.length > 0 && (
               <div className="mb-8">
                 <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                  <span className="w-8 h-8 bg-gold text-ink rounded-lg flex items-center justify-center text-sm">3</span>
+                  <span className="w-8 h-8 bg-gold text-on-gold rounded-lg flex items-center justify-center text-sm">3</span>
                   核心功能
                 </h2>
                 <div className="space-y-4">
@@ -385,7 +385,7 @@ export default function OrderDetailPage() {
             {order.valueServices && order.valueServices.length > 0 && (
               <div className="mb-8">
                 <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                  <span className="w-8 h-8 bg-gold text-ink rounded-lg flex items-center justify-center text-sm">4</span>
+                  <span className="w-8 h-8 bg-gold text-on-gold rounded-lg flex items-center justify-center text-sm">4</span>
                   增值服务
                 </h2>
                 <div className="bg-gray-50 rounded-xl p-4">
@@ -406,10 +406,10 @@ export default function OrderDetailPage() {
             {/* 价格信息 */}
             <div className="mb-8">
               <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                <span className="w-8 h-8 bg-gold text-ink rounded-lg flex items-center justify-center text-sm">5</span>
+                <span className="w-8 h-8 bg-gold text-on-gold rounded-lg flex items-center justify-center text-sm">5</span>
                 价格明细
               </h2>
-              <div className="bg-gradient-to-r from-gold/[0.06] to-gold/15 rounded-xl p-6 border-2 border-gold/35">
+              <div className="bg-gradient-to-r from-gold/[0.06] to-gold/15 rounded-xl p-6 border-2 border-black/[0.1]">
                 <div className="flex justify-between items-center mb-4">
                   <span className="text-gray-700">年度总价</span>
                   <span className="text-3xl font-bold text-gold-dim">¥{order.totalPrice.toLocaleString()}/年</span>
@@ -427,7 +427,7 @@ export default function OrderDetailPage() {
             {order.notes && (
               <div className="mb-8">
                 <h2 className="text-xl font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                  <span className="w-8 h-8 bg-gold text-ink rounded-lg flex items-center justify-center text-sm">6</span>
+                  <span className="w-8 h-8 bg-gold text-on-gold rounded-lg flex items-center justify-center text-sm">6</span>
                   备注说明
                 </h2>
                 <div className="bg-gray-50 rounded-xl p-4">

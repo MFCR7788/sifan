@@ -57,7 +57,7 @@ export default function ConfiguratorPage() {
           </p>
           <Link
             href="/solution"
-            className="inline-block px-8 py-3 bg-gradient-to-r from-gold-light to-gold text-ink rounded-full text-sm font-semibold hover:brightness-105 hover:scale-105 hover:shadow-lg transition-all duration-200"
+            className="inline-block px-8 py-3 bg-snow text-white rounded-full text-sm font-semibold hover:brightness-105 hover:scale-105 hover:shadow-lg transition-all duration-200"
           >
             了解定制方案的详细信息
           </Link>
@@ -77,7 +77,7 @@ export default function ConfiguratorPage() {
                   className={`
                     w-12 h-12 rounded-full flex items-center justify-center font-semibold text-lg transition-all duration-300
                     ${config.step >= step
-                      ? 'bg-gold text-ink'
+                      ? 'bg-gold text-on-gold'
                       : 'bg-gray-200 text-gray-600'
                     }
                   `}

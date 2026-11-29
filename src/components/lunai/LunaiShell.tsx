@@ -63,14 +63,11 @@ export function LunaiPageHeader({
         <div
           className={`flex items-center gap-4 ${centered ? 'justify-center' : ''}`}
         >
-          <span className="h-px w-8 bg-gold/45" />
-          <span className="text-xs uppercase tracking-[0.4em] text-gold/75">
-            {eyebrow}
-          </span>
+          <span className="lunai-caps text-[0.62rem] text-mute">{eyebrow}</span>
         </div>
       )}
       <h1
-        className={`lunai-serif mt-5 text-balance text-[clamp(2rem,5vw,3.5rem)] leading-[1.2] text-snow ${
+        className={`lunai-display break-keep mt-6 text-[clamp(2.2rem,5.4vw,4rem)] text-snow ${
           centered ? 'mx-auto max-w-4xl' : 'max-w-4xl'
         }`}
       >
@@ -107,7 +104,7 @@ export function LunaiCard({
 }) {
   return (
     <section
-      className={`rounded-xl border border-white/10 bg-white shadow-[0_18px_50px_-24px_rgba(0,0,0,0.7)] ${className}`}
+      className={`rounded-xl border border-black/[0.07] bg-white shadow-[0_18px_50px_-24px_rgba(0,0,0,0.7)] ${className}`}
     >
       {(title || description) && (
         <header className="border-b border-gray-100 px-7 py-6 md:px-9">

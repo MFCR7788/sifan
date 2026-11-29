@@ -28,7 +28,7 @@ export default function PartnerPage() {
           <>
             渠道合作中心
             
-            <span className="mt-2.5 block text-[0.38em] font-normal tracking-[0.05em] text-mist/45">
+            <span className="mt-2.5 block text-[0.38em] font-normal tracking-[0.05em] text-mist/78">
               建设中
             </span>
           </>
@@ -37,7 +37,7 @@ export default function PartnerPage() {
       >
         <Link
           href="/contact"
-          className="inline-flex items-center justify-center rounded-full bg-gradient-to-r from-gold-light to-gold px-8 py-3.5 text-sm font-semibold tracking-wide text-ink transition-shadow duration-300 hover:shadow-[0_0_36px_-8px_rgba(200,169,106,0.6)]"
+          className="inline-flex items-center justify-center rounded-full bg-snow px-8 py-3.5 text-sm font-semibold tracking-wide text-white transition-opacity duration-300 hover:opacity-85"
         >
           洽谈合作：{SITE.hotline}
         </Link>
@@ -47,21 +47,21 @@ export default function PartnerPage() {
         <Reveal>
           <div className="flex items-center gap-4">
             <h2 className="lunai-serif text-xl text-snow">规划中的能力</h2>
-            <span className="h-px flex-1 bg-white/10" />
+            <span className="h-px flex-1 bg-black/[0.035]" />
           </div>
         </Reveal>
 
         <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2">
           {planned.map((p, i) => (
             <Reveal key={p.t} delay={i * 90}>
-              <article className="relative h-full rounded-xl border border-white/10 bg-ink-3/40 p-7">
+              <article className="relative h-full rounded-xl border border-black/[0.07] bg-white p-7">
                 <div className="flex items-start gap-4">
-                  <span className="lunai-num mt-1 text-xs text-gold/55">
+                  <span className="lunai-num mt-1 text-xs text-gold/85">
                     {String(i + 1).padStart(2, '0')}
                   </span>
                   <div>
                     <h3 className="lunai-serif text-base text-snow">{p.t}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-mist/70">
+                    <p className="mt-2 text-sm leading-relaxed text-mist/85">
                       {p.d}
                     </p>
                   </div>
@@ -72,7 +72,7 @@ export default function PartnerPage() {
         </div>
 
         <Reveal delay={200} className="mt-12">
-          <div className="rounded-xl border border-gold/20 bg-gradient-to-r from-gold/[0.07] to-transparent p-7">
+          <div className="rounded-xl border border-black/[0.09] bg-gradient-to-r from-gold/[0.07] to-transparent p-7">
             <p className="lunai-serif text-lg text-snow">
               这是一块已经留好位置的积木
             </p>

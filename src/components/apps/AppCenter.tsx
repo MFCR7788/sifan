@@ -32,8 +32,8 @@ function ModuleCard({
         <span
           className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border text-xl transition-colors duration-500 ${
             locked
-              ? 'border-white/10 bg-white/[0.04] text-mist/35'
-              : 'border-gold/25 bg-gold/[0.07] text-gold'
+              ? 'border-black/[0.07] bg-black/[0.04] text-mist/75'
+              : 'border-black/[0.09] bg-gold/[0.07] text-gold-dim'
           }`}
         >
           {module.icon}
@@ -47,7 +47,7 @@ function ModuleCard({
 
       <h3
         className={`lunai-serif mt-5 text-lg leading-snug transition-colors duration-300 ${
-          locked ? 'text-mist/55' : 'text-snow group-hover:text-gold-light'
+          locked ? 'text-mist/82' : 'text-snow group-hover:text-gold-light'
         }`}
       >
         {module.name}
@@ -55,7 +55,7 @@ function ModuleCard({
 
       <p
         className={`mt-2.5 text-sm leading-relaxed ${
-          locked ? 'text-mist/40' : 'text-mist/75'
+          locked ? 'text-mist/75' : 'text-mist/75'
         }`}
       >
         {module.shortDesc}
@@ -68,8 +68,8 @@ function ModuleCard({
               key={t}
               className={`rounded-md border px-2 py-0.5 text-[0.68rem] ${
                 locked
-                  ? 'border-white/8 text-mist/35'
-                  : 'border-white/10 text-mist/60'
+                  ? 'border-black/8 text-mist/75'
+                  : 'border-black/[0.07] text-mist/85'
               }`}
             >
               {t}
@@ -78,13 +78,13 @@ function ModuleCard({
         </div>
       )}
 
-      <div className="mt-5 flex items-center justify-between border-t border-white/[0.08] pt-4">
-        <span className="lunai-num text-[0.68rem] tracking-wide text-mist/40">
+      <div className="mt-5 flex items-center justify-between border-t border-black/[0.08] pt-4">
+        <span className="lunai-num text-[0.68rem] tracking-wide text-mist/75">
           {module.version ? `v${module.version}` : module.category}
         </span>
         <span
           className={`text-xs tracking-wide transition-colors duration-300 ${
-            locked ? 'text-mist/30' : 'text-gold/70 group-hover:text-gold'
+            locked ? 'text-mist/75' : 'text-gold/90 group-hover:text-gold-dim'
           }`}
         >
           {locked ? lockHint || '需授权' : '进入 →'}
@@ -95,7 +95,7 @@ function ModuleCard({
 
   if (locked) {
     return (
-      <div className="group relative h-full rounded-xl border border-white/[0.07] bg-ink-3/20 p-7">
+      <div className="group relative h-full rounded-xl border border-black/[0.07] bg-ink-3/20 p-7">
         {inner}
       </div>
     );
@@ -106,7 +106,7 @@ function ModuleCard({
       href={module.href}
       target={module.external ? '_blank' : undefined}
       rel={module.external ? 'noreferrer' : undefined}
-      className="group relative block h-full rounded-xl border border-white/10 bg-ink-3/40 p-7 transition-all duration-500 hover:-translate-y-1 hover:border-gold/35 hover:bg-ink-3/70"
+      className="group relative block h-full rounded-xl border border-black/[0.07] bg-white p-7 transition-all duration-500 hover:-translate-y-1 hover:border-black/[0.1] hover:bg-white"
     >
       <span className="absolute inset-x-0 top-0 h-px scale-x-0 bg-gold/70 transition-transform duration-500 group-hover:scale-x-100" />
       {inner}
@@ -151,8 +151,8 @@ export default function AppCenter() {
             onClick={() => setCategory(c)}
             className={`rounded-full border px-4 py-2 text-xs tracking-[0.16em] transition-all duration-300 ${
               category === c
-                ? 'border-gold/50 bg-gold/[0.12] text-gold'
-                : 'border-white/10 text-mist/60 hover:border-white/20 hover:text-mist/85'
+                ? 'border-black/22 bg-gold/[0.12] text-gold-dim'
+                : 'border-black/[0.07] text-mist/85 hover:border-black/20 hover:text-mist/85'
             }`}
           >
             {c}
@@ -168,10 +168,10 @@ export default function AppCenter() {
             <Reveal key={group.category}>
               <div className="flex items-center gap-4">
                 <h2 className="lunai-serif text-xl text-snow">{group.category}</h2>
-                <span className="lunai-num text-xs text-mist/40">
+                <span className="lunai-num text-xs text-mist/75">
                   {group.items.length}
                 </span>
-                <span className="h-px flex-1 bg-white/10" />
+                <span className="h-px flex-1 bg-black/[0.035]" />
               </div>
 
               <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -188,11 +188,11 @@ export default function AppCenter() {
         <Reveal delay={160}>
           <div className="mt-16">
             <div className="flex items-center gap-4">
-              <h2 className="lunai-serif text-xl text-mist/60">需授权</h2>
-              <span className="lunai-num text-xs text-mist/35">
+              <h2 className="lunai-serif text-xl text-mist/85">需授权</h2>
+              <span className="lunai-num text-xs text-mist/75">
                 {lockedCount}
               </span>
-              <span className="h-px flex-1 bg-white/[0.06]" />
+              <span className="h-px flex-1 bg-black/[0.06]" />
             </div>
 
             <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -205,13 +205,13 @@ export default function AppCenter() {
             </div>
 
             {!isLoading && !user && (
-              <div className="mt-8 flex flex-col items-start gap-4 rounded-xl border border-gold/20 bg-gold/[0.05] p-6 sm:flex-row sm:items-center sm:justify-between">
+              <div className="mt-8 flex flex-col items-start gap-4 rounded-xl border border-black/[0.09] bg-gold/[0.05] p-6 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-sm text-mist/75">
                   登录后即可解锁属于你的应用模块与数据。
                 </p>
                 <Link
                   href="/login"
-                  className="shrink-0 rounded-full bg-gradient-to-r from-gold-light to-gold px-6 py-2.5 text-sm font-semibold text-ink transition-shadow hover:shadow-[0_0_30px_-8px_rgba(200,169,106,0.6)]"
+                  className="shrink-0 rounded-full bg-snow px-6 py-2.5 text-sm font-semibold text-white transition-shadow hover:shadow-[0_0_30px_-8px_rgba(200,169,106,0.6)]"
                 >
                   系统登录
                 </Link>

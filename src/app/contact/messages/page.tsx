@@ -126,7 +126,7 @@ export default function ContactMessagesPage() {
 
           {/* Stats */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-            <div className="p-6 bg-white/5 backdrop-blur-sm rounded-xl border border-white/10">
+            <div className="p-6 bg-black/[0.02] backdrop-blur-sm rounded-xl border border-black/[0.07]">
               <div className="text-3xl font-bold text-cyan-400 mb-2">{messages.length}</div>
               <div className="text-gray-400">总留言数</div>
             </div>
@@ -153,7 +153,7 @@ export default function ContactMessagesPage() {
             </div>
           ) : messages.length === 0 ? (
             <div className="text-center py-20">
-              <div className="w-24 h-24 mx-auto mb-6 bg-white/5 rounded-full flex items-center justify-center">
+              <div className="w-24 h-24 mx-auto mb-6 bg-black/[0.02] rounded-full flex items-center justify-center">
                 <svg className="w-12 h-12 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
                 </svg>
@@ -166,7 +166,7 @@ export default function ContactMessagesPage() {
               {messages.map((message) => (
                 <div
                   key={message.id}
-                  className="p-6 bg-white/5 backdrop-blur-sm rounded-xl border border-white/10 hover:border-cyan-500/30 transition-colors"
+                  className="p-6 bg-black/[0.02] backdrop-blur-sm rounded-xl border border-black/[0.07] hover:border-cyan-500/30 transition-colors"
                 >
                   <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
                     {/* Message Content */}
@@ -192,7 +192,7 @@ export default function ContactMessagesPage() {
                     </div>
 
                     {/* Actions */}
-                    <div className="lg:border-l lg:border-white/10 lg:pl-4 flex lg:flex-col gap-2">
+                    <div className="lg:border-l lg:border-black/[0.07] lg:pl-4 flex lg:flex-col gap-2">
                       <button
                         onClick={() => handleDelete(message.id)}
                         disabled={deletingId === message.id}
@@ -222,7 +222,7 @@ export default function ContactMessagesPage() {
       </section>
 
       {/* Footer */}
-      <footer className="py-8 px-4 border-t border-white/10">
+      <footer className="py-8 px-4 border-t border-black/[0.07]">
         <div className="max-w-7xl mx-auto text-center text-gray-400">
           <p>&copy; 2025 浙江思杋服饰有限公司 魔法超人团队. All rights reserved.</p>
         </div>

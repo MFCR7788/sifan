@@ -128,7 +128,7 @@ export default function PricingPage() {
                         ${selectedPlan === plan.id
                           ? 'border-2 border-gold bg-gold/[0.07] shadow-xl scale-105'
                           : hoveredPlan === plan.id
-                          ? 'border-2 border-gold/50 bg-gold/[0.07] shadow-2xl scale-[1.02]'
+                          ? 'border-2 border-black/22 bg-gold/[0.07] shadow-2xl scale-[1.02]'
                           : 'border-2 border-gray-200 hover:border-gray-300'
                         }
                         ${plan.recommended && selectedPlan !== plan.id && hoveredPlan !== plan.id ? 'bg-gray-50' : ''}
@@ -151,7 +151,7 @@ export default function PricingPage() {
                         <div className="mb-3">
                           <span className={`px-4 py-1 text-xs font-semibold rounded-full ${
                             selectedPlan === plan.id || hoveredPlan === plan.id
-                              ? 'bg-gold text-ink'
+                              ? 'bg-gold text-on-gold'
                               : 'bg-gray-900 text-white'
                           }`}>
                             推荐
@@ -179,9 +179,9 @@ export default function PricingPage() {
                         className={`
                           inline-block w-full py-3 px-6 text-center font-medium rounded-xl transition-all
                           ${selectedPlan === plan.id
-                            ? 'bg-gold text-ink hover:brightness-105'
+                            ? 'bg-gold text-on-gold hover:brightness-105'
                             : hoveredPlan === plan.id
-                            ? 'bg-gold text-ink hover:brightness-105'
+                            ? 'bg-gold text-on-gold hover:brightness-105'
                             : 'bg-gray-100 text-gray-900 hover:bg-gray-200'
                           }
                         `}

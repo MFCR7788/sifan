@@ -138,7 +138,7 @@ export default function RegisterPage() {
                   type="button"
                   onClick={handleSendCode}
                   disabled={isSending || countdown > 0}
-                  className="px-4 py-3 bg-gradient-to-r from-gold-light to-gold text-ink rounded-lg font-semibold hover:from-gold hover:to-gold disabled:opacity-50 disabled:cursor-not-allowed transition whitespace-nowrap"
+                  className="px-4 py-3 bg-snow text-white rounded-lg font-semibold hover:opacity-85 disabled:opacity-50 disabled:cursor-not-allowed transition whitespace-nowrap"
                 >
                   {countdown > 0 ? `${countdown}秒` : (isSending ? '发送中...' : '获取验证码')}
                 </button>
@@ -148,7 +148,7 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-gradient-to-r from-gold-light to-gold text-ink py-3 rounded-lg font-semibold hover:from-gold hover:to-gold focus:ring-4 focus:ring-gold/30 disabled:opacity-50 disabled:cursor-not-allowed transition"
+              className="w-full bg-snow text-white py-3 rounded-lg font-semibold hover:opacity-85 focus:ring-2 focus:ring-black/20 disabled:opacity-50 disabled:cursor-not-allowed transition"
             >
               {isLoading ? '注册中...' : '注册'}
             </button>
@@ -165,7 +165,7 @@ export default function RegisterPage() {
         </div>
 
         <div className="mt-6 text-center space-y-3">
-          <Link href="/" className="text-mist/85 hover:text-gold text-sm">← 返回首页</Link>
+          <Link href="/" className="text-mist/85 hover:text-gold-dim text-sm">← 返回首页</Link>
         </div>
       </div>
     </div>

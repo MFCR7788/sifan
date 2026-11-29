@@ -15,7 +15,7 @@ const navItems = [
 ];
 
 /**
- * 路耐官网导航
+ * 路耐官网导航（极简编辑风）
  * 与原 Navigation（SaaS 业务系统导航）并存，互不影响：
  * 官网层用本组件，SaaS 页面继续用原组件，登录态与充值等逻辑零风险。
  */
@@ -42,43 +42,48 @@ export default function LunaiNav() {
       <header
         className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${
           scrolled
-            ? 'border-b border-white/10 bg-ink/92 backdrop-blur-xl'
-            : 'border-b border-transparent bg-transparent'
+            ? 'border-b border-black/[0.07] bg-white/85 backdrop-blur-xl'
+            : 'border-b border-transparent bg-white/0'
         }`}
       >
-        <div className="mx-auto flex h-[72px] max-w-[1400px] items-center justify-between px-6 sm:px-10 md:px-16">
-          {/* 官方 LOGO：深墨蓝底使用香槟金版本，与品牌主色统一 */}
-          <BrandMark size="md" variant="gold" priority />
+        <div className="mx-auto flex h-[76px] max-w-[1440px] items-center justify-between px-6 sm:px-10 md:px-12">
+          {/* 官方 LOGO —— 浅色底使用深色版本 */}
+          <Link href="/" aria-label="路耐 LUNAI 首页">
+            <BrandMark size="md" variant="dark" priority />
+          </Link>
 
-          <nav className="hidden items-center gap-9 md:flex">
+          <nav className="hidden items-center gap-8 md:flex">
             {navItems.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="relative text-sm tracking-wide text-mist/80 transition-colors duration-300 hover:text-gold after:absolute after:-bottom-1.5 after:left-0 after:h-px after:w-0 after:bg-gold after:transition-all after:duration-300 hover:after:w-full"
+                className="text-[0.82rem] tracking-wide text-mist transition-colors duration-300 hover:text-snow"
               >
                 {item.name}
               </Link>
             ))}
+          </nav>
+
+          <div className="hidden items-center gap-2.5 md:flex">
             <Link
               href="/login"
-              className="rounded-full border border-white/15 px-5 py-2 text-sm tracking-wide text-snow/85 transition-colors hover:border-gold/50 hover:text-gold"
+              className="rounded-full bg-snow px-5 py-2.5 text-[0.82rem] font-medium tracking-wide text-white transition-opacity hover:opacity-80"
             >
               系统登录
             </Link>
             <Link
               href="/contact"
-              className="lunai-num rounded-full bg-gradient-to-r from-gold-light to-gold px-6 py-2.5 text-sm font-semibold tracking-wide text-ink transition-shadow duration-300 hover:shadow-[0_0_30px_-8px_rgba(200,169,106,0.7)]"
+              className="lunai-num rounded-full border border-black/[0.1] px-5 py-2.5 text-[0.82rem] font-medium tracking-wide text-snow transition-colors hover:border-black/40"
             >
               {SITE.hotline}
             </Link>
-          </nav>
+          </div>
 
           {/* 移动端菜单按钮 */}
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
-            className="flex h-10 w-10 items-center justify-center rounded-md border border-white/15 text-snow md:hidden"
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-black/[0.1] text-snow md:hidden"
             aria-label={open ? '关闭菜单' : '打开菜单'}
             aria-expanded={open}
           >
@@ -100,14 +105,14 @@ export default function LunaiNav() {
 
       {/* 移动端抽屉 */}
       <div
-        className={`fixed inset-0 z-40 bg-ink/98 backdrop-blur-xl transition-opacity duration-300 md:hidden ${
+        className={`fixed inset-0 z-40 bg-white transition-opacity duration-300 md:hidden ${
           open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
         }`}
         aria-hidden={!open}
       >
         <div className="flex h-full flex-col px-6 pb-10 pt-[92px]">
-          <div className="mb-8 border-b border-white/10 pb-8">
-            <BrandMark size="lg" variant="gold" />
+          <div className="mb-8 border-b border-black/[0.07] pb-8">
+            <BrandMark size="lg" variant="dark" />
           </div>
 
           <nav className="flex flex-col gap-1">
@@ -116,7 +121,7 @@ export default function LunaiNav() {
                 key={item.href}
                 href={item.href}
                 onClick={() => setOpen(false)}
-                className="lunai-serif border-b border-white/10 py-5 text-2xl text-snow transition-colors hover:text-gold"
+                className="lunai-display break-keep border-b border-black/[0.07] py-5 text-[1.75rem] text-snow transition-colors hover:text-gold-dim"
                 style={{
                   transitionDelay: `${i * 40}ms`,
                   opacity: open ? 1 : 0,
@@ -130,18 +135,18 @@ export default function LunaiNav() {
             ))}
           </nav>
 
-          <div className="mt-auto space-y-4">
+          <div className="mt-auto space-y-3">
             <Link
               href="/login"
               onClick={() => setOpen(false)}
-              className="block rounded-full border border-white/15 px-6 py-3.5 text-center text-sm text-snow/85"
+              className="block rounded-full bg-snow px-6 py-3.5 text-center text-sm font-medium text-white"
             >
               系统登录
             </Link>
             <Link
               href="/contact"
               onClick={() => setOpen(false)}
-              className="lunai-num block rounded-full bg-gradient-to-r from-gold-light to-gold px-6 py-3.5 text-center text-sm font-semibold text-ink"
+              className="lunai-num block rounded-full border border-black/[0.1] px-6 py-3.5 text-center text-sm font-medium text-snow"
             >
               {SITE.hotline}
             </Link>

@@ -528,7 +528,7 @@ export default function CoverGeneratorPage() {
                     className={`
                       px-3 py-1.5 rounded-lg text-sm transition-all
                       ${selectedStyle === style
-                        ? 'bg-gold text-ink shadow-md'
+                        ? 'bg-gold text-on-gold shadow-md'
                         : 'bg-white border border-gray-200 text-gray-700 hover:border-gray-300'
                       }
                     `}
@@ -550,7 +550,7 @@ export default function CoverGeneratorPage() {
                     className={`
                       px-3 py-1.5 rounded-lg text-sm transition-all
                       ${selectedRatio === ratio
-                        ? 'bg-gold text-ink shadow-md'
+                        ? 'bg-gold text-on-gold shadow-md'
                         : 'bg-white border border-gray-200 text-gray-700 hover:border-gray-300'
                       }
                     `}

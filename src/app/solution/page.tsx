@@ -103,7 +103,7 @@ export default function SolutionPage() {
           <>
             运营模式
             
-            <span className="mt-2.5 block text-[0.38em] font-normal tracking-[0.05em] text-mist/72">
+            <span className="mt-2.5 block text-[0.38em] font-normal tracking-[0.05em] text-mist/85">
               六大模块
             </span>
           </>
@@ -113,13 +113,13 @@ export default function SolutionPage() {
         <div className="flex flex-col gap-4 sm:flex-row">
           <Link
             href="/franchise"
-            className="inline-flex items-center justify-center rounded-full bg-gradient-to-r from-gold-light to-gold px-8 py-3.5 text-sm font-semibold tracking-wide text-ink transition-shadow duration-300 hover:shadow-[0_0_36px_-8px_rgba(200,169,106,0.6)]"
+            className="inline-flex items-center justify-center rounded-full bg-snow px-8 py-3.5 text-sm font-semibold tracking-wide text-white transition-opacity duration-300 hover:opacity-85"
           >
             查看单店模型
           </Link>
           <Link
             href="/about"
-            className="inline-flex items-center justify-center rounded-full border border-white/18 px-8 py-3.5 text-sm tracking-wide text-snow/90 transition-colors duration-300 hover:border-gold/60 hover:text-gold"
+            className="inline-flex items-center justify-center rounded-full border border-black/[0.1] px-8 py-3.5 text-sm tracking-wide text-snow/90 transition-colors duration-300 hover:border-black/30 hover:text-gold-dim"
           >
             关于路耐
           </Link>
@@ -137,13 +137,13 @@ export default function SolutionPage() {
         <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {modules.map((m, i) => (
             <Reveal key={m.index} delay={(i % 3) * 100}>
-              <article className="group relative h-full rounded-xl border border-white/10 bg-ink-2 p-7 transition-all duration-500 hover:border-gold/30 md:p-8">
+              <article className="group relative h-full rounded-xl border border-black/[0.07] bg-ink-2 p-7 transition-all duration-500 hover:border-black/[0.1] md:p-8">
                 <span className="absolute inset-x-0 top-0 h-px scale-x-0 bg-gold/70 transition-transform duration-500 group-hover:scale-x-100" />
                 <div className="flex items-start justify-between gap-4">
-                  <span className="lunai-num text-2xl font-light text-gold/45 transition-colors duration-500 group-hover:text-gold">
+                  <span className="lunai-num text-2xl font-light text-gold/92 transition-colors duration-500 group-hover:text-gold-dim">
                     {m.index}
                   </span>
-                  <span className="rounded-full border border-white/12 px-3 py-1 text-[0.62rem] tracking-[0.2em] text-mist/78">
+                  <span className="rounded-full border border-black/[0.09] px-3 py-1 text-[0.62rem] tracking-[0.2em] text-mist/78">
                     {m.title}
                   </span>
                 </div>
@@ -161,11 +161,11 @@ export default function SolutionPage() {
                   ))}
                 </ul>
 
-                <div className="mt-6 border-t border-white/10 pt-4">
-                  <div className="text-[0.58rem] uppercase tracking-[0.24em] text-mist/62">
+                <div className="mt-6 border-t border-black/[0.07] pt-4">
+                  <div className="text-[0.58rem] uppercase tracking-[0.24em] text-mist/75">
                     载体
                   </div>
-                  <div className="mt-1.5 text-xs leading-relaxed text-gold/70">
+                  <div className="mt-1.5 text-xs leading-relaxed text-gold/90">
                     {m.carrier}
                   </div>
                 </div>
@@ -182,19 +182,19 @@ export default function SolutionPage() {
           title={
             <>
               渠道端 · 双轮驱动
-              <span className="text-mist/72"> 品牌自营 + 店中店</span>
+              <span className="text-mist/85"> 品牌自营 + 店中店</span>
             </>
           }
           description="书店体系 / 物业联营 / 校园机构 / 线上自营，四类渠道并行。"
         />
 
         <Reveal delay={120} className="mt-14">
-          <div className="overflow-x-auto rounded-xl border border-white/10">
+          <div className="overflow-x-auto rounded-xl border border-black/[0.07]">
             <table className="w-full min-w-[640px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-white/10 bg-white/[0.03]">
+                <tr className="border-b border-black/[0.07] bg-black/[0.03]">
                   {['渠道类型', '合作方', '模式', '状态'].map((h) => (
-                    <th key={h} className="px-5 py-4 text-[0.62rem] font-normal uppercase tracking-[0.2em] text-mist/50">
+                    <th key={h} className="px-5 py-4 text-[0.62rem] font-normal uppercase tracking-[0.2em] text-mist/80">
                       {h}
                     </th>
                   ))}
@@ -202,11 +202,11 @@ export default function SolutionPage() {
               </thead>
               <tbody>
                 {channels.map((c) => (
-                  <tr key={`${c.type}-${c.partner}`} className="border-b border-white/[0.07] transition-colors duration-300 last:border-0 hover:bg-white/[0.03]">
+                  <tr key={`${c.type}-${c.partner}`} className="border-b border-black/[0.07] transition-colors duration-300 last:border-0 hover:bg-black/[0.03]">
                     <td className="px-5 py-4 text-sm text-snow/85">{c.type}</td>
                     <td className="px-5 py-4 text-sm text-mist/80">{c.partner}</td>
                     <td className="px-5 py-4 text-sm text-mist/92">{c.model}</td>
-                    <td className="px-5 py-4 text-sm text-gold/80">{c.status}</td>
+                    <td className="px-5 py-4 text-sm text-gold/92">{c.status}</td>
                   </tr>
                 ))}
               </tbody>
@@ -217,7 +217,7 @@ export default function SolutionPage() {
         {/* 店中店合作要素 */}
         <div className="mt-14 grid grid-cols-1 gap-10 lg:grid-cols-12">
           <Reveal className="lg:col-span-4">
-            <div className="text-[0.62rem] uppercase tracking-[0.32em] text-gold/70">
+            <div className="text-[0.62rem] uppercase tracking-[0.32em] text-gold/90">
               店中店合作要素
             </div>
             <h3 className="lunai-serif mt-4 text-[clamp(1.5rem,2.8vw,2rem)] leading-snug text-snow">
@@ -229,10 +229,10 @@ export default function SolutionPage() {
           </Reveal>
 
           <div className="lg:col-span-8">
-            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 md:grid-cols-4">
+            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-black/[0.07] bg-black/[0.035] md:grid-cols-4">
               {storeElements.map((e) => (
                 <div key={e.k} className="bg-ink-2 px-5 py-5">
-                  <dt className="text-[0.58rem] uppercase tracking-[0.24em] text-mist/62">
+                  <dt className="text-[0.58rem] uppercase tracking-[0.24em] text-mist/75">
                     {e.k}
                   </dt>
                   <dd className="mt-2 text-sm text-gold/90">{e.v}</dd>
@@ -253,12 +253,12 @@ export default function SolutionPage() {
 
         {/* 媒体矩阵 */}
         <Reveal delay={120} className="mt-14">
-          <div className="overflow-x-auto rounded-xl border border-white/10">
+          <div className="overflow-x-auto rounded-xl border border-black/[0.07]">
             <table className="w-full min-w-[680px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-white/10 bg-white/[0.03]">
+                <tr className="border-b border-black/[0.07] bg-black/[0.03]">
                   {['层级', '平台', '账号名', '形态', '内容主题'].map((h) => (
-                    <th key={h} className="px-5 py-4 text-[0.62rem] font-normal uppercase tracking-[0.2em] text-mist/50">
+                    <th key={h} className="px-5 py-4 text-[0.62rem] font-normal uppercase tracking-[0.2em] text-mist/80">
                       {h}
                     </th>
                   ))}
@@ -266,9 +266,9 @@ export default function SolutionPage() {
               </thead>
               <tbody>
                 {media.map((m, i) => (
-                  <tr key={`${m.platform}-${m.account}-${i}`} className="border-b border-white/[0.07] transition-colors duration-300 last:border-0 hover:bg-white/[0.03]">
+                  <tr key={`${m.platform}-${m.account}-${i}`} className="border-b border-black/[0.07] transition-colors duration-300 last:border-0 hover:bg-black/[0.03]">
                     <td className="px-5 py-3.5 text-sm">
-                      <span className={`rounded-full px-3 py-1 text-[0.68rem] ${m.level === '总号' ? 'bg-gold/12 text-gold/85' : 'bg-white/8 text-mist/92'}`}>
+                      <span className={`rounded-full px-3 py-1 text-[0.68rem] ${m.level === '总号' ? 'bg-gold/12 text-gold/85' : 'bg-black/[0.03] text-mist/92'}`}>
                         {m.level}
                       </span>
                     </td>
@@ -285,15 +285,15 @@ export default function SolutionPage() {
 
         {/* 智慧零售 3.0 */}
         <Reveal delay={180} className="mt-14">
-          <div className="rounded-xl border border-white/10 bg-ink p-8 md:p-10">
+          <div className="rounded-xl border border-black/[0.07] bg-ink p-8 md:p-10">
             <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
               <h3 className="lunai-serif text-xl text-snow md:text-2xl">智慧零售 3.0</h3>
-              <span className="text-[0.62rem] uppercase tracking-[0.28em] text-gold/60">
+              <span className="text-[0.62rem] uppercase tracking-[0.28em] text-gold/88">
                 System Capabilities
               </span>
             </div>
 
-            <dl className="mt-8 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-white/10 bg-white/10 md:grid-cols-2">
+            <dl className="mt-8 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-black/[0.07] bg-black/[0.035] md:grid-cols-2">
               {systemAbilities.map((s) => (
                 <div key={s.k} className="bg-ink-2 p-6">
                   <dt className="lunai-serif text-base text-snow">{s.k}</dt>

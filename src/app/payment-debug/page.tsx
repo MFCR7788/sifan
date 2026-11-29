@@ -126,7 +126,7 @@ export default function PaymentDebugPage() {
             <h1 className="text-2xl font-bold text-gray-900">支付功能调试页面</h1>
             <button
               onClick={runTests}
-              className="px-4 py-2 bg-gold text-ink rounded-lg hover:brightness-105 transition-colors"
+              className="px-4 py-2 bg-gold text-on-gold rounded-lg hover:brightness-105 transition-colors"
             >
               重新测试
             </button>

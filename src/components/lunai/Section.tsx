@@ -4,8 +4,8 @@ import type { ReactNode } from 'react';
 import Reveal from './Reveal';
 
 /**
- * 区块标题：编号 + 英文小标 + 中文大标题 + 描述
- * 全站统一的标题节奏，是「高端感」的主要来源。
+ * 区块标题：极小英文标签 + 超大无衬线中文标题 + 右侧序号指示
+ * 与 Hero 保持同一套标题节奏，是全站「高端感」的主要来源。
  */
 export default function SectionHeading({
   index,
@@ -23,26 +23,31 @@ export default function SectionHeading({
   const centered = align === 'center';
   return (
     <Reveal className={`${centered ? 'text-center' : ''} scroll-mt-28`}>
+      {/* 标签行 + 右侧序号 */}
       <div
-        className={`flex items-center gap-4 ${centered ? 'justify-center' : ''}`}
+        className={`flex items-start justify-between gap-8 ${
+          centered ? 'max-w-4xl mx-auto' : ''
+        }`}
       >
+        <div className="flex items-center gap-4">
+          {eyebrow && (
+            <span className="lunai-caps text-[0.62rem] text-mute">{eyebrow}</span>
+          )}
+        </div>
         {index && (
-          <span className="lunai-num text-xs tracking-[0.35em] text-gold/80">
-            {index}
-          </span>
-        )}
-        {index && eyebrow && (
-          <span className="h-px w-10 bg-gold/40" aria-hidden="true" />
-        )}
-        {eyebrow && (
-          <span className="text-xs uppercase tracking-[0.42em] text-mist/92">
-            {eyebrow}
-          </span>
+          <div className="flex shrink-0 items-start gap-3">
+            <span className="lunai-num text-[clamp(1.5rem,2.6vw,2.25rem)] font-light leading-none text-snow/75">
+              {index}
+            </span>
+            <span className="lunai-arrow-down mt-0.5 text-[1.25rem] leading-none text-snow/45">
+              ↘
+            </span>
+          </div>
         )}
       </div>
 
       <h2
-        className={`lunai-serif mt-5 text-balance text-[clamp(2rem,5vw,3.75rem)] leading-[1.18] text-snow tracking-tight ${
+        className={`lunai-display break-keep mt-6 text-[clamp(2.1rem,5.2vw,4.25rem)] text-snow ${
           centered ? 'mx-auto max-w-4xl' : 'max-w-4xl'
         }`}
       >
@@ -51,7 +56,7 @@ export default function SectionHeading({
 
       {description && (
         <p
-          className={`mt-6 text-base md:text-lg leading-relaxed text-mist/85 ${
+          className={`mt-6 text-base leading-relaxed text-mist md:text-lg md:leading-loose ${
             centered ? 'mx-auto max-w-2xl' : 'max-w-2xl'
           }`}
         >

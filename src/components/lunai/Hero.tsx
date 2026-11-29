@@ -4,101 +4,90 @@ import Link from 'next/link';
 
 /**
  * Hero：山高路远 · 一件路耐
- * 视觉策略：深墨蓝渐层 + 细网格纹理 + 金色扫描光，不依赖位图，
- * 既保证「高端克制」的质感，也不增加任何图片传输成本。
+ * 视觉策略（参考 nggaigc 的极简编辑排版）：
+ * 纯白底、超大无衬线标题占满宽度、右上角序号与斜向箭头指示继续下滚。
+ * 不使用位图与纹理，质感完全由排版与留白建立。
  */
 export default function Hero() {
   return (
-    <section className="relative min-h-screen overflow-hidden bg-ink">
-      {/* 底层渐层 */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(120% 80% at 50% 0%, #16233c 0%, #0d1526 45%, #080d18 100%)',
-        }}
-        aria-hidden="true"
-      />
-      {/* 网格纹理 */}
-      <div className="absolute inset-0 lunai-grid opacity-70" aria-hidden="true" />
-
-      {/* 顶部与底部压暗，让上下区块衔接自然 */}
-      <div
-        className="absolute inset-x-0 top-0 h-40"
-        style={{ background: 'linear-gradient(to bottom, #080d18, transparent)' }}
-        aria-hidden="true"
-      />
-      <div
-        className="absolute inset-x-0 bottom-0 h-56"
-        style={{ background: 'linear-gradient(to top, #080d18, transparent)' }}
-        aria-hidden="true"
-      />
-
-      {/* 右侧微光 */}
-      <div
-        className="lunai-pulse absolute -right-40 top-1/3 h-[34rem] w-[34rem] rounded-full blur-3xl"
-        style={{
-          background:
-            'radial-gradient(circle, rgba(200,169,106,0.14) 0%, transparent 70%)',
-        }}
-        aria-hidden="true"
-      />
-
-      <div className="relative mx-auto flex min-h-screen max-w-[1400px] flex-col justify-between px-6 pb-14 pt-28 sm:px-10 md:px-16 md:pt-32">
-        {/* 主文案 */}
-        <div className="py-8 md:py-10">
+    <section className="relative bg-white">
+      <div className="mx-auto max-w-[1440px] px-6 pb-16 pt-[104px] sm:px-10 md:px-12 md:pb-24 md:pt-[132px]">
+        {/* 眉标 + 右上角序号指示 */}
+        <div className="flex items-start justify-between gap-8">
           <p
-            className="lunai-fade text-[0.7rem] uppercase tracking-[0.5em] text-gold/75 md:text-xs"
-            style={{ animationDelay: '120ms' }}
+            className="lunai-fade lunai-caps max-w-[46ch] text-[0.62rem] leading-relaxed text-mute"
+            style={{ animationDelay: '100ms' }}
           >
-            浙江思杋服饰有限公司 · 运营模式及公司简介 V2.1
-          </p>
-
-          <h1
-            className="lunai-fade mt-7 max-w-5xl text-[clamp(2.75rem,8.5vw,7rem)] font-semibold leading-[1.08] tracking-tight text-snow"
-            style={{ animationDelay: '260ms' }}
-          >
-            <span className="lunai-serif">山高路远</span>
-            <span className="mx-3 text-gold/40 md:mx-5">·</span>
-            <span className="lunai-grad">一件路耐</span>
-          </h1>
-
-          <p
-            className="lunai-fade mt-9 max-w-3xl text-base leading-relaxed text-mist/85 md:text-xl md:leading-loose"
-            style={{ animationDelay: '420ms' }}
-          >
-            一个主品牌，两条产品系列，六大运营模块，一个可复制的单店模型。
-            <br className="hidden md:block" />
-            路耐把校服与户外两段积累合并到同一品牌资产之下，
-            对外统一识别、统一商标、统一话术。
+            浙江思杋服饰有限公司
+            <span className="mx-2 text-gold-dim">·</span>
+            运营模式及公司简介 V2.1
           </p>
 
           <div
-            className="lunai-fade mt-12 flex flex-col gap-4 sm:flex-row sm:items-center"
-            style={{ animationDelay: '560ms' }}
+            className="lunai-fade flex shrink-0 items-start gap-4"
+            style={{ animationDelay: '180ms' }}
           >
-            <Link
-              href="/franchise"
-              className="group inline-flex items-center justify-center gap-3 rounded-full bg-gradient-to-r from-gold-light to-gold px-9 py-4 text-sm font-semibold tracking-wide text-ink transition-all duration-300 hover:shadow-[0_0_40px_-8px_rgba(200,169,106,0.6)]"
-            >
-              查看单店模型
-              <span className="transition-transform duration-300 group-hover:translate-x-1">
-                →
-              </span>
-            </Link>
-            <Link
-              href="/about"
-              className="inline-flex items-center justify-center rounded-full border border-white/15 px-9 py-4 text-sm tracking-wide text-snow/90 transition-colors duration-300 hover:border-gold/60 hover:text-gold"
-            >
-              了解路耐
-            </Link>
+            <span className="lunai-num text-[clamp(2.5rem,5vw,3.75rem)] font-light leading-none text-snow">
+              01
+            </span>
+            <span className="lunai-arrow-down mt-1 text-[clamp(2rem,4vw,3rem)] leading-none text-snow/70">
+              ↘
+            </span>
           </div>
         </div>
 
-        {/* 底部双赛道标签 */}
+        {/* 超大标题 */}
+        <h1
+          className="lunai-fade lunai-display mt-10 text-[clamp(3.5rem,15.5vw,13.5rem)] text-snow md:mt-14"
+          style={{ animationDelay: '240ms' }}
+        >
+          LUNAI
+        </h1>
+
+        <h2
+          className="lunai-fade lunai-display break-keep mt-3 text-[clamp(1.85rem,5.4vw,4.5rem)] text-snow md:mt-5"
+          style={{ animationDelay: '320ms' }}
+        >
+          山高路远
+          <span className="mx-3 text-gold-dim md:mx-5">·</span>
+          <span className="text-gold-dim">一件路耐</span>
+        </h2>
+
+        {/* 描述 */}
+        <p
+          className="lunai-fade mt-10 max-w-2xl text-base leading-relaxed text-mist md:mt-12 md:text-lg md:leading-loose"
+          style={{ animationDelay: '420ms' }}
+        >
+          一个主品牌，两条产品系列，六大运营模块，一个可复制的单店模型。
+          <br className="hidden md:block" />
+          路耐把校服与户外两段积累合并到同一品牌资产之下，
+          对外统一识别、统一商标、统一话术。
+        </p>
+
+        {/* 行动按钮 */}
         <div
-          className="lunai-fade grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-white/10 bg-white/10 sm:grid-cols-2"
-          style={{ animationDelay: '700ms' }}
+          className="lunai-fade mt-12 flex flex-col gap-3 sm:flex-row sm:items-center"
+          style={{ animationDelay: '520ms' }}
+        >
+          <Link
+            href="/franchise"
+            className="group inline-flex items-center justify-center gap-3 rounded-full bg-snow px-9 py-4 text-sm font-medium tracking-wide text-white transition-opacity duration-300 hover:opacity-85"
+          >
+            查看单店模型
+            <span className="lunai-arrow">↗</span>
+          </Link>
+          <Link
+            href="/about"
+            className="inline-flex items-center justify-center rounded-full border border-black/[0.1] px-9 py-4 text-sm tracking-wide text-snow transition-colors duration-300 hover:border-black/40"
+          >
+            了解路耐
+          </Link>
+        </div>
+
+        {/* 底部双赛道 */}
+        <div
+          className="lunai-fade mt-20 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-black/[0.08] bg-black/[0.035] sm:grid-cols-2 md:mt-28"
+          style={{ animationDelay: '640ms' }}
         >
           {[
             { tag: 'LUNAI JUNIOR', cn: '路耐少年', desc: '校服里外，一身讲究', link: '/solution' },
@@ -107,18 +96,18 @@ export default function Hero() {
             <Link
               key={item.tag}
               href={item.link}
-              className="group bg-ink-2/80 px-7 py-6 transition-colors duration-300 hover:bg-ink-3/80"
+              className="group bg-white px-7 py-7 transition-colors duration-300 hover:bg-ink-2 md:px-9 md:py-8"
             >
               <div className="flex items-baseline justify-between gap-4">
-                <span className="text-[0.6rem] uppercase tracking-[0.34em] text-gold/60">
-                  {item.tag}
-                </span>
-                <span className="text-gold/0 transition-colors duration-300 group-hover:text-gold/70">
-                  →
+                <span className="lunai-caps text-[0.62rem] text-mute">{item.tag}</span>
+                <span className="lunai-arrow text-base text-mute transition-colors group-hover:text-snow">
+                  ↗
                 </span>
               </div>
-              <p className="lunai-serif mt-2.5 text-2xl text-snow">{item.cn}</p>
-              <p className="mt-1.5 text-sm text-mist/92">{item.desc}</p>
+              <p className="lunai-display mt-4 text-[1.75rem] text-snow md:text-[2rem]">
+                {item.cn}
+              </p>
+              <p className="mt-2 text-sm text-mist">{item.desc}</p>
             </Link>
           ))}
         </div>

@@ -1,21 +1,13 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import { AuthProvider } from "@/contexts/AuthContext";
 import ChatBox from "@/components/ChatBox";
 import { ToastProvider } from "@/components/Toast";
 import "./globals.css";
 import { SITE } from '@/lib/site';
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
+// 说明：原用 next/font/google 拉取 Geist，构建期依赖外网，
+// 网络波动即导致构建失败。极简编辑风本就依赖系统无衬线（Helvetica / PingFang），
+// 故改为系统字体栈，构建零外部依赖。
 export const metadata: Metadata = {
   title: "路耐 LUNAI · 浙江思杋服饰有限公司 | 山高路远·一件路耐",
   description:
@@ -48,10 +40,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
+    <html lang="zh-CN">
+      <body className="antialiased">
         <AuthProvider>
           <ToastProvider>
             {children}

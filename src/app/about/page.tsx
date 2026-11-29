@@ -80,7 +80,7 @@ export default function AboutPage() {
           <>
             关于路耐
             
-            <span className="mt-2.5 block text-[0.38em] font-normal tracking-[0.05em] text-mist/72">
+            <span className="mt-2.5 block text-[0.38em] font-normal tracking-[0.05em] text-mist/85">
               一家自有源头工厂的实体服装企业
             </span>
           </>
@@ -90,13 +90,13 @@ export default function AboutPage() {
         <div className="flex flex-col gap-4 sm:flex-row">
           <Link
             href="/qualifications"
-            className="inline-flex items-center justify-center rounded-full bg-gradient-to-r from-gold-light to-gold px-8 py-3.5 text-sm font-semibold tracking-wide text-ink transition-shadow duration-300 hover:shadow-[0_0_36px_-8px_rgba(200,169,106,0.6)]"
+            className="inline-flex items-center justify-center rounded-full bg-snow px-8 py-3.5 text-sm font-semibold tracking-wide text-white transition-opacity duration-300 hover:opacity-85"
           >
             查看资质背书
           </Link>
           <Link
             href="/contact"
-            className="inline-flex items-center justify-center rounded-full border border-white/18 px-8 py-3.5 text-sm tracking-wide text-snow/90 transition-colors duration-300 hover:border-gold/60 hover:text-gold"
+            className="inline-flex items-center justify-center rounded-full border border-black/[0.1] px-8 py-3.5 text-sm tracking-wide text-snow/90 transition-colors duration-300 hover:border-black/30 hover:text-gold-dim"
           >
             商务洽谈
           </Link>
@@ -112,10 +112,10 @@ export default function AboutPage() {
         />
 
         <Reveal delay={120} className="mt-14">
-          <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 md:grid-cols-2">
+          <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-black/[0.07] bg-black/[0.035] md:grid-cols-2">
             {overview.map((o) => (
-              <div key={o.k} className="bg-ink-2 px-6 py-6 transition-colors duration-300 hover:bg-ink-3/60 md:px-8">
-                <dt className="text-[0.6rem] uppercase tracking-[0.26em] text-mist/62">
+              <div key={o.k} className="bg-ink-2 px-6 py-6 transition-colors duration-300 hover:bg-white md:px-8">
+                <dt className="text-[0.6rem] uppercase tracking-[0.26em] text-mist/75">
                   {o.k}
                 </dt>
                 <dd className="mt-2.5 text-sm leading-relaxed text-snow/90 md:text-[0.95rem]">
@@ -135,7 +135,7 @@ export default function AboutPage() {
             <>
               核心团队
               
-            <span className="mt-2.5 block text-[0.38em] font-normal tracking-[0.05em] text-mist/72">
+            <span className="mt-2.5 block text-[0.38em] font-normal tracking-[0.05em] text-mist/85">
               四条专业线合成一家公司
             </span>
             </>
@@ -146,14 +146,14 @@ export default function AboutPage() {
         <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-2">
           {team.map((m, i) => (
             <Reveal key={m.name} delay={(i % 2) * 110}>
-              <article className="group relative h-full overflow-hidden rounded-xl border border-white/10 bg-ink-3/40 p-8 transition-all duration-500 hover:border-gold/30 md:p-9">
+              <article className="group relative h-full overflow-hidden rounded-xl border border-black/[0.07] bg-white p-8 transition-all duration-500 hover:border-black/[0.1] md:p-9">
                 <div className="flex items-start gap-5">
-                  <span className="lunai-serif flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-gold/35 bg-gold/[0.07] text-xl text-gold">
+                  <span className="lunai-serif flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-black/[0.1] bg-gold/[0.07] text-xl text-gold-dim">
                     {m.name.slice(0, 1)}
                   </span>
                   <div className="min-w-0">
                     <h3 className="lunai-serif text-xl text-snow">{m.name}</h3>
-                    <p className="mt-1.5 text-xs tracking-[0.2em] text-gold/70">
+                    <p className="mt-1.5 text-xs tracking-[0.2em] text-gold/90">
                       {m.role}
                     </p>
                   </div>
@@ -161,11 +161,11 @@ export default function AboutPage() {
 
                 <p className="mt-6 text-sm leading-relaxed text-mist/80">{m.bio}</p>
 
-                <div className="mt-6 border-t border-white/10 pt-5">
-                  <div className="text-[0.58rem] uppercase tracking-[0.24em] text-mist/62">
+                <div className="mt-6 border-t border-black/[0.07] pt-5">
+                  <div className="text-[0.58rem] uppercase tracking-[0.24em] text-mist/75">
                     职责
                   </div>
-                  <p className="mt-2 text-sm leading-relaxed text-gold/80">
+                  <p className="mt-2 text-sm leading-relaxed text-gold/92">
                     {m.duty}
                   </p>
                 </div>
@@ -197,13 +197,13 @@ export default function AboutPage() {
         </div>
 
         <Reveal delay={200} className="mt-12">
-          <div className="flex flex-col gap-5 rounded-xl border border-gold/20 bg-gradient-to-r from-gold/[0.07] to-transparent p-7 md:flex-row md:items-center md:justify-between md:p-8">
+          <div className="flex flex-col gap-5 rounded-xl border border-black/[0.09] bg-gradient-to-r from-gold/[0.07] to-transparent p-7 md:flex-row md:items-center md:justify-between md:p-8">
             <p className="lunai-serif max-w-2xl text-lg text-snow md:text-xl">
               主体概览 · 一家自有源头工厂 + 线上线下双轮驱动的实体服装企业
             </p>
             <Link
               href="/solution"
-              className="shrink-0 rounded-full border border-gold/45 px-7 py-3 text-sm text-gold transition-colors hover:bg-gold hover:text-ink"
+              className="shrink-0 rounded-full border border-black/20 px-7 py-3 text-sm text-gold-dim transition-colors hover:bg-gold hover:text-on-gold"
             >
               查看运营模式
             </Link>

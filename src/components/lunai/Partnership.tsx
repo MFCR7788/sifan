@@ -52,7 +52,7 @@ export default function Partnership() {
           title={
             <>
               合作落地进展
-              <span className="text-mist/72"> · 已有实体，不是规划稿</span>
+              <span className="text-mist/85"> · 已有实体，不是规划稿</span>
             </>
           }
           description="浙江、河北两条线均有实体落地，县域拓展与品牌露出授权同步推进。"
@@ -62,35 +62,35 @@ export default function Partnership() {
         <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-2">
           {lines.map((l, i) => (
             <Reveal key={l.tag} delay={(i % 2) * 110}>
-              <article className="group h-full rounded-xl border border-white/10 bg-ink-3/40 p-7 transition-all duration-500 hover:border-gold/30 md:p-8">
+              <article className="group h-full rounded-xl border border-black/[0.07] bg-white p-7 transition-all duration-500 hover:border-black/[0.1] md:p-8">
                 <div className="flex items-start justify-between gap-4">
-                  <span className="rounded-full border border-gold/25 px-3.5 py-1.5 text-[0.62rem] tracking-[0.2em] text-gold/80">
+                  <span className="rounded-full border border-black/[0.09] px-3.5 py-1.5 text-[0.62rem] tracking-[0.2em] text-gold/92">
                     {l.tag}
                   </span>
                   <span
                     className={`mt-1 h-2 w-2 shrink-0 rounded-full ${
-                      l.done ? 'bg-gold' : 'bg-white/20'
+                      l.done ? 'bg-gold' : 'bg-black/[0.06]'
                     }`}
                     aria-label={l.done ? '已落地' : '推进中'}
                   />
                 </div>
 
-                <div className="mt-6 text-[0.6rem] uppercase tracking-[0.26em] text-mist/62">
+                <div className="mt-6 text-[0.6rem] uppercase tracking-[0.26em] text-mist/75">
                   合作对象
                 </div>
                 <h3 className="lunai-serif mt-2 text-lg leading-snug text-snow">
                   {l.partner}
                 </h3>
 
-                <div className="mt-5 space-y-3 border-t border-white/10 pt-5">
+                <div className="mt-5 space-y-3 border-t border-black/[0.07] pt-5">
                   <div>
-                    <div className="text-[0.58rem] uppercase tracking-[0.24em] text-mist/62">
+                    <div className="text-[0.58rem] uppercase tracking-[0.24em] text-mist/75">
                       落地形态
                     </div>
                     <p className="mt-1.5 text-sm leading-relaxed text-mist/80">{l.form}</p>
                   </div>
                   <div>
-                    <div className="text-[0.58rem] uppercase tracking-[0.24em] text-mist/62">
+                    <div className="text-[0.58rem] uppercase tracking-[0.24em] text-mist/75">
                       状态
                     </div>
                     <p
@@ -109,17 +109,17 @@ export default function Partnership() {
 
         {/* 渠道矩阵 */}
         <Reveal delay={160} className="mt-16">
-          <div className="text-[0.62rem] uppercase tracking-[0.32em] text-gold/70">
+          <div className="text-[0.62rem] uppercase tracking-[0.32em] text-gold/90">
             渠道矩阵
           </div>
-          <div className="mt-6 overflow-x-auto rounded-xl border border-white/10">
+          <div className="mt-6 overflow-x-auto rounded-xl border border-black/[0.07]">
             <table className="w-full min-w-[640px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-white/10 bg-white/[0.03]">
+                <tr className="border-b border-black/[0.07] bg-black/[0.03]">
                   {['渠道类型', '合作方', '模式', '状态'].map((h) => (
                     <th
                       key={h}
-                      className="px-5 py-4 text-[0.62rem] font-normal uppercase tracking-[0.2em] text-mist/50"
+                      className="px-5 py-4 text-[0.62rem] font-normal uppercase tracking-[0.2em] text-mist/80"
                     >
                       {h}
                     </th>
@@ -130,12 +130,12 @@ export default function Partnership() {
                 {channels.map((c) => (
                   <tr
                     key={`${c.type}-${c.partner}`}
-                    className="border-b border-white/[0.07] transition-colors duration-300 last:border-0 hover:bg-white/[0.03]"
+                    className="border-b border-black/[0.07] transition-colors duration-300 last:border-0 hover:bg-black/[0.03]"
                   >
                     <td className="px-5 py-4 text-sm text-snow/85">{c.type}</td>
                     <td className="px-5 py-4 text-sm text-mist/80">{c.partner}</td>
                     <td className="px-5 py-4 text-sm text-mist/92">{c.model}</td>
-                    <td className="px-5 py-4 text-sm text-gold/80">{c.status}</td>
+                    <td className="px-5 py-4 text-sm text-gold/92">{c.status}</td>
                   </tr>
                 ))}
               </tbody>
@@ -145,8 +145,8 @@ export default function Partnership() {
 
         {/* 统一口径 */}
         <Reveal delay={200} className="mt-10">
-          <div className="rounded-xl border border-gold/25 bg-gradient-to-r from-gold/[0.07] to-transparent p-7 md:p-9">
-            <div className="text-[0.62rem] uppercase tracking-[0.3em] text-gold/70">
+          <div className="rounded-xl border border-black/[0.09] bg-gradient-to-r from-gold/[0.07] to-transparent p-7 md:p-9">
+            <div className="text-[0.62rem] uppercase tracking-[0.3em] text-gold/90">
               品牌露出统一口径
             </div>
             <h3 className="lunai-serif mt-3 text-xl text-snow md:text-2xl">

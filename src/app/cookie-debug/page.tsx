@@ -121,21 +121,21 @@ export default function CookieDebugPage() {
             <button
               onClick={testCookie}
               disabled={loading}
-              className="px-4 py-2 bg-gold text-ink rounded hover:brightness-105 disabled:opacity-50"
+              className="px-4 py-2 bg-gold text-on-gold rounded hover:brightness-105 disabled:opacity-50"
             >
               重新测试
             </button>
             <button
               onClick={setTestCookie}
               disabled={loading}
-              className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50"
+              className="px-4 py-2 bg-green-600 text-snow rounded hover:bg-green-700 disabled:opacity-50"
             >
               设置测试 Cookie
             </button>
           </div>
         </div>
 
-        <div className="bg-gold/[0.07] border border-gold/35 rounded-lg p-6">
+        <div className="bg-gold/[0.07] border border-black/[0.1] rounded-lg p-6">
           <h2 className="text-xl font-semibold mb-4 text-gold-dim">常见问题</h2>
           <ul className="space-y-2 text-gold-dim">
             <li>1. 如果浏览器有 cookie 但后端收不到，可能是浏览器的隐私设置阻止了第三方 cookie</li>

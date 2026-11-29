@@ -154,7 +154,7 @@ export default function RegisterCompletePage() {
               </div>
             </div>
 
-            <button type="submit" disabled={isLoading} className="w-full bg-gradient-to-r from-gold-light to-gold text-ink py-3 rounded-lg font-semibold hover:from-gold hover:to-gold focus:ring-4 focus:ring-gold/30 disabled:opacity-50 disabled:cursor-not-allowed transition">
+            <button type="submit" disabled={isLoading} className="w-full bg-snow text-white py-3 rounded-lg font-semibold hover:opacity-85 focus:ring-2 focus:ring-black/20 disabled:opacity-50 disabled:cursor-not-allowed transition">
               {isLoading ? '保存中...' : '完成注册'}
             </button>
           </form>

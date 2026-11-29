@@ -279,8 +279,8 @@ export default function ShortVideoCaptionPage() {
             className={`
               w-full font-medium py-3.5 px-6 rounded-xl transition-all duration-200 shadow-sm hover:shadow-md
               ${isExtracting || (!videoUrl && !uploadedFile)
-                ? 'bg-gray-400 cursor-not-allowed text-white'
-                : 'bg-gradient-to-r from-gold-light to-gold hover:from-gold hover:to-gold-dim text-white'
+                ? 'bg-gray-400 cursor-not-allowed text-snow'
+                : 'bg-snow hover:opacity-85 text-white'
               }
             `}
           >

@@ -60,10 +60,10 @@ export default function ToolSidebar({ currentPath }: ToolSidebarProps) {
           </nav>
         </div>
 
-        <div className="mt-6 bg-gradient-to-br from-gold/[0.06] to-gold/[0.04] rounded-2xl p-6 border border-gold/25">
+        <div className="mt-6 bg-gradient-to-br from-gold/[0.06] to-gold/[0.04] rounded-2xl p-6 border border-black/[0.09]">
           <div className="flex items-center gap-2 mb-3">
             <div className="w-8 h-8 rounded-lg bg-gold flex items-center justify-center">
-              <span className="text-white text-sm">💡</span>
+              <span className="text-snow text-sm">💡</span>
             </div>
             <div>
               <div className="font-semibold text-gray-900 text-sm">使用提示</div>

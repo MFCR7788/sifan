@@ -74,21 +74,21 @@ export default function SupplyChain() {
               <article
                 className={`relative h-full overflow-hidden rounded-xl border p-8 md:p-10 ${
                   c.strong
-                    ? 'border-gold/30 bg-gradient-to-br from-gold/[0.07] to-transparent'
-                    : 'border-white/10 bg-ink-3/50'
+                    ? 'border-black/[0.1] bg-gradient-to-br from-gold/[0.07] to-transparent'
+                    : 'border-black/[0.07] bg-white'
                 }`}
               >
-                <div className="text-[0.62rem] uppercase tracking-[0.3em] text-mist/72">
+                <div className="text-[0.62rem] uppercase tracking-[0.3em] text-mist/85">
                   {c.cat}
                 </div>
                 <h3 className="lunai-serif mt-3 text-[clamp(1.35rem,2.6vw,1.85rem)] text-snow">
                   {c.owner}
                 </h3>
-                <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/12 px-4 py-1.5">
+                <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-black/[0.09] px-4 py-1.5">
                   <span className="h-1 w-1 rounded-full bg-gold/80" />
                   <span className="text-xs tracking-wide text-mist/80">{c.mode}</span>
                 </div>
-                <p className="mt-6 border-t border-white/10 pt-5 text-sm leading-relaxed text-mist/92">
+                <p className="mt-6 border-t border-black/[0.07] pt-5 text-sm leading-relaxed text-mist/92">
                   {c.note}
                 </p>
               </article>
@@ -98,21 +98,21 @@ export default function SupplyChain() {
 
         {/* 户外硬指标 */}
         <Reveal delay={180} className="mt-16">
-          <div className="rounded-xl border border-white/10 bg-ink/60 p-8 md:p-10">
+          <div className="rounded-xl border border-black/[0.07] bg-white p-8 md:p-10">
             <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
               <h3 className="lunai-serif text-xl text-snow md:text-2xl">户外装备硬指标</h3>
-              <span className="text-[0.62rem] uppercase tracking-[0.28em] text-gold/60">
+              <span className="text-[0.62rem] uppercase tracking-[0.28em] text-gold/88">
                 Product Specs
               </span>
             </div>
 
-            <dl className="mt-9 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
+            <dl className="mt-9 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-black/[0.07] bg-black/[0.035] sm:grid-cols-2 lg:grid-cols-4">
               {metrics.map((m) => (
                 <div key={m.k} className="bg-ink-2 p-6">
-                  <dt className="text-[0.6rem] uppercase tracking-[0.26em] text-mist/72">
+                  <dt className="text-[0.6rem] uppercase tracking-[0.26em] text-mist/85">
                     {m.k}
                   </dt>
-                  <dd className="lunai-num lunai-serif mt-3 text-lg leading-tight text-gold md:text-xl">
+                  <dd className="lunai-num lunai-serif mt-3 text-lg leading-tight text-gold-dim md:text-xl">
                     {m.v}
                   </dd>
                   <dd className="mt-2.5 text-xs leading-relaxed text-mist/85">{m.d}</dd>
@@ -124,7 +124,7 @@ export default function SupplyChain() {
 
         {/* 校服落地前提 */}
         <Reveal delay={220} className="mt-8">
-          <div className="border-l-2 border-gold/45 bg-gold/[0.04] py-5 pl-6">
+          <div className="border-l-2 border-black/20 bg-gold/[0.04] py-5 pl-6">
             <p className="text-sm leading-relaxed text-mist/95">
               <span className="text-gold/85">校服端的落地前提</span>
               ：与当地具备校服生产与服务能力的企业完成洽谈，由其承接生产与交付，

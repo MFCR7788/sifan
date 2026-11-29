@@ -72,18 +72,18 @@ export default function SixModules() {
           description="品牌定内容 · 渠道定场景 · 供应链定交付 · 系统定可复制。六大模块各自有明确的落地载体，不是概念罗列。"
         />
 
-        <div className="mt-14 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-14 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-black/[0.07] bg-black/[0.035] md:grid-cols-2 lg:grid-cols-3">
           {modules.map((m, i) => (
             <Reveal key={m.no} delay={(i % 3) * 100}>
-              <article className="group relative h-full bg-ink-2 p-8 transition-colors duration-500 hover:bg-ink-3/70 md:p-9">
+              <article className="group relative h-full bg-ink-2 p-8 transition-colors duration-500 hover:bg-white md:p-9">
                 {/* 悬停金线 */}
                 <span className="absolute inset-x-0 top-0 h-px scale-x-0 bg-gold/70 transition-transform duration-500 group-hover:scale-x-100" />
 
                 <div className="flex items-start justify-between gap-4">
-                  <span className="lunai-num text-2xl font-light text-gold/45 transition-colors duration-500 group-hover:text-gold">
+                  <span className="lunai-num text-2xl font-light text-gold/92 transition-colors duration-500 group-hover:text-gold-dim">
                     {m.no}
                   </span>
-                  <span className="rounded-full border border-white/12 px-3 py-1 text-[0.62rem] tracking-[0.2em] text-mist/78">
+                  <span className="rounded-full border border-black/[0.09] px-3 py-1 text-[0.62rem] tracking-[0.2em] text-mist/78">
                     {m.name}
                   </span>
                 </div>
@@ -101,11 +101,11 @@ export default function SixModules() {
                   ))}
                 </ul>
 
-                <div className="mt-7 border-t border-white/10 pt-4">
-                  <div className="text-[0.6rem] uppercase tracking-[0.26em] text-mist/62">
+                <div className="mt-7 border-t border-black/[0.07] pt-4">
+                  <div className="text-[0.6rem] uppercase tracking-[0.26em] text-mist/75">
                     载体
                   </div>
-                  <div className="mt-1.5 text-xs leading-relaxed text-gold/75">
+                  <div className="mt-1.5 text-xs leading-relaxed text-gold/92">
                     {m.carrier}
                   </div>
                 </div>

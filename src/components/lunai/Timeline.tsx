@@ -44,7 +44,7 @@ export default function Timeline() {
           title={
             <>
               从思美杋、魔法超人到路耐
-              <span className="text-mist/72"> · 八年一条主品牌路</span>
+              <span className="text-mist/85"> · 八年一条主品牌路</span>
             </>
           }
           description="每一次升级都不是另起炉灶，而是把上一阶段跑通的能力沉淀进同一个主品牌。"
@@ -62,7 +62,7 @@ export default function Timeline() {
                 <div className="md:grid md:grid-cols-12 md:gap-8">
                   {/* 年份 */}
                   <div className="md:col-span-3 md:pr-8 md:text-right">
-                    <div className="lunai-num lunai-serif text-[clamp(1.75rem,3.4vw,2.5rem)] leading-none text-gold">
+                    <div className="lunai-num lunai-serif break-keep text-[clamp(1.75rem,3.4vw,2.5rem)] leading-none text-gold-dim">
                       {m.year}
                     </div>
                     <div className="mt-2.5 text-sm tracking-[0.18em] text-snow/80">
@@ -81,7 +81,7 @@ export default function Timeline() {
                       />
                       {/* 节点 */}
                       <span className="absolute left-1/2 top-1 flex h-[15px] w-[15px] -translate-x-1/2 items-center justify-center">
-                        <span className="absolute h-[15px] w-[15px] rounded-full border border-gold/50" />
+                        <span className="absolute h-[15px] w-[15px] rounded-full border border-black/22" />
                         <span className="h-[5px] w-[5px] rounded-full bg-gold" />
                       </span>
                     </div>
@@ -100,11 +100,11 @@ export default function Timeline() {
         </div>
 
         <Reveal delay={200} className="mt-16">
-          <div className="flex flex-col gap-4 border-l-2 border-gold/50 bg-gold/[0.04] py-5 pl-6 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-col gap-4 border-l-2 border-black/22 bg-gold/[0.04] py-5 pl-6 md:flex-row md:items-center md:justify-between">
             <p className="lunai-serif text-lg text-snow md:text-xl">
               沿革 · 每一次升级都是能力的沉淀，不是另起炉灶
             </p>
-            <span className="text-xs tracking-[0.22em] text-gold/70">
+            <span className="text-xs tracking-[0.22em] text-gold/90">
               2018 → 2026
             </span>
           </div>

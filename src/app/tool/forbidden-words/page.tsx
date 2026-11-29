@@ -38,7 +38,7 @@ const PlatformIcon = ({ name, selected, onClick }: { name: string; selected: boo
         className="w-5 h-5 rounded-full flex items-center justify-center"
         style={{ backgroundColor: getIconColor() }}
       >
-        <span className="text-white text-xs font-bold">
+        <span className="text-snow text-xs font-bold">
           {name.charAt(0)}
         </span>
       </div>
@@ -498,8 +498,8 @@ export default function ForbiddenWordsPage() {
             className={`
               w-full font-medium py-3.5 px-6 rounded-xl transition-all duration-200 shadow-sm hover:shadow-md
               ${isQuerying
-                ? 'bg-gray-400 cursor-not-allowed text-white'
-                : 'bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white'
+                ? 'bg-gray-400 cursor-not-allowed text-snow'
+                : 'bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-snow'
               }
             `}
           >

@@ -41,7 +41,7 @@ const PlatformIcon = ({ name, selected, onClick }: { name: string; selected: boo
         className="w-5 h-5 rounded-full flex items-center justify-center"
         style={{ backgroundColor: getIconColor() }}
       >
-        <span className="text-white text-xs font-bold">
+        <span className="text-snow text-xs font-bold">
           {name.charAt(0)}
         </span>
       </div>
@@ -362,8 +362,8 @@ export default function AICopywritingPage() {
             className={`
               w-full font-medium py-3.5 px-6 rounded-xl transition-all duration-200 shadow-sm hover:shadow-md
               ${isGenerating
-                ? 'bg-gray-400 cursor-not-allowed text-white'
-                : 'bg-gradient-to-r from-gold-light to-gold hover:from-gold hover:to-gold-dim text-white'
+                ? 'bg-gray-400 cursor-not-allowed text-snow'
+                : 'bg-snow hover:opacity-85 text-white'
               }
             `}
           >

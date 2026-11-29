@@ -53,15 +53,15 @@ export default function ThreeYear() {
           <div className="mt-14 grid grid-cols-1 gap-6 lg:grid-cols-3">
             {years.map((y, i) => (
               <Reveal key={y.year} delay={i * 130}>
-                <article className="group relative h-full overflow-hidden rounded-xl border border-white/10 bg-ink p-8 transition-all duration-500 hover:border-gold/30">
+                <article className="group relative h-full overflow-hidden rounded-xl border border-black/[0.07] bg-ink p-8 transition-all duration-500 hover:border-black/[0.1]">
                   <div className="flex items-baseline gap-3">
-                    <span className="lunai-num text-xs tracking-[0.3em] text-gold/65">
+                    <span className="lunai-num text-xs tracking-[0.3em] text-gold/88">
                       {y.year}
                     </span>
                     {i < years.length - 1 && (
                       <span className="hidden flex-1 items-center lg:flex">
                         <span className="h-px flex-1 bg-gradient-to-r from-gold/35 to-transparent" />
-                        <span className="px-2 text-gold/40">→</span>
+                        <span className="px-2 text-gold/92">→</span>
                       </span>
                     )}
                   </div>
@@ -70,7 +70,7 @@ export default function ThreeYear() {
                     {y.theme}
                   </h3>
 
-                  <ul className="mt-6 space-y-3 border-t border-white/10 pt-6">
+                  <ul className="mt-6 space-y-3 border-t border-black/[0.07] pt-6">
                     {y.tasks.map((t) => (
                       <li key={t} className="flex gap-3 text-sm leading-relaxed text-mist/78">
                         <span className="mt-[0.6rem] h-px w-2.5 shrink-0 bg-gold/55" />
@@ -86,12 +86,12 @@ export default function ThreeYear() {
       </div>
 
       {/* 结语 + CTA */}
-      <div className="relative border-t border-white/10">
+      <div className="relative border-t border-black/[0.07]">
         <div
           className="absolute inset-0"
           style={{
             background:
-              'radial-gradient(90% 120% at 50% 0%, #16233c 0%, #0a1120 55%, #080d18 100%)',
+              'radial-gradient(90% 120% at 50% 0%, #1a1a18 0%, #0a0a0a 58%, #000000 100%)',
           }}
           aria-hidden="true"
         />
@@ -100,12 +100,12 @@ export default function ThreeYear() {
         <div className="relative mx-auto max-w-[1400px] px-6 py-24 sm:px-10 md:px-16 md:py-32">
           <Reveal>
             <div className="mx-auto text-center">
-              <span className="text-[0.62rem] uppercase tracking-[0.42em] text-gold/65">
+              <span className="text-[0.62rem] uppercase tracking-[0.42em] text-gold/88">
                 Conclusion
               </span>
-              <h2 className="lunai-serif mx-auto mt-6 max-w-[22ch] text-balance text-[clamp(1.9rem,4.6vw,3.25rem)] leading-[1.25] text-snow">
+              <h2 className="lunai-serif mx-auto mt-6 max-w-[22ch] text-[clamp(1.9rem,4.6vw,3.25rem)] leading-[1.25] text-snow">
                 一个主品牌，两个品类
-                <span className="text-gold/50">，</span>
+                <span className="text-gold/85">，</span>
                 一个可复制的模型
               </h2>
               <p className="mx-auto mt-7 max-w-2xl text-sm leading-relaxed text-mist/80 md:text-base md:leading-loose">
@@ -117,20 +117,20 @@ export default function ThreeYear() {
 
           {/* CTA */}
           <Reveal delay={140} className="mt-14">
-            <div className="mx-auto max-w-4xl overflow-hidden rounded-xl border border-gold/25 bg-ink-3/50">
+            <div className="mx-auto max-w-4xl overflow-hidden rounded-xl border border-black/[0.09] bg-white">
               <div className="relative px-8 py-12 text-center md:px-14 md:py-16">
                 <div className="lunai-sweep pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true" />
                 <div className="relative">
-                  <p className="lunai-serif text-[clamp(1.75rem,4.4vw,2.75rem)] leading-tight text-snow">
+                  <p className="lunai-serif break-keep text-[clamp(1.75rem,4.4vw,2.75rem)] leading-tight text-snow">
                     山高路远
-                    <span className="mx-3 text-gold/45">·</span>
+                    <span className="mx-3 text-gold/92">·</span>
                     <span className="lunai-grad">一件路耐</span>
                   </p>
 
                   <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
                     <Link
                       href="/contact"
-                      className="group inline-flex items-center justify-center gap-3 rounded-full bg-gradient-to-r from-gold-light to-gold px-9 py-4 text-sm font-semibold tracking-wide text-ink transition-all duration-300 hover:shadow-[0_0_40px_-8px_rgba(200,169,106,0.6)]"
+                      className="group inline-flex items-center justify-center gap-3 rounded-full bg-snow px-9 py-4 text-sm font-semibold tracking-wide text-white transition-opacity duration-300 hover:opacity-85"
                     >
                       加盟 / 商务洽谈
                       <span className="transition-transform duration-300 group-hover:translate-x-1">
@@ -139,21 +139,21 @@ export default function ThreeYear() {
                     </Link>
                     <Link
                       href="/franchise"
-                      className="inline-flex items-center justify-center rounded-full border border-white/18 px-9 py-4 text-sm tracking-wide text-snow/90 transition-colors duration-300 hover:border-gold/60 hover:text-gold"
+                      className="inline-flex items-center justify-center rounded-full border border-black/[0.1] px-9 py-4 text-sm tracking-wide text-snow/90 transition-colors duration-300 hover:border-black/30 hover:text-gold-dim"
                     >
                       查看合作政策
                     </Link>
                   </div>
 
                   {/* 联系方式 */}
-                  <div className="mt-12 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-white/10 bg-white/10 sm:grid-cols-3">
+                  <div className="mt-12 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-black/[0.07] bg-black/[0.035] sm:grid-cols-3">
                     {[
                       { k: '加盟 / 商务热线', v: SITE.hotline },
                       { k: '官网', v: SITE.domain },
                       { k: '总部地址', v: SITE.headquarters },
                     ].map((c) => (
-                      <div key={c.k} className="bg-ink-2/90 px-6 py-6 text-left">
-                        <div className="text-[0.58rem] uppercase tracking-[0.26em] text-mist/62">
+                      <div key={c.k} className="bg-white px-6 py-6 text-left">
+                        <div className="text-[0.58rem] uppercase tracking-[0.26em] text-mist/75">
                           {c.k}
                         </div>
                         <div className="lunai-num mt-2 text-sm leading-relaxed text-gold/90 md:text-[0.95rem]">
@@ -173,7 +173,7 @@ export default function ThreeYear() {
               <BrandMark size="lg" variant="gold" />
               <div>
                 <p className="lunai-serif text-base text-snow/90">{SITE.company}</p>
-                <p className="mt-2 text-xs leading-relaxed text-mist/50">
+                <p className="mt-2 text-xs leading-relaxed text-mist/80">
                   {SITE.franchiseFiling} · {SITE.icpFiling}
                   <br className="sm:hidden" />
                   <span className="hidden sm:inline">　·　</span>

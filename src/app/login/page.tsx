@@ -222,19 +222,19 @@ export default function LoginPage() {
           <div className="flex gap-2 mb-6">
             <button
               onClick={() => setLoginMethod('password')}
-              className={`flex-1 py-2 rounded-lg font-medium transition-all ${loginMethod === 'password' ? 'bg-gold text-ink' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+              className={`flex-1 py-2 rounded-lg font-medium transition-all ${loginMethod === 'password' ? 'bg-gold text-on-gold' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
             >
               密码登录
             </button>
             <button
               onClick={() => setLoginMethod('code')}
-              className={`flex-1 py-2 rounded-lg font-medium transition-all ${loginMethod === 'code' ? 'bg-gold text-ink' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+              className={`flex-1 py-2 rounded-lg font-medium transition-all ${loginMethod === 'code' ? 'bg-gold text-on-gold' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
             >
               验证码登录
             </button>
             <button
               onClick={() => setLoginMethod('qrcode')}
-              className={`flex-1 py-2 rounded-lg font-medium transition-all ${loginMethod === 'qrcode' ? 'bg-gold text-ink' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+              className={`flex-1 py-2 rounded-lg font-medium transition-all ${loginMethod === 'qrcode' ? 'bg-gold text-on-gold' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
             >
               微信登录
             </button>
@@ -286,7 +286,7 @@ export default function LoginPage() {
                 <label htmlFor="rememberMe" className="ml-2 block text-sm text-gray-700">记住我</label>
               </div>
 
-              <button type="submit" disabled={isLoading} className="w-full bg-gradient-to-r from-gold-light to-gold text-ink py-3 rounded-lg font-semibold hover:from-gold hover:to-gold focus:ring-4 focus:ring-gold/30 disabled:opacity-50 disabled:cursor-not-allowed transition">
+              <button type="submit" disabled={isLoading} className="w-full bg-snow text-white py-3 rounded-lg font-semibold hover:opacity-85 focus:ring-2 focus:ring-black/20 disabled:opacity-50 disabled:cursor-not-allowed transition">
                 {isLoading ? '登录中...' : '登录'}
               </button>
             </form>
@@ -323,14 +323,14 @@ export default function LoginPage() {
                     type="button"
                     onClick={handleSendCode}
                     disabled={isSendingCode || countdown > 0}
-                    className="px-4 py-3 bg-gradient-to-r from-gold-light to-gold text-ink rounded-lg font-semibold hover:from-gold hover:to-gold disabled:opacity-50 disabled:cursor-not-allowed transition whitespace-nowrap"
+                    className="px-4 py-3 bg-snow text-white rounded-lg font-semibold hover:opacity-85 disabled:opacity-50 disabled:cursor-not-allowed transition whitespace-nowrap"
                   >
                     {countdown > 0 ? `${countdown}秒` : (isSendingCode ? '发送中...' : '获取验证码')}
                   </button>
                 </div>
               </div>
 
-              <button type="submit" disabled={isLoading} className="w-full bg-gradient-to-r from-gold-light to-gold text-ink py-3 rounded-lg font-semibold hover:from-gold hover:to-gold focus:ring-4 focus:ring-gold/30 disabled:opacity-50 disabled:cursor-not-allowed transition">
+              <button type="submit" disabled={isLoading} className="w-full bg-snow text-white py-3 rounded-lg font-semibold hover:opacity-85 focus:ring-2 focus:ring-black/20 disabled:opacity-50 disabled:cursor-not-allowed transition">
                 {isLoading ? '登录中...' : '登录'}
               </button>
             </form>
@@ -348,7 +348,7 @@ export default function LoginPage() {
                   <div className="w-64 h-64 bg-gray-100 rounded-xl flex items-center justify-center">
                     <div className="text-center">
                       <p className="text-gray-600 mb-4">二维码已过期</p>
-                      <button onClick={handleQrCodeLogin} className="px-6 py-2 bg-gold text-ink rounded-lg hover:brightness-105">
+                      <button onClick={handleQrCodeLogin} className="px-6 py-2 bg-gold text-on-gold rounded-lg hover:brightness-105">
                         刷新二维码
                       </button>
                     </div>
@@ -400,7 +400,7 @@ export default function LoginPage() {
 
         <div className="mt-6 text-center space-y-3">
           <p className="text-mist/85 text-sm">忘记密码？请联系管理员</p>
-          <Link href="/" className="text-mist/85 hover:text-gold text-sm">← 返回首页</Link>
+          <Link href="/" className="text-mist/85 hover:text-gold-dim text-sm">← 返回首页</Link>
         </div>
       </div>
     </div>

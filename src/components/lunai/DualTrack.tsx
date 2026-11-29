@@ -69,7 +69,7 @@ export default function DualTrack() {
           title={
             <>
               双赛道 · 双千亿市场
-              <span className="text-mist/72"> · 一套品牌资产</span>
+              <span className="text-mist/85"> · 一套品牌资产</span>
             </>
           }
           description="路耐少年与路耐户外共享同一套供应链、会员体系与「耐」字符号资产。B 端为院校批量采购与招投标准入，C 端为亲子线下零售与全域线上——两者共用同一副底牌。"
@@ -77,7 +77,7 @@ export default function DualTrack() {
 
         {/* 成熟经营模式提示 */}
         <Reveal delay={120} className="mt-10">
-          <div className="inline-flex items-center gap-3 rounded-full border border-gold/25 bg-gold/[0.06] px-5 py-2.5">
+          <div className="inline-flex items-center gap-3 rounded-full border border-black/[0.09] bg-gold/[0.06] px-5 py-2.5">
             <span className="h-1.5 w-1.5 rounded-full bg-gold" />
             <span className="text-xs tracking-[0.18em] text-gold/85">
               成熟经营模式：B 端 + C 端双轮
@@ -89,7 +89,7 @@ export default function DualTrack() {
         <div className="mt-14 grid grid-cols-1 gap-6 lg:grid-cols-2">
           {tracks.map((t, idx) => (
             <Reveal key={t.name} delay={idx * 140}>
-              <article className="group relative h-full overflow-hidden rounded-xl border border-white/10 bg-ink-3/60 p-8 transition-all duration-500 hover:border-gold/35 md:p-10">
+              <article className="group relative h-full overflow-hidden rounded-xl border border-black/[0.07] bg-white p-8 transition-all duration-500 hover:border-black/[0.1] md:p-10">
                 {/* 顶部渐层 */}
                 <div
                   className={`pointer-events-none absolute inset-x-0 top-0 h-40 bg-gradient-to-b ${t.accent} to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100`}
@@ -97,7 +97,7 @@ export default function DualTrack() {
                 />
 
                 <div className="relative">
-                  <span className="text-[0.6rem] uppercase tracking-[0.34em] text-gold/65">
+                  <span className="text-[0.6rem] uppercase tracking-[0.34em] text-gold/88">
                     {t.tag}
                   </span>
                   <h3 className="lunai-serif mt-3 text-[clamp(1.75rem,3.4vw,2.5rem)] text-snow">
@@ -106,20 +106,20 @@ export default function DualTrack() {
                   <p className="mt-2 text-sm tracking-wide text-mist/95">{t.sub}</p>
 
                   {/* 核心心智 */}
-                  <div className="mt-7 rounded-lg border-l-2 border-gold/60 bg-gold/[0.05] py-4 pl-5">
+                  <div className="mt-7 rounded-lg border-l-2 border-black/30 bg-gold/[0.05] py-4 pl-5">
                     <p className="lunai-serif text-xl text-gold-light">{t.mind}</p>
                   </div>
 
                   {/* 市场与人群 */}
                   <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5">
                     <div>
-                      <dt className="text-[0.62rem] uppercase tracking-[0.28em] text-mist/72">
+                      <dt className="text-[0.62rem] uppercase tracking-[0.28em] text-mist/85">
                         市场规模
                       </dt>
                       <dd className="lunai-num mt-1.5 text-base text-snow/90">{t.market}</dd>
                     </div>
                     <div>
-                      <dt className="text-[0.62rem] uppercase tracking-[0.28em] text-mist/72">
+                      <dt className="text-[0.62rem] uppercase tracking-[0.28em] text-mist/85">
                         覆盖人群
                       </dt>
                       <dd className="lunai-num mt-1.5 text-base text-snow/90">{t.audience}</dd>
@@ -137,17 +137,17 @@ export default function DualTrack() {
                   </ul>
 
                   {/* 5+5 产品承诺 */}
-                  <div className="mt-9 border-t border-white/10 pt-7">
-                    <div className="text-[0.62rem] uppercase tracking-[0.28em] text-mist/72">
+                  <div className="mt-9 border-t border-black/[0.07] pt-7">
+                    <div className="text-[0.62rem] uppercase tracking-[0.28em] text-mist/85">
                       产品承诺
                     </div>
                     <ul className="mt-4 space-y-2.5">
                       {t.promise.map((p) => (
                         <li
                           key={p.k}
-                          className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-white/[0.06] pb-2.5 last:border-0"
+                          className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-black/[0.06] pb-2.5 last:border-0"
                         >
-                          <span className="lunai-serif min-w-[4.5rem] text-base text-gold">
+                          <span className="lunai-serif min-w-[4.5rem] text-base text-gold-dim">
                             {p.k}
                           </span>
                           <span className="text-sm text-snow/85">{p.v}</span>
@@ -157,8 +157,8 @@ export default function DualTrack() {
                     </ul>
                   </div>
 
-                  <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-6">
-                    <span className="lunai-num text-xs tracking-wide text-gold/80">
+                  <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.07] pt-6">
+                    <span className="lunai-num text-xs tracking-wide text-gold/92">
                       {t.price}
                     </span>
                     <span className="text-xs text-mist/78">{t.consumer}</span>
@@ -171,9 +171,9 @@ export default function DualTrack() {
 
         {/* 共用底牌 */}
         <Reveal delay={200} className="mt-10">
-          <div className="flex flex-col gap-5 rounded-xl border border-gold/20 bg-gradient-to-r from-gold/[0.07] to-transparent p-7 md:flex-row md:items-center md:justify-between md:p-8">
+          <div className="flex flex-col gap-5 rounded-xl border border-black/[0.09] bg-gradient-to-r from-gold/[0.07] to-transparent p-7 md:flex-row md:items-center md:justify-between md:p-8">
             <div>
-              <div className="text-[0.62rem] uppercase tracking-[0.3em] text-gold/70">
+              <div className="text-[0.62rem] uppercase tracking-[0.3em] text-gold/90">
                 一次研发，双品类共享
               </div>
               <p className="mt-3 max-w-3xl text-sm leading-relaxed text-mist/85 md:text-base">
@@ -183,7 +183,7 @@ export default function DualTrack() {
             </div>
             <Link
               href="/solution"
-              className="shrink-0 rounded-full border border-gold/45 px-7 py-3 text-sm text-gold transition-colors hover:bg-gold hover:text-ink"
+              className="shrink-0 rounded-full border border-black/20 px-7 py-3 text-sm text-gold-dim transition-colors hover:bg-gold hover:text-on-gold"
             >
               查看运营模式
             </Link>

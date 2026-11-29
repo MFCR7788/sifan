@@ -19,61 +19,68 @@ const columns = [
     links: [
       { name: '加盟合作', href: '/franchise' },
       { name: '门店模型', href: '/franchise' },
-      { name: '渠道合作', href: '/contact' },
+      { name: '渠道合作', href: '/partner' },
       { name: '品牌授权', href: '/contact' },
     ],
   },
   {
     title: '系统',
     links: [
+      { name: '应用中心', href: '/apps' },
       { name: '智慧零售系统', href: '/login' },
       { name: '注册账号', href: '/register' },
-      { name: '方案配置', href: '/configurator' },
       { name: '行业洞察', href: '/business-school' },
     ],
   },
 ];
 
+/**
+ * 路耐官网页脚（极简编辑风）
+ * 四象限布局 + 圆形回顶按钮，浅色体系。
+ */
 export default function LunaiFooter() {
   return (
-    <footer className="border-t border-white/10 bg-ink">
-      <div className="mx-auto max-w-[1400px] px-6 sm:px-10 md:px-16">
-        {/* 上部：品牌 + 链接列 */}
-        <div className="grid grid-cols-1 gap-12 py-16 md:grid-cols-12 md:py-20">
+    <footer className="border-t border-black/[0.07] bg-white">
+      <div className="mx-auto max-w-[1440px] px-6 sm:px-10 md:px-12">
+        {/* 上部：品牌叙事 + 链接列 + 联系 */}
+        <div className="grid grid-cols-1 gap-14 py-20 md:grid-cols-12 md:py-28">
           <div className="md:col-span-5">
-            <BrandMark size="xl" variant="gold" />
-            <p className="mt-6 max-w-sm text-sm leading-relaxed text-mist/88">
-              {SITE.company}旗下「{SITE.brand}」主品牌，下设路耐少年与路耐户外两条产品系列。
-              以自有源头工厂、柔性供应链与数字化系统，支撑一个可复制的门店模型。
+            <BrandMark size="xl" variant="dark" />
+            <p className="mt-8 max-w-sm text-sm leading-relaxed text-mist">
+              {SITE.company}旗下「{SITE.brand}」主品牌，
+              <br />
+              下设路耐少年与路耐户外两条产品系列。
+              <br />
+              以自有源头工厂、柔性供应链与数字化系统，
+              <br />
+              支撑一个可复制的门店模型。
             </p>
-            <div className="mt-7 space-y-2.5">
-              <div className="flex items-baseline gap-3 text-sm">
-                <span className="w-20 shrink-0 text-mist/62">加盟热线</span>
-                <span className="lunai-num text-gold">{SITE.hotline}</span>
+            <div className="mt-9 space-y-2.5">
+              <div className="flex items-baseline gap-4 text-sm">
+                <span className="lunai-tag w-16 shrink-0">加盟热线</span>
+                <span className="lunai-num text-snow">{SITE.hotline}</span>
               </div>
-              <div className="flex items-baseline gap-3 text-sm">
-                <span className="w-20 shrink-0 text-mist/62">官网</span>
-                <span className="lunai-num text-snow/80">{SITE.domain}</span>
+              <div className="flex items-baseline gap-4 text-sm">
+                <span className="lunai-tag w-16 shrink-0">邮箱</span>
+                <span className="text-snow/80">{SITE.email}</span>
               </div>
-              <div className="flex items-baseline gap-3 text-sm">
-                <span className="w-20 shrink-0 text-mist/62">总部</span>
-                <span className="text-mist/95">{SITE.headquarters}</span>
+              <div className="flex items-baseline gap-4 text-sm">
+                <span className="lunai-tag w-16 shrink-0">总部</span>
+                <span className="text-mist">{SITE.headquarters}</span>
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 md:col-span-7">
+          <div className="grid grid-cols-2 gap-10 sm:grid-cols-3 md:col-span-7">
             {columns.map((col) => (
               <div key={col.title}>
-                <h3 className="text-[0.62rem] uppercase tracking-[0.3em] text-gold/65">
-                  {col.title}
-                </h3>
+                <h3 className="lunai-caps text-[0.62rem] text-snow/70">{col.title}</h3>
                 <ul className="mt-6 space-y-3.5">
                   {col.links.map((l) => (
                     <li key={l.name}>
                       <Link
                         href={l.href}
-                        className="text-sm text-mist/88 transition-colors duration-300 hover:text-gold"
+                        className="text-sm text-mist transition-colors duration-300 hover:text-snow"
                       >
                         {l.name}
                       </Link>
@@ -86,18 +93,16 @@ export default function LunaiFooter() {
         </div>
 
         {/* 资质条 */}
-        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-white/10 bg-white/10 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-8 gap-y-6 border-t border-black/[0.07] py-10 md:grid-cols-4">
           {[
             { k: '特许经营备案', v: SITE.franchiseFilingNo },
             { k: '增值电信业务许可', v: SITE.icpFilingNo },
             { k: '区域资质', v: SITE.regionalQualificationShort },
             { k: '平台资质', v: SITE.douyinService },
           ].map((c) => (
-            <div key={c.k} className="bg-ink px-5 py-5">
-              <div className="text-[0.58rem] uppercase tracking-[0.24em] text-mist/62">
-                {c.k}
-              </div>
-              <div className="lunai-num mt-2 text-xs leading-relaxed text-mist/80">
+            <div key={c.k}>
+              <div className="lunai-tag">{c.k}</div>
+              <div className="lunai-num mt-2 text-xs leading-relaxed text-snow/75">
                 {c.v}
               </div>
             </div>
@@ -105,13 +110,22 @@ export default function LunaiFooter() {
         </div>
 
         {/* 底部版权 */}
-        <div className="mt-12 flex flex-col gap-4 border-t border-white/10 py-8 text-xs text-mist/62 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-5 border-t border-black/[0.07] py-8 text-xs text-mist md:flex-row md:items-center md:justify-between">
           <p>
             © {new Date().getFullYear()} 浙江思杋服饰有限公司　保留所有权利
           </p>
-          <p className="lunai-num tracking-wide">
-            运营模式及公司简介 V2.1 · 2026 年 11 月
-          </p>
+          <div className="flex items-center gap-8">
+            <Link
+              href="/"
+              className="group inline-flex items-center gap-1.5 transition-colors hover:text-snow"
+            >
+              继续探索
+              <span className="lunai-arrow">↗</span>
+            </Link>
+            <p className="lunai-num tracking-wide text-mute">
+              运营模式及公司简介 V2.1 · 2026 年 11 月
+            </p>
+          </div>
         </div>
       </div>
     </footer>

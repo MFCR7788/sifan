@@ -126,7 +126,7 @@ export default function StoreShowcase() {
               className="max-w-full max-h-[90vh] object-contain rounded-lg"
             />
             <button
-              className="absolute top-4 right-4 w-10 h-10 bg-white/20 hover:bg-white/30 rounded-full flex items-center justify-center transition-colors"
+              className="absolute top-4 right-4 w-10 h-10 bg-black/[0.06] hover:bg-black/[0.08] rounded-full flex items-center justify-center transition-colors"
               onClick={(e) => {
                 e.stopPropagation();
                 setSelectedImage(null);

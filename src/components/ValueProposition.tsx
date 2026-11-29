@@ -54,7 +54,7 @@ export default function ValueProposition() {
               className={`
                 group relative p-8 rounded-3xl border transition-all duration-300
                 ${hoveredIndex === index
-                  ? 'bg-gold/[0.07] border-gold/45 shadow-2xl scale-[1.02]'
+                  ? 'bg-gold/[0.07] border-black/20 shadow-2xl scale-[1.02]'
                   : 'bg-white border-gray-200 hover:border-gray-300 shadow-sm hover:shadow-lg'
                 }
               `}

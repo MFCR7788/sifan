@@ -42,7 +42,7 @@ const PlatformIcon = ({ name, selected, onClick }: { name: string; selected: boo
         className="w-5 h-5 rounded-full flex items-center justify-center"
         style={{ backgroundColor: getIconColor() }}
       >
-        <span className="text-white text-xs font-bold">
+        <span className="text-snow text-xs font-bold">
           {name.charAt(0)}
         </span>
       </div>
@@ -220,7 +220,7 @@ export default function TitleGenPage() {
               onClick={handleGenerate}
               disabled={isGenerating || !inputText.trim()}
               className={`
-                px-8 py-3 rounded-xl font-medium text-white transition-all duration-200
+                px-8 py-3 rounded-xl font-medium text-snow transition-all duration-200
                 ${isGenerating || !inputText.trim()
                   ? 'bg-gold-300 cursor-not-allowed'
                   : 'bg-gold hover:brightness-105 hover:shadow-lg'

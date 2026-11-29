@@ -76,7 +76,7 @@ export default function ProductPreview() {
               <div className="space-y-4 mb-8">
                 {product.features.map((feature, index) => (
                   <div key={index} className={`flex items-start gap-3 ${product.popular ? 'text-white' : 'text-gray-600'}`}>
-                    <span className={`mt-1 ${product.popular ? 'text-gold' : 'text-gold-dim'}`}>
+                    <span className={`mt-1 ${product.popular ? 'text-gold-dim' : 'text-gold-dim'}`}>
                       ✓
                     </span>
                     <span className="text-lg">{feature}</span>
