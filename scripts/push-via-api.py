@@ -80,24 +80,32 @@ def git(*args):
 REPO_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # ---------- 读取本地 commit ----------
-sha = git("rev-parse", "HEAD")
-parent = git("rev-parse", "HEAD^")
-tree = git("rev-parse", "HEAD^{tree}")
+# 默认推 HEAD；本地领先远端多个 commit 时，用 --commit <sha> 逐个依次推送
+TARGET = "HEAD"
+if "--commit" in sys.argv:
+    i = sys.argv.index("--commit")
+    if i + 1 >= len(sys.argv):
+        sys.exit("✗ --commit 需要跟一个 sha")
+    TARGET = sys.argv[i + 1]
+
+sha = git("rev-parse", TARGET)
+parent = git("rev-parse", f"{TARGET}^")
+tree = git("rev-parse", f"{TARGET}^{{tree}}")
 message = subprocess.run(
-    ["git", "-C", REPO_DIR, "cat-file", "commit", "HEAD"],
+    ["git", "-C", REPO_DIR, "cat-file", "commit", TARGET],
     capture_output=True,
     check=True,
 ).stdout.split(b"\n\n", 1)[1].decode("utf-8")
-author_name = git("log", "-1", "--format=%an")
-author_email = git("log", "-1", "--format=%ae")
-author_date = git("log", "-1", "--format=%aI")  # 已含 +08:00 偏移
-committer_name = git("log", "-1", "--format=%cn")
-committer_email = git("log", "-1", "--format=%ce")
-committer_date = git("log", "-1", "--format=%cI")
+author_name = git("log", "-1", "--format=%an", TARGET)
+author_email = git("log", "-1", "--format=%ae", TARGET)
+author_date = git("log", "-1", "--format=%aI", TARGET)  # 已含 +08:00 偏移
+committer_name = git("log", "-1", "--format=%cn", TARGET)
+committer_email = git("log", "-1", "--format=%ce", TARGET)
+committer_date = git("log", "-1", "--format=%cI", TARGET)
 
 # ---------- 变更文件清单 ----------
 changed = []
-raw = git("diff", "--name-status", "HEAD^", "HEAD")
+raw = git("diff", "--name-status", f"{TARGET}^", TARGET)
 for line in raw.splitlines():
     if not line.strip():
         continue
