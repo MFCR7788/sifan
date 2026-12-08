@@ -63,8 +63,10 @@ if [ "$SKIP_BUILD" -eq 0 ]; then
   fi
 
   log "打包构建产物..."
+  # kb/ 一并打入：AI 助手的知识库（招商口径 + 操作手册全文）。
+  # 必须走 next 包而不是 public/ —— public 会被 nginx 直出，任何人都能直接下载。
   tar -czf /tmp/sifan-next.tar.gz --exclude='.next/cache' --exclude='.next/trace' \
-      --exclude='.next/types' --exclude='.next/typescript' .next
+      --exclude='.next/types' --exclude='.next/typescript' .next kb
 
   # public 打包：剔除已被 WebP 替代的大原图（源码已改用 .webp 直链）
   # 判定：图片 >100KB 且存在同名 .webp，或 assets/ 下与 images/ 重复的副本
@@ -170,6 +172,16 @@ if ! tar -xzOf /tmp/sifan-next.tar.gz .next/BUILD_ID >/dev/null 2>&1; then
   exit 1
 fi
 tar -xzf /tmp/sifan-next.tar.gz
+# kb/（AI 助手知识库）已随 next 包解出；校验存在性，不存在则中止
+if [ ! -f kb/knowledge.json ]; then
+  echo "[服务器] ✗ 知识库缺失（kb/knowledge.json），中止部署"
+  rm -rf .next public kb
+  [ -d .next.old.\$TS ] && mv .next.old.\$TS .next
+  [ -d public.old.\$TS ] && mv public.old.\$TS public
+  pm2 restart sifan --update-env >/dev/null 2>&1 || true
+  exit 1
+fi
+echo "[服务器] ✓ 知识库已就位（\$(wc -c < kb/knowledge.json) 字节）"
 # public 包必须能完整解出（含 brand 目录），否则清空重来，避免新旧混合
 rm -rf public
 tar -xzf /tmp/sifan-public.tar.gz
@@ -186,9 +198,22 @@ echo "[服务器] ✓ 产物解包完整（public 文件数 \$(find public -type
 # 同步静态资源到 nginx 直出目录（/var/www/sifan-public）
 # nginx 直接读盘伺服这些路径，避免回源 Node 进程，并启用 1 年长缓存
 echo "[服务器] 同步静态资源到 nginx 直出目录..."
+# ⚠️ /manual（操作手册，545 张截图约 116MB）独立于 public/，由 nginx 直读，
+#    不随构建产物分发。清空 sifan-public 前先把它挪走，部署后再放回。
+#    注意：远程段 heredoc 未加引号，美元符号开头的变量会在本地先展开；
+#    此处只写字面量路径，并在远端直接使用，避免 set -u 下 unbound variable。
+if [ -d /var/www/sifan-public/manual ]; then
+  rm -rf /var/www/.sifan-manual-stash
+  mv /var/www/sifan-public/manual /var/www/.sifan-manual-stash
+  echo "[服务器] 操作手册目录已暂存（部署后恢复）"
+fi
 rm -rf /var/www/sifan-public
 mkdir -p /var/www/sifan-public
 cp -a public/. /var/www/sifan-public/
+if [ -d /var/www/.sifan-manual-stash ]; then
+  mv /var/www/.sifan-manual-stash /var/www/sifan-public/manual
+  echo "[服务器] 操作手册目录已恢复"
+fi
 chown -R nginx:nginx /var/www/sifan-public 2>/dev/null || true
 chmod -R 755 /var/www/sifan-public
 find /var/www/sifan-public -type f -exec chmod 644 {} \;

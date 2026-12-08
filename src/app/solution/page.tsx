@@ -128,11 +128,25 @@ export default function SolutionPage() {
 
       {/* 六大模块 */}
       <LunaiSection tone="ink2">
-        <LunaiPageHeader
-          eyebrow="Six Modules"
-          title="品牌 · 渠道 · 门店 · 供应链 · 流量 · 系统"
-          description="每个模块都有明确载体与可验证标准，构成一个可复制的经营单元。"
-        />
+        <div className="scroll-mt-28">
+          <div className="flex items-center gap-4">
+            <span className="lunai-caps text-[0.62rem] text-mute">Six Modules</span>
+          </div>
+          {/* 六大模块：同一行排布，窄屏自动换行（分隔符随词断行，不出现行首点） */}
+          <h2 className="lunai-display break-keep mt-6 text-[clamp(1.7rem,3.6vw,2.9rem)] text-snow">
+            <span className="inline-flex flex-wrap items-baseline gap-x-[0.22em] gap-y-1">
+              {['品牌', '渠道', '门店', '供应链', '流量', '系统'].map((w, i) => (
+                <span key={w} className="inline-flex items-baseline whitespace-nowrap">
+                  {i > 0 && <span className="mr-[0.22em] text-gold/70">·</span>}
+                  {w}
+                </span>
+              ))}
+            </span>
+          </h2>
+          <p className="mt-6 max-w-2xl text-base leading-relaxed text-mist/85 md:text-lg">
+            每个模块都有明确载体与可验证标准，构成一个可复制的经营单元。
+          </p>
+        </div>
 
         <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {modules.map((m, i) => (

@@ -27,6 +27,7 @@ const columns = [
     title: '系统',
     links: [
       { name: '应用中心', href: '/apps' },
+      { name: '操作手册', href: '/manual' },
       { name: '智慧零售系统', href: '/login' },
       { name: '注册账号', href: '/register' },
       { name: '行业洞察', href: '/business-school' },

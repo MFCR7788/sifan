@@ -6,6 +6,8 @@
     "dev": "next dev -p 8080 --webpack",
     "build": "next build --webpack",
     "start": "next start -p 8080",
+    "kb:build": "python3 scripts/build-kb.py",
+    "kb:check": "python3 scripts/build-kb.py --check",
     "lint": "eslint --ignore-pattern 'tmp/' --ignore-pattern 'webhook-server.js' --ignore-pattern '*.js' --ignore-pattern '!next.config.js'"
   },
   "dependencies": {

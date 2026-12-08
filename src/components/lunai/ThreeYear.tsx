@@ -105,7 +105,7 @@ export default function ThreeYear() {
               </span>
               <h2 className="lunai-serif mx-auto mt-6 max-w-[22ch] text-[clamp(1.9rem,4.6vw,3.25rem)] leading-[1.25] text-snow">
                 一个主品牌，两个品类
-                <span className="text-gold/85">，</span>
+                <span className="text-snow">，</span>
                 一个可复制的模型
               </h2>
               <p className="mx-auto mt-7 max-w-2xl text-sm leading-relaxed text-mist/80 md:text-base md:leading-loose">

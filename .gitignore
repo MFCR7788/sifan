@@ -63,3 +63,8 @@ assets/apiclient_key.pem
 assets/apiclient_cert.pem
 *.pem
 .env.production
+
+# AI 助手知识库（招商口径 + 操作手册全文，256KB）
+# 不入库：仓库为 public，入库等于把整份手册公开在 GitHub。
+# 部署时由 scripts/deploy-sifan.sh 随 next 包同步到服务器 /opt/sifan-prod/kb/
+kb/
