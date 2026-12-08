@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AuthProvider } from "@/contexts/AuthContext";
 import ChatBox from "@/components/ChatBox";
+import LunaiAssistant from "@/components/lunai/LunaiAssistant";
 import { ToastProvider } from "@/components/Toast";
 import "./globals.css";
 import { SITE } from '@/lib/site';
@@ -46,6 +47,7 @@ export default function RootLayout({
           <ToastProvider>
             {children}
             <ChatBox />
+            <LunaiAssistant />
           </ToastProvider>
         </AuthProvider>
       </body>
