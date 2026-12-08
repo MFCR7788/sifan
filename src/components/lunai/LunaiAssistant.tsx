@@ -31,6 +31,40 @@ const QUICK_ASKS = [
 ];
 
 /**
+ * 机器人头像图标（天线 + 头 + 双眼 + 嘴 + 耳朵）
+ * 收起态的悬浮球与展开态的标题栏共用，保证品牌形象一致。
+ */
+function RobotIcon({ size = 24, className = '' }: { size?: number; className?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden
+    >
+      {/* 天线 */}
+      <path d="M12 3v2.5" />
+      <circle cx="12" cy="2" r="1.3" fill="currentColor" stroke="none" />
+      {/* 头 */}
+      <rect x="4" y="5.5" width="16" height="12" rx="3.2" />
+      {/* 眼 */}
+      <circle cx="9" cy="11" r="1.5" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="11" r="1.5" fill="currentColor" stroke="none" />
+      {/* 嘴 */}
+      <path d="M9.5 14.6h5" />
+      {/* 耳朵 */}
+      <path d="M2.5 10.5v2M21.5 10.5v2" />
+    </svg>
+  );
+}
+
+/**
  * 轻量 Markdown 渲染。
  * 模型输出常用 **加粗** 与换行；不引入 markdown 库（避免包体积与 XSS 面），
  * 只处理安全的行内加粗，其余内容一律按纯文本转义输出。
@@ -139,16 +173,15 @@ export default function LunaiAssistant() {
       <button
         onClick={() => setOpen(true)}
         aria-label="打开 AI 助手"
-        className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-snow text-ink shadow-2xl transition-transform hover:scale-105 md:bottom-8 md:right-8"
+        className="group fixed bottom-6 right-6 z-50 flex items-center gap-2.5 rounded-full bg-snow py-2.5 pl-2.5 pr-5 text-ink shadow-2xl transition-transform hover:scale-105 md:bottom-8 md:right-8"
       >
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
-          <path
-            d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"
-            strokeLinecap="round"
-          />
-          <circle cx="12" cy="12" r="3.6" />
-        </svg>
-        <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-gold ring-2 ring-ink" />
+        {/* 机器人头像：白底黑线，在黑色胶囊上形成反差 */}
+        <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-snow">
+          <RobotIcon size={24} />
+          {/* 在线状态点 */}
+          <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-gold ring-2 ring-snow" />
+        </span>
+        <span className="text-[0.8rem] font-medium tracking-wide">AI 助手</span>
       </button>
     );
   }
@@ -159,12 +192,15 @@ export default function LunaiAssistant() {
       <div className="flex h-[82vh] w-full flex-col overflow-hidden rounded-t-2xl border border-ink-4 bg-ink shadow-2xl md:h-[640px] md:w-[420px] md:rounded-2xl">
         {/* 头部 */}
         <div className="flex items-start justify-between border-b border-ink-4 px-5 py-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="h-1.5 w-1.5 rounded-full bg-gold" />
+          <div className="flex items-center gap-3">
+            <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink-2 text-snow">
+              <RobotIcon size={26} />
+              <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-gold ring-2 ring-ink" />
+            </span>
+            <div>
               <h3 className="text-[0.95rem] font-medium text-snow">路耐 AI 助手</h3>
+              <p className="mt-0.5 text-xs text-mist">招商加盟 · 操作手册问答</p>
             </div>
-            <p className="mt-1 text-xs text-mist">招商加盟 · 操作手册问答</p>
           </div>
           <button
             onClick={() => setOpen(false)}
