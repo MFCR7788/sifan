@@ -25,7 +25,7 @@ const isoCertificates = [
 
 // 所有资质图片（用于预览）
 const qualificationImages = [
-  { src: '/images/business-license.webp', alt: '营业执照', title: '营业执照' },
+  { src: '/images/business-license-v2.webp', alt: '营业执照', title: '营业执照' },
   { src: '/images/franchise-license.jpg', alt: '特许经营许可证', title: '特许经营许可证' },
   { src: '/images/national-high-tech-certificate.webp', alt: '国家高新企业证书', title: '国家高新企业证书' },
   { src: '/images/technology-sme.webp', alt: '科技型中小企业', title: '科技型中小企业' },
@@ -34,6 +34,53 @@ const qualificationImages = [
   { src: '/images/iso-ohs.webp', alt: '职业健康安全管理体系认证证书', title: '职业健康安全管理体系认证证书' },
   { src: '/images/value-added-telecom-license.jpg', alt: '增值电信业务经营许可证', title: '增值电信业务经营许可证' },
 ];
+
+/**
+ * 资质证书卡片
+ *
+ * 关键：证件图片必须保持原始比例完整显示。
+ * 两个坑：
+ *  ① 容器用横版 aspect-[4/3] + 图片 w-full h-full，浏览器默认 object-fit: fill
+ *     会把竖版证件硬拉成横版，画面严重变形；
+ *  ② 营业执照原图拍摄时横持，像素是竖版画幅但内容横躺 90°，需旋转正过来。
+ *
+ * 现在：容器用固定高度（横竖证件都能在约束内取最优缩放），
+ * 图片 object-contain 完整呈现，浅灰底衬托白色证件纸面。
+ */
+function CertCard({
+  src,
+  alt,
+  title,
+  desc,
+  onClick,
+}: {
+  src: string;
+  alt: string;
+  title: string;
+  desc: string;
+  onClick: () => void;
+}) {
+  return (
+    <div
+      className="group bg-gray-50 rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-xl cursor-pointer"
+      onClick={onClick}
+    >
+      <div className="h-[340px] md:h-[400px] bg-ink-2 flex items-center justify-center p-4 relative">
+        <LazyImage
+          src={src}
+          alt={alt}
+          fit="contain"
+          className="h-full w-full"
+        />
+        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors duration-300 pointer-events-none" />
+      </div>
+      <div className="p-6">
+        <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
+        <p className="text-sm text-gray-600 mt-2">{desc}</p>
+      </div>
+    </div>
+  );
+}
 
 export default function QualificationsPage() {
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -85,91 +132,52 @@ export default function QualificationsPage() {
         <div className="max-w-6xl mx-auto mt-16">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {/* 资质卡片 1 */}
-            <div
-              className="group bg-gray-50 rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-xl cursor-pointer"
+            <CertCard
+              src="/images/business-license-v2.webp"
+              alt="营业执照"
+              title="营业执照"
+              desc="合法经营资质"
               onClick={() => setSelectedImage(qualificationImages[0])}
-            >
-              <div className="aspect-[4/3] bg-white flex items-center justify-center p-4 relative">
-                <LazyImage
-                  src="/images/business-license.webp"
-                  alt="营业执照"
-                  className="w-full h-full"
-                />
-                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors duration-300 pointer-events-none" />
-              </div>
-              <div className="p-6">
-                <h3 className="text-lg font-semibold text-gray-900">营业执照</h3>
-                <p className="text-sm text-gray-600 mt-2">合法经营资质</p>
-              </div>
-            </div>
+            />
 
             {/* 资质卡片 2 */}
-            <div
-              className="group bg-gray-50 rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-xl cursor-pointer"
+            <CertCard
+              src="/images/franchise-license.jpg"
+              alt="特许经营许可证"
+              title="特许经营许可证"
+              desc="特许经营资质"
               onClick={() => setSelectedImage(qualificationImages[1])}
-            >
-              <div className="aspect-[4/3] bg-white flex items-center justify-center p-4 relative">
-                <LazyImage
-                  src="/images/franchise-license.jpg"
-                  alt="特许经营许可证"
-                  className="w-full h-full"
-                />
-                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors duration-300 pointer-events-none" />
-              </div>
-              <div className="p-6">
-                <h3 className="text-lg font-semibold text-gray-900">特许经营许可证</h3>
-                <p className="text-sm text-gray-600 mt-2">特许经营资质</p>
-              </div>
-            </div>
+            />
 
             {/* 资质卡片 3 */}
-            <div
-              className="group bg-gray-50 rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-xl cursor-pointer"
+            <CertCard
+              src="/images/national-high-tech-certificate.webp"
+              alt="国家高新企业证书"
+              title="国家高新企业证书"
+              desc="国家高新技术企业认证"
               onClick={() => setSelectedImage(qualificationImages[2])}
-            >
-              <div className="aspect-[4/3] bg-white flex items-center justify-center p-4 relative">
-                <LazyImage
-                  src="/images/national-high-tech-certificate.webp"
-                  alt="国家高新企业证书"
-                  className="w-full h-full"
-                />
-                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors duration-300 pointer-events-none" />
-              </div>
-              <div className="p-6">
-                <h3 className="text-lg font-semibold text-gray-900">国家高新企业证书</h3>
-                <p className="text-sm text-gray-600 mt-2">国家高新技术企业认证</p>
-              </div>
-            </div>
+            />
 
             {/* 资质卡片 4 */}
-            <div
-              className="group bg-gray-50 rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-xl cursor-pointer"
+            <CertCard
+              src="/images/technology-sme.webp"
+              alt="科技型中小企业"
+              title="科技型中小企业"
+              desc="科技创新企业认证"
               onClick={() => setSelectedImage(qualificationImages[3])}
-            >
-              <div className="aspect-[4/3] bg-white flex items-center justify-center p-4 relative">
-                <LazyImage
-                  src="/images/technology-sme.webp"
-                  alt="科技型中小企业"
-                  className="w-full h-full"
-                />
-                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors duration-300 pointer-events-none" />
-              </div>
-              <div className="p-6">
-                <h3 className="text-lg font-semibold text-gray-900">科技型中小企业</h3>
-                <p className="text-sm text-gray-600 mt-2">科技创新企业认证</p>
-              </div>
-            </div>
+            />
 
-            {/* 资质卡片 5 */}
+            {/* 资质卡片 5 —— ISO 体系证书轮播 */}
             <div
               className="group bg-gray-50 rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-xl cursor-pointer"
               onClick={() => setSelectedImage(isoCertificates[currentSlide])}
             >
-              <div className="relative aspect-[4/3] bg-white">
+              <div className="relative h-[340px] md:h-[400px] bg-ink-2 flex items-center justify-center p-4">
                 <LazyImage
                   src={isoCertificates[currentSlide].src}
                   alt={isoCertificates[currentSlide].alt}
-                  className="w-full h-full"
+                  fit="contain"
+                  className="h-full w-full"
                 />
                 {/* 轮播控制按钮 */}
                 <button
@@ -208,23 +216,13 @@ export default function QualificationsPage() {
             </div>
 
             {/* 资质卡片 6 */}
-            <div
-              className="group bg-gray-50 rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-xl cursor-pointer"
+            <CertCard
+              src="/images/value-added-telecom-license.jpg"
+              alt="增值电信业务经营许可证"
+              title="增值电信业务经营许可证"
+              desc="电信业务经营资质"
               onClick={() => setSelectedImage(qualificationImages[7])}
-            >
-              <div className="aspect-[4/3] bg-white flex items-center justify-center p-4 relative">
-                <LazyImage
-                  src="/images/value-added-telecom-license.jpg"
-                  alt="增值电信业务经营许可证"
-                  className="w-full h-full"
-                />
-                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors duration-300 pointer-events-none" />
-              </div>
-              <div className="p-6">
-                <h3 className="text-lg font-semibold text-gray-900">增值电信业务经营许可证</h3>
-                <p className="text-sm text-gray-600 mt-2">电信业务经营资质</p>
-              </div>
-            </div>
+            />
           </div>
         </div>
       </section>
@@ -271,27 +269,33 @@ export default function QualificationsPage() {
       {selectedImage && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ backgroundColor: 'rgba(0, 0, 0, 0.9)' }}
+          style={{ backgroundColor: 'rgba(0, 0, 0, 0.92)' }}
           onClick={() => setSelectedImage(null)}
         >
-          <div className="relative max-w-6xl max-h-[90vh]">
-            <LazyImage
-              src={selectedImage.src}
-              alt={selectedImage.alt}
-              className="max-w-full max-h-[90vh]"
-            />
-            <button
-              className="absolute top-4 right-4 w-10 h-10 bg-black/[0.06] hover:bg-black/[0.08] rounded-full flex items-center justify-center transition-colors"
-              onClick={(e) => {
-                e.stopPropagation();
-                setSelectedImage(null);
-              }}
-            >
-              <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-            <div className="absolute bottom-4 left-4 bg-black/70 text-white px-4 py-2 rounded-lg text-sm">
+          {/* 图片完整显示不裁切，标题移到图片下方，避免压住证件版面 */}
+          <div className="relative flex max-h-[92vh] w-full max-w-5xl flex-col items-center gap-3">
+            <div className="relative flex h-[78vh] w-full items-center justify-center">
+              <LazyImage
+                src={selectedImage.src}
+                alt={selectedImage.alt}
+                fill
+                fit="contain"
+                sizes="(max-width: 1024px) 100vw, 1024px"
+                className="h-full w-full"
+              />
+              <button
+                className="absolute right-2 top-2 z-10 w-10 h-10 bg-black/50 hover:bg-black/70 rounded-full flex items-center justify-center transition-colors"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedImage(null);
+                }}
+              >
+                <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <div className="rounded-lg bg-black/70 px-4 py-2 text-sm text-white">
               {selectedImage.title}
             </div>
           </div>

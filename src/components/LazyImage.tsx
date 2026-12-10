@@ -13,6 +13,14 @@ interface LazyImageProps {
   placeholder?: string;
   style?: React.CSSProperties;
   onLoad?: () => void;
+  /**
+   * 图片在容器内的填充方式。
+   * fill（默认）= 拉伸铺满，容器与图片比例不同时会变形；
+   * contain = 完整显示不裁切，两侧/上下留白；
+   * cover = 铺满并裁掉溢出部分。
+   * 证件、证书这类有明确版面的图片必须用 contain。
+   */
+  fit?: 'fill' | 'cover' | 'contain';
 }
 
 export default function LazyImage({
@@ -25,6 +33,7 @@ export default function LazyImage({
   placeholder,
   style,
   onLoad,
+  fit = 'fill',
 }: LazyImageProps) {
   const [loaded, setLoaded] = useState(false);
   const [inView, setInView] = useState(false);
@@ -105,7 +114,7 @@ export default function LazyImage({
             priority={priority}
             onLoad={handleLoad}
             onError={handleError}
-            className={`object-cover transition-opacity duration-300 ${
+            className={`object-${fit} transition-opacity duration-300 ${
               loaded ? 'opacity-100' : 'opacity-0'
             }`}
           />
@@ -143,7 +152,7 @@ export default function LazyImage({
           priority={priority}
           onLoad={handleLoad}
           onError={handleError}
-          className={`w-full h-full transition-opacity duration-300 ${
+          className={`h-full w-full object-${fit} transition-opacity duration-300 ${
             loaded ? 'opacity-100' : 'opacity-0'
           }`}
         />
