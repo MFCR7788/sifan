@@ -1,4 +1,4 @@
-import { pgTable, varchar, text, timestamp, date, index, unique, jsonb, integer, foreignKey, boolean } from "drizzle-orm/pg-core"
+import { pgTable, varchar, text, timestamp, date, index, unique, jsonb, integer, foreignKey, boolean, doublePrecision } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { createSchemaFactory } from "drizzle-zod"
 import { z } from "zod"
@@ -665,3 +665,134 @@ export type PlatformAccount = typeof platformAccounts.$inferSelect
 export const insertContentAssetSchema = createCoercedInsertSchema(contentAssets)
 export const updateContentAssetSchema = createCoercedInsertSchema(contentAssets).partial()
 export type ContentAsset = typeof contentAssets.$inferSelect
+
+/**
+ * M1-3 · 排期周模板
+ *
+ * slots = 一周的固定时段安排 [{day:1-7(周一=1), time:'HH:MM', platform, note?}]。
+ * 一键铺排时按 slots 顺序把「母版池」轮流分配进去，生成 content_entries。
+ * 内置模板（不走库）定义在 src/lib/console/schedule-templates.ts。
+ */
+export interface ScheduleSlot {
+	/** 1=周一 … 7=周日 */
+	day: number
+	/** 北京时间 HH:MM */
+	time: string
+	/** 平台键（platforms.ts） */
+	platform: string
+	/** 可选说明，如「主推款」 */
+	note?: string
+}
+
+export const contentScheduleTemplates = pgTable("content_schedule_templates", {
+	id: varchar({ length: 36 }).default(sql`gen_random_uuid()`).primaryKey().notNull(),
+	name: varchar({ length: 100 }).notNull(),
+	slots: jsonb().$type<ScheduleSlot[]>().notNull(),
+	note: text(),
+	createdBy: varchar("created_by", { length: 36 }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }),
+}, (table) => [
+	index("content_schedule_templates_created_at_idx").using("btree", table.createdAt.desc().nullsLast().op("timestamptz_ops")),
+	foreignKey({
+		columns: [table.createdBy],
+		foreignColumns: [users.id],
+		name: "content_schedule_templates_created_by_users_id_fk",
+	}).onDelete("set null"),
+]);
+
+/**
+ * M9 通知中心 · 通知记录（站内 + 飞书推送结果）
+ *
+ * dedupeKey 唯一：同一事件（如「条目 X 在 T 时间的到点提醒」）只生成一条，
+ * 调度器每分钟重跑也不会重复推送。feishuStatus: skipped(未配置) / sent / failed。
+ */
+export const consoleNotifications = pgTable("console_notifications", {
+	id: varchar({ length: 36 }).default(sql`gen_random_uuid()`).primaryKey().notNull(),
+	/** due_reminder / overdue / publish_failed / import_missing / geo_alert / test */
+	kind: varchar({ length: 32 }).notNull(),
+	/** info / warn / danger */
+	level: varchar({ length: 16 }).default('info').notNull(),
+	title: varchar({ length: 200 }).notNull(),
+	body: text(),
+	/** 点击跳转的中台路径，如 /console/publish */
+	link: varchar({ length: 300 }),
+	entryId: varchar("entry_id", { length: 36 }),
+	dedupeKey: varchar("dedupe_key", { length: 160 }).notNull(),
+	feishuStatus: varchar("feishu_status", { length: 16 }).default('skipped').notNull(),
+	feishuError: text("feishu_error"),
+	readAt: timestamp("read_at", { withTimezone: true, mode: "string" }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+}, (table) => [
+	unique("console_notifications_dedupe_key_unique").on(table.dedupeKey),
+	index("console_notifications_created_at_idx").using("btree", table.createdAt.desc().nullsLast().op("timestamptz_ops")),
+	index("console_notifications_kind_idx").using("btree", table.kind.asc().nullsLast().op("text_ops")),
+]);
+
+/** M9 通知中心 · 中台配置（键值：当前只有 feishu_webhook） */
+export const consoleSettings = pgTable("console_settings", {
+	key: varchar({ length: 64 }).primaryKey().notNull(),
+	value: text(),
+	updatedBy: varchar("updated_by", { length: 36 }),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+});
+
+/**
+ * M11 数据导入 · 每日平台指标
+ *
+ * 一行 = 一天 × 一个平台。同一天同平台重复导入走 UPSERT（覆盖，不叠加），
+ * 避免手工改一个数就得先删。
+ */
+export const contentMetricsDaily = pgTable("content_metrics_daily", {
+	id: varchar({ length: 36 }).default(sql`gen_random_uuid()`).primaryKey().notNull(),
+	statDate: date("stat_date", { mode: "string" }).notNull(),
+	platform: varchar({ length: 32 }).notNull(),
+	/** 曝光 / 展现 */
+	impressions: integer().default(0).notNull(),
+	/** 播放 / 阅读 */
+	views: integer().default(0).notNull(),
+	likes: integer().default(0).notNull(),
+	comments: integer().default(0).notNull(),
+	shares: integer().default(0).notNull(),
+	saves: integer().default(0).notNull(),
+	/** 涨粉 */
+	followers: integer().default(0).notNull(),
+	/** 线索（私信 / 留资 / 到店咨询） */
+	leads: integer().default(0).notNull(),
+	/** 订单（团购成交） */
+	orders: integer().default(0).notNull(),
+	/** 核销 */
+	redemptions: integer().default(0).notNull(),
+	/** 营收（元） */
+	revenue: doublePrecision().default(0).notNull(),
+	note: text(),
+	batchId: varchar("batch_id", { length: 36 }),
+	createdBy: varchar("created_by", { length: 36 }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }),
+}, (table) => [
+	unique("content_metrics_daily_date_platform_unique").on(table.statDate, table.platform),
+	index("content_metrics_daily_date_idx").using("btree", table.statDate.desc().nullsLast().op("date_ops")),
+	index("content_metrics_daily_platform_idx").using("btree", table.platform.asc().nullsLast().op("text_ops")),
+]);
+
+/** M11 数据导入 · 导入批次记录 */
+export const importBatches = pgTable("import_batches", {
+	id: varchar({ length: 36 }).default(sql`gen_random_uuid()`).primaryKey().notNull(),
+	kind: varchar({ length: 32 }).default('metrics').notNull(),
+	filename: varchar({ length: 200 }),
+	totalRows: integer("total_rows").default(0).notNull(),
+	inserted: integer().default(0).notNull(),
+	updated: integer().default(0).notNull(),
+	failed: integer().default(0).notNull(),
+	errors: jsonb().$type<{ row: number; message: string }[]>(),
+	createdBy: varchar("created_by", { length: 36 }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+}, (table) => [
+	index("import_batches_created_at_idx").using("btree", table.createdAt.desc().nullsLast().op("timestamptz_ops")),
+]);
+
+export type ContentScheduleTemplate = typeof contentScheduleTemplates.$inferSelect
+export type ConsoleNotification = typeof consoleNotifications.$inferSelect
+export type ContentMetricsDaily = typeof contentMetricsDaily.$inferSelect
+export type ImportBatch = typeof importBatches.$inferSelect

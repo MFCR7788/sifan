@@ -24,6 +24,7 @@ import {
 } from '@/storage/database/shared/schema';
 import { PLATFORMS } from './platforms';
 import { addDays, dayStart, todayShanghai, weekDays, weekStartOf, weekdayLabel } from './content-dates';
+import { getTrafficSummary, type TrafficSummary } from './metrics-repo';
 
 export interface PlatformStat {
   platform: string;
@@ -84,6 +85,8 @@ export interface DashboardSummary {
   };
   recentPublished: RecentItem[];
   failedItems: { id: string; platform: string; title: string | null; plannedAt: string | null }[];
+  /** M11 导入的流量与转化（近 7 天；无数据时 hasData=false） */
+  traffic: TrafficSummary;
 }
 
 const ACTIONABLE = ['approved', 'notified', 'publishing', 'failed'];
@@ -99,7 +102,7 @@ export async function getDashboardSummary(now = new Date()): Promise<DashboardSu
   const weekStartMs = dayStart(weekStart).getTime();
   const nowMs = now.getTime();
 
-  const [entryRows, mastersCount, mastersGeo, assetsCount, accountsCount, topicsCount] =
+  const [entryRows, mastersCount, mastersGeo, assetsCount, accountsCount, topicsCount, traffic] =
     await Promise.all([
       db
         .select({
@@ -122,6 +125,7 @@ export async function getDashboardSummary(now = new Date()): Promise<DashboardSu
       db.select({ c: sql<number>`count(*)::int` }).from(contentAssets),
       db.select({ c: sql<number>`count(*)::int` }).from(platformAccounts),
       db.select({ c: sql<number>`count(*)::int` }).from(contentTopics),
+      getTrafficSummary(7, today),
     ]);
 
   type Row = (typeof entryRows)[number];
@@ -263,5 +267,6 @@ export async function getDashboardSummary(now = new Date()): Promise<DashboardSu
     },
     recentPublished,
     failedItems,
+    traffic,
   };
 }

@@ -299,9 +299,111 @@ export default function DashboardBoard() {
         </section>
       </div>
 
-      <p className="text-[0.68rem] text-gray-400">
-        注：流量与到店转化、团购核销与营收需接入平台后端或人工录入（M11 数据导入），本期未建。
-      </p>
+      {/* M11 流量与转化 */}
+      <section className="rounded-xl border border-gray-200 bg-white p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h4 className="text-base font-semibold text-gray-900">流量与转化（近 {data.traffic.days} 天）</h4>
+            <p className="mt-1 text-xs text-gray-500">
+              来自 M11 数据导入的每日平台指标
+              {data.traffic.latestDate ? ` · 数据截至 ${data.traffic.latestDate}` : ''}
+            </p>
+          </div>
+          <Link
+            href="/console/import"
+            className="rounded-full border border-gray-200 px-4 py-1.5 text-xs text-gray-700 transition-colors hover:border-gray-900"
+          >
+            去导入数据 →
+          </Link>
+        </div>
+
+        {!data.traffic.hasData ? (
+          <p className="mt-5 rounded-lg border border-dashed border-gray-200 px-4 py-8 text-center text-xs text-gray-400">
+            还没有导入任何指标数据。到
+            <Link href="/console/import" className="mx-1 underline hover:text-gray-700">
+              数据导入
+            </Link>
+            粘贴各平台后台导出的每日数据（曝光 / 播放 / 互动 / 订单 / 营收），这里就会出现流量与转化。
+          </p>
+        ) : (
+          <>
+            <div className="mt-5 grid grid-cols-2 gap-3 border-t border-gray-100 pt-5 md:grid-cols-4">
+              {[
+                { k: '曝光', v: data.traffic.totals.impressions.toLocaleString() },
+                { k: '播放 / 阅读', v: data.traffic.totals.views.toLocaleString() },
+                {
+                  k: '互动（赞评转藏）',
+                  v: (
+                    data.traffic.totals.likes +
+                    data.traffic.totals.comments +
+                    data.traffic.totals.shares +
+                    data.traffic.totals.saves
+                  ).toLocaleString(),
+                },
+                { k: '涨粉', v: data.traffic.totals.followers.toLocaleString() },
+                { k: '线索', v: data.traffic.totals.leads.toLocaleString() },
+                { k: '订单', v: data.traffic.totals.orders.toLocaleString() },
+                { k: '核销', v: data.traffic.totals.redemptions.toLocaleString() },
+                { k: '营收（元）', v: `¥${data.traffic.totals.revenue.toLocaleString()}` },
+              ].map((s) => (
+                <div key={s.k} className="rounded-lg border border-gray-100 bg-gray-50/60 px-4 py-3">
+                  <p className="text-xs text-gray-500">{s.k}</p>
+                  <p className="lunai-num mt-1 text-xl text-gray-900">{s.v}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* 分平台 */}
+            <div className="mt-5 overflow-x-auto">
+              <table className="w-full min-w-[560px] border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-gray-100 text-left text-[0.65rem] text-gray-400">
+                    <th className="py-2 pr-3 font-normal">平台</th>
+                    <th className="py-2 pr-3 text-right font-normal">播放 / 阅读</th>
+                    <th className="py-2 pr-3 text-right font-normal">线索</th>
+                    <th className="py-2 pr-3 text-right font-normal">订单</th>
+                    <th className="py-2 text-right font-normal">营收（元）</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.traffic.byPlatform.map((p) => (
+                    <tr key={p.platform} className="border-b border-gray-50 last:border-0">
+                      <td className="py-2 pr-3 text-gray-800">{p.label}</td>
+                      <td className="lunai-num py-2 pr-3 text-right text-gray-700">{p.views.toLocaleString()}</td>
+                      <td className="lunai-num py-2 pr-3 text-right text-gray-700">{p.leads.toLocaleString()}</td>
+                      <td className="lunai-num py-2 pr-3 text-right text-gray-700">{p.orders.toLocaleString()}</td>
+                      <td className="lunai-num py-2 text-right text-gray-700">¥{p.revenue.toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* 逐日 */}
+            <div className="mt-4 grid grid-cols-7 gap-1.5">
+              {data.traffic.daily.map((d) => {
+                const maxViews = Math.max(1, ...data.traffic.daily.map((x) => x.views));
+                return (
+                  <div key={d.date} className="rounded-md border border-gray-100 bg-gray-50/40 px-1.5 py-2 text-center">
+                    <div className="mx-auto flex h-10 items-end justify-center">
+                      <div
+                        className="w-4 rounded-t bg-gray-800"
+                        title={`播放 ${d.views}`}
+                        style={{ height: `${Math.max(2, (d.views / maxViews) * 38)}px` }}
+                      />
+                    </div>
+                    <p className="lunai-num mt-1 text-[0.6rem] text-gray-500">{d.date.slice(5)}</p>
+                    <p className="lunai-num text-[0.62rem] text-gray-800">{d.views.toLocaleString()}</p>
+                    {d.revenue > 0 && (
+                      <p className="lunai-num text-[0.56rem] text-gray-400">¥{d.revenue}</p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </section>
     </div>
   );
 }

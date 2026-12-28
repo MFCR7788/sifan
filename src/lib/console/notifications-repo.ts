@@ -1,0 +1,353 @@
+/**
+ * M9 通知中心 · 数据访问层 + 调度
+ *
+ * 调度（dispatchNotifications）是幂等的：每个事件有唯一 dedupeKey，
+ * 上一 minute 已经生成过的事件 onConflictDoNothing 直接跳过，不会重复推送。
+ * 触发方式：
+ *   - 生产 crontab 每 2 分钟请求 GET /api/cron/console-notify?token=…
+ *   - 通知页「立即检查并推送」按钮（POST /api/console/notifications/dispatch）
+ *
+ * 事件源：
+ *   due_reminder   闸门 dueSoon 桶（30 分钟内到点、还没发）—— 含待审条目（文案提示先审核）
+ *   overdue        闸门 overdue 桶（已过计划时间未发）
+ *   publish_failed 条目状态 = failed
+ *   import_missing 昨天有已发布内容、但昨天指标一条都没导入
+ *   geo_alert      母版 GEO 得分 < 75
+ */
+
+import { getDb } from 'coze-coding-dev-sdk';
+import { and, asc, desc, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
+import {
+  consoleNotifications,
+  consoleSettings,
+  contentEntries,
+  contentMasters,
+  type ConsoleNotification,
+} from '@/storage/database/shared/schema';
+import { getGate } from './publish-repo';
+import { hasMetricsForDate } from './metrics-repo';
+import {
+  buildFeishuMessage,
+  fmtBeijing,
+  parseFeishuConfig,
+  sendFeishuText,
+  maskWebhookUrl,
+  type FeishuConfig,
+} from './notify';
+import { platformLabel } from './platforms';
+import { ENTRY_STATUS_META, type EntryStatus } from './content-status';
+import { addDays, dayStart, todayShanghai } from './content-dates';
+
+const SETTING_KEY = 'feishu_webhook';
+
+/** ── 配置 ─────────────────────────────────────────────── */
+
+export async function getFeishuConfig(): Promise<FeishuConfig | null> {
+  const db = await getDb();
+  const [row] = await db
+    .select()
+    .from(consoleSettings)
+    .where(eq(consoleSettings.key, SETTING_KEY))
+    .limit(1);
+  return parseFeishuConfig(row?.value ?? null);
+}
+
+export async function saveFeishuConfig(cfg: FeishuConfig | null, userId: string) {
+  const db = await getDb();
+  if (cfg === null) {
+    await db.delete(consoleSettings).where(eq(consoleSettings.key, SETTING_KEY));
+    return;
+  }
+  const value = JSON.stringify(cfg);
+  await db
+    .insert(consoleSettings)
+    .values({ key: SETTING_KEY, value, updatedBy: userId, updatedAt: sql`now()` })
+    .onConflictDoUpdate({
+      target: consoleSettings.key,
+      set: { value, updatedBy: userId, updatedAt: sql`now()` },
+    });
+}
+
+export async function getFeishuStatus(): Promise<{
+  configured: boolean;
+  webhookMasked: string | null;
+  hasSecret: boolean;
+}> {
+  const cfg = await getFeishuConfig();
+  return {
+    configured: !!cfg,
+    webhookMasked: cfg ? maskWebhookUrl(cfg.webhookUrl) : null,
+    hasSecret: !!cfg?.secret,
+  };
+}
+
+/** ── 查询 / 已读 ──────────────────────────────────────── */
+
+export async function listNotifications(limit = 50): Promise<ConsoleNotification[]> {
+  const db = await getDb();
+  const rows = await db
+    .select()
+    .from(consoleNotifications)
+    .orderBy(desc(consoleNotifications.createdAt))
+    .limit(Math.min(limit, 200));
+  return rows as ConsoleNotification[];
+}
+
+export async function countUnread(): Promise<number> {
+  const db = await getDb();
+  const [row] = await db
+    .select({ c: sql<number>`count(*)::int` })
+    .from(consoleNotifications)
+    .where(isNull(consoleNotifications.readAt));
+  return Number(row?.c ?? 0);
+}
+
+export async function markNotificationsRead(opts: { ids?: string[]; all?: boolean }): Promise<number> {
+  const db = await getDb();
+  const nowSql = sql`now()`;
+  if (opts.all) {
+    const out = await db
+      .update(consoleNotifications)
+      .set({ readAt: nowSql })
+      .where(isNull(consoleNotifications.readAt))
+      .returning({ id: consoleNotifications.id });
+    return out.length;
+  }
+  const ids = (opts.ids ?? []).filter(Boolean);
+  if (ids.length === 0) return 0;
+  const out = await db
+    .update(consoleNotifications)
+    .set({ readAt: nowSql })
+    .where(and(isNull(consoleNotifications.readAt), inArray(consoleNotifications.id, ids)))
+    .returning({ id: consoleNotifications.id });
+  return out.length;
+}
+
+/** ── 调度 ─────────────────────────────────────────────── */
+
+interface Candidate {
+  kind: string;
+  level: 'info' | 'warn' | 'danger';
+  title: string;
+  body: string;
+  link: string;
+  entryId?: string | null;
+  dedupeKey: string;
+}
+
+export interface DispatchResult {
+  created: number;
+  sent: number;
+  failed: number;
+  pending: number;
+  skipped: number;
+  feishuConfigured: boolean;
+}
+
+export async function collectCandidates(now = new Date()): Promise<Candidate[]> {
+  const db = await getDb();
+  const today = todayShanghai();
+  const yesterday = addDays(today, -1);
+  const out: Candidate[] = [];
+
+  // 1) 排期事件（复用 M4 闸门分桶，口径天然一致）
+  const gate = await getGate(now);
+  for (const it of gate.items) {
+    if (it.status === 'published' || !it.plannedAt) continue;
+    const titleShort = it.title.length > 36 ? `${it.title.slice(0, 36)}…` : it.title;
+    if (it.bucket === 'dueSoon') {
+      const pendingReview = it.status === 'pending_review';
+      out.push({
+        kind: 'due_reminder',
+        level: 'warn',
+        title: `${platformLabel(it.platform)} 30 分钟内到点：${titleShort}`,
+        body: `${fmtBeijing(it.plannedAt)} 应发布，当前状态「${ENTRY_STATUS_META[it.status as EntryStatus]?.label ?? it.status}」。${
+          pendingReview ? '还没审核 —— 先去周视图把它审核通过。' : '发布包已备好，复制后到平台后台发布并回填链接。'
+        }`,
+        link: '/console/publish',
+        entryId: it.id,
+        dedupeKey: `due:${it.id}:${it.plannedAt}`,
+      });
+    } else if (it.bucket === 'overdue') {
+      out.push({
+        kind: 'overdue',
+        level: 'warn',
+        title: `已过计划时间未发：${titleShort}`,
+        body: `${platformLabel(it.platform)} 计划 ${fmtBeijing(it.plannedAt)} 发布，现在仍为「${
+          ENTRY_STATUS_META[it.status as EntryStatus]?.label ?? it.status
+        }」。请尽快发布或改期。`,
+        link: '/console/publish',
+        entryId: it.id,
+        dedupeKey: `overdue:${it.id}:${it.plannedAt}`,
+      });
+    }
+    if (it.status === 'failed') {
+      out.push({
+        kind: 'publish_failed',
+        level: 'danger',
+        title: `发布失败：${titleShort}`,
+        body: `${platformLabel(it.platform)} 标记为「失败」。到发布闸门重新排队，或人工到平台后台补发。`,
+        link: '/console/publish',
+        entryId: it.id,
+        dedupeKey: `failed:${it.id}`,
+      });
+    }
+  }
+
+  // 2) 昨日数据未导入（昨天有已发布内容，但指标表昨天一条都没有）
+  try {
+    const yStart = dayStart(yesterday).toISOString();
+    const tStart = dayStart(today).toISOString();
+    const pub = await db
+      .select({ id: contentEntries.id })
+      .from(contentEntries)
+      .where(
+        and(
+          eq(contentEntries.status, 'published'),
+          gte(contentEntries.publishedAt, yStart),
+          lt(contentEntries.publishedAt, tStart)
+        )
+      )
+      .limit(1);
+    if (pub.length > 0 && !(await hasMetricsForDate(yesterday))) {
+      out.push({
+        kind: 'import_missing',
+        level: 'info',
+        title: `昨日（${yesterday}）数据还没导入`,
+        body: '昨天有已发布内容，但各平台的曝光 / 互动 / 订单数据还没导进来，看板的流量与转化会是空的。',
+        link: '/console/import',
+        entryId: null,
+        dedupeKey: `import_missing:${yesterday}`,
+      });
+    }
+  } catch (err) {
+    console.error('[notify] 检查昨日数据导入失败（跳过该类通知）', err);
+  }
+
+  // 3) GEO 低分告警（母版 < 75）
+  try {
+    const low = await db
+      .select({
+        id: contentMasters.id,
+        title: contentMasters.title,
+        score: contentMasters.geoScore,
+      })
+      .from(contentMasters)
+      .where(sql`${contentMasters.geoScore} IS NOT NULL AND ${contentMasters.geoScore} < 75`)
+      .limit(10);
+    for (const m of low as { id: string; title: string; score: number }[]) {
+      out.push({
+        kind: 'geo_alert',
+        level: 'danger',
+        title: `GEO 低分（${m.score}）：${m.title.length > 30 ? `${m.title.slice(0, 30)}…` : m.title}`,
+        body: '母版 GEO 得分低于 75，AI 引擎引用概率偏低。到内容工坊跑一次巡检，按修复建议补 FAQ 与可验证数据。',
+        link: '/console/studio',
+        entryId: null,
+        dedupeKey: `geo:${m.id}:${m.score}`,
+      });
+    }
+  } catch (err) {
+    console.error('[notify] 检查 GEO 告警失败（跳过该类通知）', err);
+  }
+
+  return out;
+}
+
+const MAX_SEND_PER_RUN = 10;
+
+export async function dispatchNotifications(now = new Date()): Promise<DispatchResult> {
+  const db = await getDb();
+  const cfg = await getFeishuConfig();
+
+  const candidates = await collectCandidates(now);
+
+  let created = 0;
+  if (candidates.length > 0) {
+    const inserted = await db
+      .insert(consoleNotifications)
+      .values(
+        candidates.map((c) => ({
+          kind: c.kind,
+          level: c.level,
+          title: c.title.slice(0, 200),
+          body: c.body,
+          link: c.link,
+          entryId: c.entryId ?? null,
+          dedupeKey: c.dedupeKey.slice(0, 160),
+          feishuStatus: cfg ? 'pending' : 'skipped',
+        }))
+      )
+      .onConflictDoNothing({ target: consoleNotifications.dedupeKey })
+      .returning({ id: consoleNotifications.id });
+    created = inserted.length;
+  }
+
+  if (!cfg) return { created, sent: 0, failed: 0, pending: 0, skipped: created, feishuConfigured: false };
+
+  // 取待推送的（含上次没推完的 pending）
+  const pendingRows = (await db
+    .select()
+    .from(consoleNotifications)
+    .where(eq(consoleNotifications.feishuStatus, 'pending'))
+    .orderBy(asc(consoleNotifications.createdAt))
+    .limit(MAX_SEND_PER_RUN)) as ConsoleNotification[];
+
+  let sent = 0;
+  let failed = 0;
+  for (const n of pendingRows) {
+    const res = await sendFeishuText(cfg, buildFeishuMessage(n));
+    if (res.ok) {
+      sent += 1;
+      await db
+        .update(consoleNotifications)
+        .set({ feishuStatus: 'sent', feishuError: null })
+        .where(eq(consoleNotifications.id, n.id));
+    } else {
+      failed += 1;
+      await db
+        .update(consoleNotifications)
+        .set({ feishuStatus: 'failed', feishuError: res.error })
+        .where(eq(consoleNotifications.id, n.id));
+    }
+  }
+
+  const [{ c: stillPending }] = await db
+    .select({ c: sql<number>`count(*)::int` })
+    .from(consoleNotifications)
+    .where(eq(consoleNotifications.feishuStatus, 'pending'));
+
+  return {
+    created,
+    sent,
+    failed,
+    pending: Number(stillPending ?? 0),
+    skipped: Math.max(created - pendingRows.length, 0),
+    feishuConfigured: true,
+  };
+}
+
+/** 发一条测试通知（验证 webhook 通不通；失败把原因返回给调用方展示） */
+export async function sendTestNotification(): Promise<{ ok: boolean; error?: string }> {
+  const db = await getDb();
+  const cfg = await getFeishuConfig();
+  if (!cfg) return { ok: false, error: '还没配置飞书机器人 webhook' };
+  const text = buildFeishuMessage({
+    kind: 'test',
+    title: '这是一条测试通知，说明飞书推送已打通',
+    body: '到点提醒 / 发布失败 / 昨日未导入 / GEO 告警 都会推到这个群。',
+    link: '/console/notifications',
+  });
+  const res = await sendFeishuText(cfg, text);
+  await db.insert(consoleNotifications).values({
+    kind: 'test',
+    level: 'info',
+    title: '测试通知',
+    body: res.ok ? '飞书推送测试成功' : `飞书推送测试失败：${res.error}`,
+    link: '/console/notifications',
+    dedupeKey: `test:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`,
+    feishuStatus: res.ok ? 'sent' : 'failed',
+    feishuError: res.ok ? null : res.error,
+    readAt: null,
+  });
+  return res.ok ? { ok: true } : { ok: false, error: res.error };
+}

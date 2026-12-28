@@ -9,6 +9,7 @@ import {
 } from '@/lib/console/content-status';
 import type { WeekView } from '@/lib/console/content-repo';
 import EntryPanel from './EntryPanel';
+import BatchSchedulePanel from './BatchSchedulePanel';
 
 /**
  * M1 · 内容排期（周视图）
@@ -203,6 +204,9 @@ export default function ScheduleBoard({ initialStart }: Props) {
           </ul>
         )}
       </section>
+
+      {/* M1-3 一键铺 7 天 */}
+      <BatchSchedulePanel weekStart={data.weekStart} onCreated={() => load(start)} />
 
       {/* 7 天 × 平台 网格 */}
       <section className="overflow-hidden rounded-xl border border-gray-200 bg-white">

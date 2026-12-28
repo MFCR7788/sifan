@@ -74,6 +74,12 @@ const APIS = [
   '/api/console/content/publish',
   '/api/console/content/accounts',
   '/api/console/content/assets',
+  '/api/console/content/templates',
+  '/api/console/content/metrics',
+  '/api/console/content/metrics/batches',
+  '/api/console/content/metrics/template',
+  '/api/console/notifications',
+  '/api/console/notifications/settings',
   '/api/console/stats',
 ];
 for (const a of APIS) {
