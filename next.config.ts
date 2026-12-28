@@ -49,6 +49,26 @@ function assertNoDebugRoutes() {
 
 assertNoDebugRoutes();
 
+/**
+ * 开发环境护栏（2026-12-29 性能第二批 任务 D）：
+ * 非生产环境进程若拿到指向生产 RDS 实例（火山 cp-cute-mist-247e1363）的库地址，
+ * 在启动阶段就抛错退出，避免 `npm run dev` 误连生产库。
+ * 与 src/storage/database/db.ts 的运行时校验配套：这里覆盖整站（含直接 import SDK getDb 的路由），
+ * 那里覆盖单个调用点。
+ */
+function assertDevNotProdDb() {
+  if (process.env.NODE_ENV === "production") return;
+  const url = process.env.PGDATABASE_URL || process.env.DATABASE_URL || "";
+  if (url.includes("cp-cute-mist-247e1363")) {
+    throw new Error(
+      "[db] 非生产环境禁止连接生产库：PGDATABASE_URL / DATABASE_URL 命中生产实例 cp-cute-mist-247e1363。" +
+        "请把 .env.local 的 PGDATABASE_URL 指向本地或测试库。"
+    );
+  }
+}
+
+assertDevNotProdDb();
+
 const nextConfig: NextConfig = {
   /**
    * 路由归并（2026-12-28）：AI 能力统一收进 /tool/*，扫码页独立成 /scan，
