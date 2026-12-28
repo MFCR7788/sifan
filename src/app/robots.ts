@@ -29,7 +29,7 @@ export default function robots(): MetadataRoute.Robots {
         ],
       },
     ],
-    sitemap: `https://${SITE.domain}/sitemap.xml`,
-    host: `https://${SITE.domain}`,
+    sitemap: `https://${SITE.host}/sitemap.xml`,
+    host: `https://${SITE.host}`,
   };
 }

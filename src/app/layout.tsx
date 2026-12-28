@@ -28,11 +28,11 @@ export const metadata: Metadata = {
     "店中店",
     "智慧零售",
   ],
-  alternates: { canonical: `https://${SITE.domain}` },
+  alternates: { canonical: `https://${SITE.host}` },
   openGraph: {
     title: "路耐 LUNAI · 校服与户外双品牌",
     description: factSentence(),
-    url: `https://${SITE.domain}`,
+    url: `https://${SITE.host}`,
     siteName: "路耐 LUNAI",
     locale: "zh_CN",
     type: "website",

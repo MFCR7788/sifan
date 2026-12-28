@@ -9,7 +9,7 @@ import { SITE } from '@/lib/site';
  * 且收录会稀释品牌页的抓取权重。
  */
 
-const BASE = `https://${SITE.domain}`;
+const BASE = `https://${SITE.host}`;
 
 /** 收录页面清单（路径 + 优先级 + 更新频率） */
 const PUBLIC_PAGES: {

@@ -11,6 +11,14 @@ export const SITE = {
   brand: '路耐 LUNAI',
   slogan: '山高路远 · 一件路耐',
   domain: 'zjsifan.com',
+  /**
+   * 主域（带 www）。
+   *
+   * 裸域 zjsifan.com 会 301 到此处 —— 两个域名同时服务同一份内容，
+   * AI 引擎与搜索引擎会把权重拆成两份。canonical / sitemap / robots
+   * 一律用主域，避免信号分散。
+   */
+  host: 'www.zjsifan.com',
 
   /**
    * 公司注册地址（工商注册地）

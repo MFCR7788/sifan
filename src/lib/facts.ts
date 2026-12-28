@@ -215,8 +215,8 @@ export const contact = {
 export const organization = {
   name: SITE.brand,
   legalName: SITE.company,
-  url: `https://${SITE.domain}`,
-  logo: `https://${SITE.domain}/brand/lunai-logo-dark.png`,
+  url: `https://${SITE.host}`,
+  logo: `https://${SITE.host}/brand/lunai-logo-dark.png`,
   telephone: SITE.hotline,
   email: SITE.email,
   foundingDate: `${foundingDate.parentCompany}-01-01`,

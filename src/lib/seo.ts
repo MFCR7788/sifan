@@ -15,7 +15,7 @@ import { SITE } from './site';
  */
 
 const BASE_TITLE = '路耐 LUNAI';
-const SITE_URL = `https://${SITE.domain}`;
+const SITE_URL = `https://${SITE.host}`;
 
 /** 页面主题表：集中维护，避免各页写散 */
 export const PAGE_SEO = {
