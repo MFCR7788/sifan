@@ -577,3 +577,91 @@ export const updateContentEntrySchema = createCoercedInsertSchema(contentEntries
 export type InsertContentEntry = z.infer<typeof insertContentEntrySchema>
 export type UpdateContentEntry = z.infer<typeof updateContentEntrySchema>
 export type ContentEntry = typeof contentEntries.$inferSelect
+
+/**
+ * M4 发布闸门 · 平台账号绑定
+ *
+ * 只存账号标识与发布后台入口（账号 ID + 后台 URL + 备注），
+ * 明确不存登录密码 / Cookie / Token —— 发布动作由人工在平台后台完成，
+ * 中台只负责「到点提醒 + 一键复制文案 + 跳转发布」。
+ */
+export const platformAccounts = pgTable("platform_accounts", {
+	id: varchar({ length: 36 }).default(sql`gen_random_uuid()`).primaryKey().notNull(),
+	/** 平台键（见 src/lib/console/platforms.ts） */
+	platform: varchar({ length: 32 }).notNull(),
+	/** 账号显示名，如「路耐户外官方号」 */
+	label: varchar({ length: 100 }).notNull(),
+	/** 平台侧账号标识（抖音号 / 小红书号 / 公众号原始 ID 等，便于人工核对） */
+	accountId: varchar("account_id", { length: 120 }),
+	/** 该账号的发布后台入口（覆盖平台默认发布地址时填写） */
+	publishUrl: varchar("publish_url", { length: 500 }),
+	/** 是否该平台默认账号 */
+	isDefault: boolean("is_default").default(false).notNull(),
+	note: text(),
+	createdBy: varchar("created_by", { length: 36 }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }),
+}, (table) => [
+	index("platform_accounts_platform_idx").using("btree", table.platform.asc().nullsLast().op("text_ops")),
+	foreignKey({
+		columns: [table.createdBy],
+		foreignColumns: [users.id],
+		name: "platform_accounts_created_by_users_id_fk",
+	}).onDelete("set null"),
+]);
+
+/**
+ * M3 素材库 · 素材登记
+ *
+ * 两种来源：
+ *   1. 上传文件：落盘到 <cwd>/uploads/assets/<id>.<ext>，通过 /api/console/content/assets/:id/file 读取
+ *   2. 外链登记：url 直接存外部地址（官网图片 / 飞书图片链接等）
+ *
+ * 分类用平铺字段（kind / product / color / scene / platform）+ tags 数组，
+ * 不做多级分类树 —— 分类树对 5 人团队是负担，搜索 + 标签已够用。
+ */
+export const contentAssets = pgTable("content_assets", {
+	id: varchar({ length: 36 }).default(sql`gen_random_uuid()`).primaryKey().notNull(),
+	/** image 图片 / video 视频 / doc 文档 */
+	kind: varchar({ length: 16 }).default("image").notNull(),
+	title: varchar({ length: 200 }).notNull(),
+	/** 外链地址（上传类素材为空，读 /api/console/content/assets/:id/file） */
+	url: varchar("url", { length: 1000 }),
+	/** 上传文件的磁盘文件名（uuid.ext）；外链素材为 NULL */
+	storageKey: varchar("storage_key", { length: 200 }),
+	mime: varchar({ length: 100 }),
+	sizeBytes: integer("size_bytes"),
+	width: integer(),
+	height: integer(),
+	/** 关联产品（SKU 或系列名，自由文本） */
+	product: varchar({ length: 64 }),
+	/** 主色（4 色口径：黑 / 米白 / 军绿 / 藏青等） */
+	color: varchar({ length: 32 }),
+	/** 场景（地铁通勤 / 周末徒步 / 门店等） */
+	scene: varchar({ length: 64 }),
+	/** 适用平台（可空 = 通用素材） */
+	platform: varchar({ length: 32 }),
+	/** 自由标签 */
+	tags: jsonb().$type<string[]>(),
+	note: text(),
+	createdBy: varchar("created_by", { length: 36 }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }),
+}, (table) => [
+	index("content_assets_kind_idx").using("btree", table.kind.asc().nullsLast().op("text_ops")),
+	index("content_assets_created_at_idx").using("btree", table.createdAt.desc().nullsLast().op("timestamptz_ops")),
+	index("content_assets_product_idx").using("btree", table.product.asc().nullsLast().op("text_ops")),
+	foreignKey({
+		columns: [table.createdBy],
+		foreignColumns: [users.id],
+		name: "content_assets_created_by_users_id_fk",
+	}).onDelete("set null"),
+]);
+
+export const insertPlatformAccountSchema = createCoercedInsertSchema(platformAccounts)
+export const updatePlatformAccountSchema = createCoercedInsertSchema(platformAccounts).partial()
+export type PlatformAccount = typeof platformAccounts.$inferSelect
+
+export const insertContentAssetSchema = createCoercedInsertSchema(contentAssets)
+export const updateContentAssetSchema = createCoercedInsertSchema(contentAssets).partial()
+export type ContentAsset = typeof contentAssets.$inferSelect

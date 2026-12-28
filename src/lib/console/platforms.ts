@@ -34,6 +34,14 @@ export interface PlatformSpec {
   };
   /** 归属组：视频 / 图文 / 本地生活 / 地图 POI */
   group: '视频' | '图文' | '本地生活' | '地图POI';
+  /**
+   * 平台发布后台默认地址（M4 发布闸门「跳转发布」用）。
+   * 平台改版可能让链接失效 —— 失效时在 /console/publish 的「平台账号」里
+   * 给该平台配置一条 publishUrl 覆盖默认值，不用改代码。
+   */
+  publishUrl?: string;
+  /** 无网页发布入口时的说明（例如朋友圈只能手机端发） */
+  publishNote?: string;
 }
 
 export const PLATFORMS: PlatformSpec[] = [
@@ -44,6 +52,7 @@ export const PLATFORMS: PlatformSpec[] = [
     form: '26s 分镜 + 9 标签 + 4 档券',
     spec: { maxChars: 500, maxHashtags: 9, mediaCount: 1, durationSec: 26 },
     group: '视频',
+    publishUrl: 'https://creator.douyin.com/creator-micro/content/upload',
   },
   {
     key: 'xiaohongshu',
@@ -52,6 +61,7 @@ export const PLATFORMS: PlatformSpec[] = [
     form: '800-1000 字 + 9 图位说明 + 11 标签',
     spec: { maxChars: 1000, idealChars: [800, 1000], maxHashtags: 11, mediaCount: 9 },
     group: '图文',
+    publishUrl: 'https://creator.xiaohongshu.com/publish/publish',
   },
   {
     key: 'shipinhao',
@@ -60,6 +70,7 @@ export const PLATFORMS: PlatformSpec[] = [
     form: '10s + 5-7 标签 + 公众号卡片',
     spec: { maxChars: 200, maxHashtags: 7, mediaCount: 1, durationSec: 10 },
     group: '视频',
+    publishUrl: 'https://channels.weixin.qq.com/platform/post/create',
   },
   {
     key: 'wechat_mp',
@@ -68,6 +79,7 @@ export const PLATFORMS: PlatformSpec[] = [
     form: '2000+ 字 8 章节',
     spec: { maxChars: 20000, idealChars: [2000, 5000], maxHashtags: 0 },
     group: '图文',
+    publishUrl: 'https://mp.weixin.qq.com/',
   },
   {
     key: 'weibo',
@@ -76,6 +88,7 @@ export const PLATFORMS: PlatformSpec[] = [
     form: '200 字 + 9 标签 + 9 预设回复',
     spec: { maxChars: 200, maxHashtags: 9 },
     group: '图文',
+    publishUrl: 'https://weibo.com/',
   },
   {
     key: 'moments',
@@ -84,6 +97,7 @@ export const PLATFORMS: PlatformSpec[] = [
     form: '100 字 + 评论互动引导 + 9 图',
     spec: { maxChars: 100, maxHashtags: 0, mediaCount: 9 },
     group: '图文',
+    publishNote: '手机端朋友圈手动发布（无网页后台）',
   },
   {
     key: 'meituan',
@@ -92,6 +106,7 @@ export const PLATFORMS: PlatformSpec[] = [
     form: '5 条 Q&A',
     spec: { maxChars: 0, maxHashtags: 0, mediaCount: 5 },
     group: '本地生活',
+    publishUrl: 'https://ecom.meituan.com/',
   },
   {
     key: 'dianping',
@@ -100,6 +115,7 @@ export const PLATFORMS: PlatformSpec[] = [
     form: '5 条 Q&A',
     spec: { maxChars: 0, maxHashtags: 0, mediaCount: 5 },
     group: '本地生活',
+    publishUrl: 'https://e.dianping.com/',
   },
   {
     key: 'poi',
@@ -108,6 +124,7 @@ export const PLATFORMS: PlatformSpec[] = [
     form: '高德 / 百度 / 腾讯 POI 完整字段',
     spec: { maxChars: 0, maxHashtags: 0, mediaCount: 3 },
     group: '地图POI',
+    publishNote: '高德 / 百度 / 腾讯地图商户平台各自标注',
   },
 ];
 

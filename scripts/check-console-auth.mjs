@@ -71,6 +71,10 @@ const APIS = [
   '/api/console/content/masters',
   '/api/console/content/entries',
   '/api/console/content/topics',
+  '/api/console/content/publish',
+  '/api/console/content/accounts',
+  '/api/console/content/assets',
+  '/api/console/stats',
 ];
 for (const a of APIS) {
   const res = await fetch(`${BASE}${a}`, { redirect: 'manual' });

@@ -71,3 +71,6 @@ kb/
 
 # 生产数据备份（含手机号/邮箱等 PII，仓库为 public，禁止提交）
 scripts/backup/
+
+# 内容中台 M3 素材上传落盘目录（不入库）
+uploads/
