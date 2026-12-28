@@ -144,6 +144,19 @@ if DRY:
 # ---------- 1. 上传 blobs ----------
 entries = []
 for status, path in changed:
+    # 删除：tree 条目 sha 传 null 即从树中移除该路径，无需上传 blob
+    if status.startswith("D"):
+        entries.append(
+            {
+                "path": path,
+                "mode": "100644",
+                "type": "blob",
+                "sha": None,
+            }
+        )
+        print(f"  - 删除 {path}")
+        continue
+
     full = os.path.join(REPO_DIR, path)
     with open(full, "rb") as f:
         content = f.read()
