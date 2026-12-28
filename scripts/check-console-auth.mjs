@@ -65,7 +65,13 @@ for (const p of PAGES) {
 
 /** 2. 接口级：未登录必须 401 */
 console.log('\n▸ 接口级鉴权（未登录）');
-const APIS = ['/api/console/modules'];
+const APIS = [
+  '/api/console/modules',
+  '/api/console/content/week',
+  '/api/console/content/masters',
+  '/api/console/content/entries',
+  '/api/console/content/topics',
+];
 for (const a of APIS) {
   const res = await fetch(`${BASE}${a}`, { redirect: 'manual' });
   if (res.status === 401) ok(`${a} → 401`);

@@ -148,7 +148,8 @@ export default function ConsoleShell({
               </button>
               <h2 className="text-xl font-semibold text-gray-900">内容中台</h2>
               <span className="rounded-full border border-gray-200 px-2.5 py-1 text-xs text-gray-500">
-                骨架阶段 · 功能陆续接入
+                {CONSOLE_MODULES.filter((m) => m.phase === 'active').length} /{' '}
+                {CONSOLE_MODULES.length} 模块可用
               </span>
             </div>
 
