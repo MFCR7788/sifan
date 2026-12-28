@@ -1,27 +1,29 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { memberManager } from '@/storage/database/memberManager';
+import { requireUser } from '@/lib/api-auth';
+import { paymentEnabled, PAYMENT_DISABLED_ERROR } from '@/lib/feature-flags';
+import { logger } from '@/utils/logger';
+
+const rechargeLogger = logger.withContext('member-recharge');
 
 export async function POST(request: NextRequest) {
-	try {
-		const userId = request.cookies.get('userId')?.value;
-		console.log('Recharge API: Cookie中的userId:', userId);
+	// 2026-12-28 安全整改：本接口无需支付凭证即可直接加余额（等价于无限充值漏洞），
+	// 支付冻结期间入口直接 404，不查库、不改余额。
+	if (!paymentEnabled) {
+		return NextResponse.json(
+			{ error: PAYMENT_DISABLED_ERROR },
+			{ status: 404 }
+		);
+	}
 
-		if (!userId) {
-			console.log('Recharge API: userId不存在，返回401');
-			return NextResponse.json(
-				{ error: '未登录' },
-				{ status: 401 }
-			);
-		}
+	try {
+		// 身份只认签名 token（2026-12-28 安全整改：删除 userId cookie 读取）
+		const guard = await requireUser(request);
+		if (!guard.ok) return guard.response;
+		const userId = guard.user.id;
 
 		const body = await request.json();
 		const { amount, paymentMethod, description } = body;
-
-		console.log('Recharge API: 充值参数', {
-			amount,
-			paymentMethod,
-			description,
-		});
 
 		// 验证参数
 		if (!amount || amount <= 0) {
@@ -42,7 +44,6 @@ export async function POST(request: NextRequest) {
 		const member = await memberManager.getMemberByUserId(userId);
 
 		if (!member) {
-			console.log('Recharge API: 会员不存在');
 			return NextResponse.json(
 				{ error: '会员不存在' },
 				{ status: 404 }
@@ -58,9 +59,9 @@ export async function POST(request: NextRequest) {
 			description || `充值 ¥${amount / 100}`,
 		);
 
-		console.log('Recharge API: 充值成功', {
-			oldBalance: member.balance,
-			newBalance: updatedMember.balance,
+		rechargeLogger.info('余额充值成功（直接加余额接口，仅支付回调链路可用）', {
+			userId,
+			amount,
 		});
 
 		return NextResponse.json({
@@ -73,7 +74,10 @@ export async function POST(request: NextRequest) {
 			},
 		});
 	} catch (error: unknown) {
-		console.error('Recharge error:', error);
+		rechargeLogger.error(
+			'充值失败',
+			error instanceof Error ? error : undefined
+		);
 
 		// 如果是数据库连接错误，返回 401
 		if (error instanceof Error && (error.message?.includes('Database') || error.message?.includes('PGDATABASE'))) {

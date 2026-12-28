@@ -40,38 +40,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 				: 'member'
 		: null;
 
-	// 获取请求头配置（包含自定义 userId header）
-	const getAuthHeaders = () => {
-		const headers: Record<string, string> = {};
-		// 备选方案：从 sessionStorage 读取 userId，添加到 header
-		const sessionUserId = typeof window !== 'undefined' ? sessionStorage.getItem('userId') : null;
-		if (sessionUserId) {
-			headers['x-user-id'] = sessionUserId;
-		}
-		return headers;
-	};
-
 	// 获取当前用户信息
+	// 会话身份由 httpOnly cookie（签名 token）承载，同源 fetch 自动携带，不再手工注入身份头
 	const refreshUser = useCallback(async () => {
 		try {
-			const headers = getAuthHeaders();
 			const response = await fetch('/api/user/me', {
 				credentials: 'include',
-				headers,
 			});
 
 			if (response.ok) {
 				const data = await response.json();
 				setUser(data.user);
-				// 同步 userId 到 sessionStorage（备选方案）
-				if (typeof window !== 'undefined' && data.user?.id) {
-					sessionStorage.setItem('userId', data.user.id);
-				}
 			} else {
 				// 401表示未登录，这是正常状态，不需要打印错误日志
-				if (response.status === 401) {
-					console.log('用户未登录');
-				} else {
+				if (response.status !== 401) {
 					const errorText = await response.text();
 					console.error('用户API错误:', response.status, errorText);
 				}
@@ -109,11 +91,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 		const data = await response.json();
 		setUser(data.user);
 		setIsLoading(false);
-		// 备选方案：将 userId 存到 sessionStorage
-		if (typeof window !== 'undefined' && data.user?.id) {
-			sessionStorage.setItem('userId', data.user.id);
-			console.log('✅ userId 已保存到 sessionStorage:', data.user.id);
-		}
 	};
 
 	// 注册
@@ -154,10 +131,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 			console.error('Logout error:', error);
 		} finally {
 			setUser(null);
-			// 清除 sessionStorage 中的 userId
-			if (typeof window !== 'undefined') {
-				sessionStorage.removeItem('userId');
-			}
 		}
 	};
 

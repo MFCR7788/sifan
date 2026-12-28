@@ -2,10 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useAuth } from '@/contexts/AuthContext';
 
 export default function AdminDashboard() {
-	const { user } = useAuth();
 	const [stats, setStats] = useState({
 		totalOrders: 0,
 		totalUsers: 0,
@@ -14,14 +12,8 @@ export default function AdminDashboard() {
 	});
 	const [loading, setLoading] = useState(true);
 
-	// 获取认证头（用于解决嵌入式页面 Cookie 不传递的问题）
-	const getAuthHeaders = () => {
-		const headers: Record<string, string> = {};
-		if (user?.id) {
-			headers['x-user-id'] = user.id;
-		}
-		return headers;
-	};
+	// 会话身份由 httpOnly cookie（签名 token）承载，同源 fetch 自动携带，不再手工注入身份头
+	const getAuthHeaders = () => ({} as Record<string, string>);
 
 	useEffect(() => {
 		fetchDashboardStats();

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { userManager } from '@/storage/database/userManager';
+import { setSessionCookie } from '@/lib/session';
 import bcrypt from 'bcrypt';
+import { logger } from '@/utils/logger';
 
 /**
  * 账号密码登录
@@ -49,7 +51,7 @@ export async function POST(request: NextRequest) {
 				}
 			}
 		} catch (dbError) {
-			console.error('[auth/login] 数据库查询失败:', dbError);
+			logger.error('[auth/login] 数据库查询失败:', dbError);
 		}
 
 		// 2) 应急通道：数据库不可用时，用环境变量中的管理员口令
@@ -69,7 +71,7 @@ export async function POST(request: NextRequest) {
 					isActive: true,
 					createdAt: new Date().toISOString(),
 				};
-				console.warn('[auth/login] 管理员走应急通道登录（数据库不可用）');
+				logger.warn('[auth/login] 管理员走应急通道登录（数据库不可用）');
 			}
 		}
 
@@ -80,28 +82,17 @@ export async function POST(request: NextRequest) {
 			);
 		}
 
-		// 3) 设置会话 Cookie
+		// 3) 下发签名会话 Cookie（不再下发未签名的 userId cookie）
 		const response = NextResponse.json({
 			message: '登录成功',
 			user,
 		});
 
-		const isProduction = process.env.NODE_ENV === 'production';
-		const cookieSecure = isProduction && process.env.COOKIE_SECURE !== 'false';
-		const cookieDomain = process.env.COOKIE_DOMAIN || (isProduction ? '.zjsifan.com' : undefined);
-
-		response.cookies.set('userId', String(user.id), {
-			httpOnly: isProduction,
-			secure: cookieSecure,
-			sameSite: 'lax',
-			path: '/',
-			maxAge: 60 * 60 * 24 * 7, // 7 天
-			domain: cookieDomain,
-		});
+		setSessionCookie(response, String(user.id));
 
 		return response;
 	} catch (error: unknown) {
-		console.error('Login error:', error);
+		logger.error('Login error:', error);
 		return NextResponse.json(
 			{ error: '登录失败，请稍后重试' },
 			{ status: 500 }

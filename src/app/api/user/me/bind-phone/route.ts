@@ -1,22 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { userManager } from '@/storage/database/userManager';
+import { requireUser } from '@/lib/api-auth';
+import { logger } from '@/utils/logger';
 
+/** 绑定/修改本人手机号（身份只认签名 token） */
 export async function POST(request: NextRequest) {
 	try {
-		// 支持从 Cookie 和 Header 两种方式读取 userId
-		let userId: string | undefined = request.cookies.get('userId')?.value;
-
-		// 备选方案：从自定义 header 中读取（解决 localhost cookie 不发送的问题）
-		if (!userId) {
-			userId = request.headers.get('x-user-id') || undefined;
-		}
-
-		if (!userId) {
+		const guard = await requireUser(request);
+		if (!guard.ok) {
 			return NextResponse.json(
 				{ error: '未登录' },
 				{ status: 401 }
 			);
 		}
+		const userId = guard.user.id;
 
 		const body = await request.json();
 		const { phone } = body;
@@ -53,7 +50,7 @@ export async function POST(request: NextRequest) {
 			user,
 		});
 	} catch (error: unknown) {
-		console.error('Bind phone error:', error);
+		logger.error('Bind phone error:', error);
 		return NextResponse.json(
 			{ error: error instanceof Error ? error.message : '绑定失败，请稍后重试' },
 			{ status: 500 }

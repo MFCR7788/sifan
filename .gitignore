@@ -74,3 +74,6 @@ scripts/backup/
 
 # 内容中台 M3 素材上传落盘目录（不入库）
 uploads/
+
+# TypeScript 增量构建缓存（2026-12-28 起不再入库）
+tsconfig.tsbuildinfo

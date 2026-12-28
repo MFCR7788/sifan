@@ -1,18 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { memberManager } from '@/storage/database/memberManager';
+import { requireUser } from '@/lib/api-auth';
+import { logger } from '@/utils/logger';
 
+/** 当前用户的会员交易记录（身份只认签名 token） */
 export async function GET(request: NextRequest) {
 	try {
-		const userId = request.cookies.get('userId')?.value;
-		console.log('Transactions API: Cookie中的userId:', userId);
-
-		if (!userId) {
-			console.log('Transactions API: userId不存在，返回401');
-			return NextResponse.json(
-				{ error: '未登录' },
-				{ status: 401 }
-			);
+		const guard = await requireUser(request);
+		if (!guard.ok) {
+			return NextResponse.json({ error: '未登录' }, { status: 401 });
 		}
+		const userId = guard.user.id;
 
 		// 获取查询参数
 		const searchParams = request.nextUrl.searchParams;
@@ -20,24 +18,15 @@ export async function GET(request: NextRequest) {
 		const page = parseInt(searchParams.get('page') || '1');
 		const limit = parseInt(searchParams.get('limit') || '10');
 
-		console.log('Transactions API: 查询参数', {
-			type,
-			page,
-			limit
-		});
-
 		// 获取会员信息
 		const member = await memberManager.getMemberByUserId(userId);
 
 		if (!member) {
-			console.log('Transactions API: 会员不存在');
 			return NextResponse.json(
 				{ error: '会员不存在' },
 				{ status: 404 }
 			);
 		}
-
-		console.log('Transactions API: 查询会员ID:', member.id);
 
 		// 根据类型确定要查询的交易类型
 		let transactionTypes: string[] | undefined;
@@ -68,8 +57,6 @@ export async function GET(request: NextRequest) {
 		});
 		const total = allTransactions.length;
 
-		console.log('Transactions API: 返回交易记录数量:', transactions.length);
-
 		return NextResponse.json({
 			transactions,
 			pagination: {
@@ -80,7 +67,7 @@ export async function GET(request: NextRequest) {
 			}
 		});
 	} catch (error: unknown) {
-		console.error('Get transactions error:', error);
+		logger.error('Get transactions error:', error);
 
 		// 如果是数据库连接错误，返回 401
 		if (error instanceof Error && (error.message?.includes('Database') || error.message?.includes('PGDATABASE'))) {

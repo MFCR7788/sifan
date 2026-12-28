@@ -1,16 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { userManager } from '@/storage/database/userManager';
+import { requireUser } from '@/lib/api-auth';
+import { logger } from '@/utils/logger';
 
+/** 修改本人密码（身份只认签名 token） */
 export async function POST(request: NextRequest) {
 	try {
-		const userId = request.cookies.get('userId')?.value;
-
-		if (!userId) {
+		const guard = await requireUser(request);
+		if (!guard.ok) {
 			return NextResponse.json(
 				{ error: '未登录' },
 				{ status: 401 }
 			);
 		}
+		const userId = guard.user.id;
 
 		const body = await request.json();
 		const { oldPassword, newPassword } = body;
@@ -42,7 +45,7 @@ export async function POST(request: NextRequest) {
 			message: '密码修改成功',
 		});
 	} catch (error: unknown) {
-		console.error('Change password error:', error);
+		logger.error('Change password error:', error);
 		return NextResponse.json(
 			{ error: '修改密码失败，请稍后重试' },
 			{ status: 500 }

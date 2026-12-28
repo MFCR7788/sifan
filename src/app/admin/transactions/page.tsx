@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useAuth } from '@/contexts/AuthContext';
 
 interface Transaction {
 	id: string;
@@ -23,7 +22,6 @@ interface Transaction {
 }
 
 export default function TransactionsPage() {
-	const { user } = useAuth();
 	const [transactions, setTransactions] = useState<Transaction[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'completed' | 'failed'>('all');
@@ -32,14 +30,8 @@ export default function TransactionsPage() {
 	const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
 	const [isModalOpen, setIsModalOpen] = useState(false);
 
-	// 获取认证头
-	const getAuthHeaders = () => {
-		const headers: Record<string, string> = {};
-		if (user?.id) {
-			headers['x-user-id'] = user.id;
-		}
-		return headers;
-	};
+	// 会话身份由 httpOnly cookie（签名 token）承载，同源 fetch 自动携带，不再手工注入身份头
+	const getAuthHeaders = () => ({} as Record<string, string>);
 
 	useEffect(() => {
 		fetchTransactions();

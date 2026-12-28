@@ -1,7 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sendSms } from '@/services/smsService';
+import { getClientIp, rateLimit } from '@/lib/rate-limit';
+import { logger } from '@/utils/logger';
+
+// 同一 IP 10 分钟内最多 5 次发送请求（含失败），超出返回 429
+const SMS_IP_LIMIT = 5;
+const SMS_IP_WINDOW_MS = 10 * 60 * 1000;
 
 export async function POST(request: NextRequest) {
+  // 2026-12-28 安全整改：按 IP 限流，防止短信轰炸 / 刷接口
+  const ip = getClientIp(request);
+  const limitResult = rateLimit(`sms-send:${ip}`, SMS_IP_LIMIT, SMS_IP_WINDOW_MS);
+  if (!limitResult.allowed) {
+    return NextResponse.json(
+      { error: '请求过于频繁，请稍后再试' },
+      {
+        status: 429,
+        headers: { 'Retry-After': String(limitResult.retryAfterSeconds) },
+      }
+    );
+  }
+
   try {
     const body = await request.json();
     const { phone } = body;
@@ -26,7 +45,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: result.message }, { status: 400 });
     }
   } catch (error: unknown) {
-    console.error('Send SMS API error:', error);
+    logger.error('Send SMS API error:', error);
     return NextResponse.json({ error: '发送验证码失败，请稍后重试' }, { status: 500 });
   }
 }

@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import PaymentDisabledNotice from '@/components/PaymentDisabledNotice';
+import { paymentEnabledForUi } from '@/lib/feature-flags';
 
 // 预设充值金额
 const PRESET_AMOUNTS = [
@@ -15,7 +17,13 @@ const PRESET_AMOUNTS = [
 	{ amount: 10000, bonus: 800, label: '¥10000' },
 ];
 
+// 2026-12-28 安全整改：支付冻结期间前端隐藏充值入口，直接访问也只见「暂未开通」提示
 export default function RechargePage() {
+	if (!paymentEnabledForUi) return <PaymentDisabledNotice />;
+	return <RechargeContent />;
+}
+
+function RechargeContent() {
 	const { user, refreshUser } = useAuth();
 	const router = useRouter();
 	const [member, setMember] = useState<any>(null);
@@ -128,18 +136,8 @@ export default function RechargePage() {
 
 	const fetchMemberInfo = async () => {
 		try {
-			// 获取认证头（双重认证：Cookie + Header）
-			const headers: Record<string, string> = {};
-			if (typeof window !== 'undefined') {
-				const sessionUserId = sessionStorage.getItem('userId');
-				if (sessionUserId) {
-					headers['x-user-id'] = sessionUserId;
-				}
-			}
-
 			const response = await fetch('/api/user/me/member', {
 				credentials: 'include',
-				headers,
 			});
 
 			if (response.ok) {
@@ -199,20 +197,10 @@ export default function RechargePage() {
 		setErrorMessage('');
 
 		try {
-			// 获取认证头（双重认证：Cookie + Header）
-			const headers: Record<string, string> = {
-				'Content-Type': 'application/json',
-			};
-			if (typeof window !== 'undefined') {
-				const sessionUserId = sessionStorage.getItem('userId');
-				if (sessionUserId) {
-					headers['x-user-id'] = sessionUserId;
-				}
-			}
 
 			const response = await fetch('/api/payment/create', {
 				method: 'POST',
-				headers,
+				headers: { 'Content-Type': 'application/json' },
 				credentials: 'include',
 				body: JSON.stringify({
 					paymentMethod,

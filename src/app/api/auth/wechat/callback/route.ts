@@ -3,9 +3,11 @@ import { getWechatAccessToken, getWechatUserInfo } from '@/lib/wechat-oauth';
 import { userManager } from '@/storage/database/userManager';
 import { memberManager } from '@/storage/database/memberManager';
 import { generateToken } from '@/lib/auth';
+import { setSessionCookie } from '@/lib/session';
 import { db } from '@/storage/database';
 import { users } from '@/storage/database/shared/schema';
 import { eq } from 'drizzle-orm';
+import { logger } from '@/utils/logger';
 
 // 简单的内存存储（生产环境应该使用Redis）
 const qrCodeSessions = new Map<string, {
@@ -33,8 +35,6 @@ export async function GET(request: NextRequest) {
 			return NextResponse.redirect(`${process.env.NEXT_PUBLIC_BASE_URL}/login?error=${encodeURIComponent('缺少必要参数')}`);
 		}
 
-		console.log('微信回调:', { code, state });
-
 		// 检查session是否有效
 		const session = qrCodeSessions.get(state);
 		if (!session) {
@@ -52,24 +52,18 @@ export async function GET(request: NextRequest) {
 		qrCodeSessions.set(state, session);
 
 		// 1. 用code换取access_token
-		console.log('获取access_token...');
 		const tokenData = await getWechatAccessToken(code);
 
 		if (!tokenData) {
 			return NextResponse.redirect(`${process.env.NEXT_PUBLIC_BASE_URL}/login?error=${encodeURIComponent('获取access_token失败')}`);
 		}
 
-		console.log('access_token获取成功, openid:', tokenData.openid);
-
 		// 2. 获取用户信息
-		console.log('获取用户信息...');
 		const userInfo = await getWechatUserInfo(tokenData.access_token, tokenData.openid);
 
 		if (!userInfo) {
 			return NextResponse.redirect(`${process.env.NEXT_PUBLIC_BASE_URL}/login?error=${encodeURIComponent('获取用户信息失败')}`);
 		}
-
-		console.log('用户信息获取成功:', userInfo.nickname);
 
 		// 3. 查找或创建用户
 		let user;
@@ -97,7 +91,6 @@ export async function GET(request: NextRequest) {
 		// 如果还是没找到，创建新用户
 		if (!user) {
 			isNewUser = true;
-			console.log('创建新用户...');
 
 			// 生成随机手机号作为临时标识（因为微信开放平台不能直接获取手机号）
 			// 实际项目中，可以要求用户后续补充手机号，或者使用unionid作为唯一标识
@@ -123,13 +116,11 @@ export async function GET(request: NextRequest) {
 				memberStatus: 'active',
 			});
 
-			console.log('新用户创建成功, userId:', user.id);
 		} else {
 			// 更新用户信息
 			await userManager.updateUser(user.id, {
 				name: userInfo.nickname || user.name,
 			} as any);
-			console.log('用户信息更新成功, userId:', user.id);
 		}
 
 		// 4. 生成JWT token
@@ -141,12 +132,14 @@ export async function GET(request: NextRequest) {
 		session.token = token;
 		qrCodeSessions.set(state, session);
 
-		console.log('登录成功, userId:', user.id);
-
-		// 6. 重定向到前端登录成功页面
-		return NextResponse.redirect(`${process.env.NEXT_PUBLIC_BASE_URL}/login?wechat=success&state=${state}`);
+		// 6. 下发签名 token cookie（httpOnly/secure），再重定向到前端登录成功页
+		//    2026-12-28 安全整改：此前 token 只写进内存 Map、由 check 接口以 JSON 返回，
+		//    既没下发 cookie，也可能被轮询方直接读到 token。现在改为服务端种 cookie。
+		const response = NextResponse.redirect(`${process.env.NEXT_PUBLIC_BASE_URL}/login?wechat=success&state=${state}`);
+		setSessionCookie(response, String(user.id));
+		return response;
 	} catch (error: unknown) {
-		console.error('微信回调处理失败:', error);
+		logger.error('微信回调处理失败:', error);
 		return NextResponse.redirect(`${process.env.NEXT_PUBLIC_BASE_URL}/login?error=${encodeURIComponent(error instanceof Error ? error.message : '登录失败')}`);
 	}
 }

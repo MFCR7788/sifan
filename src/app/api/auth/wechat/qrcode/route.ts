@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { v4 as uuidv4 } from 'uuid';
 import { getWechatAuthUrl } from '@/lib/wechat-oauth';
+import { logger } from '@/utils/logger';
 
 // 简单的内存存储（生产环境应该使用Redis）
 const qrCodeSessions = new Map<string, {
@@ -47,7 +48,7 @@ export async function POST(request: NextRequest) {
 			qrCodeUrl,
 		});
 	} catch (error: unknown) {
-		console.error('Failed to generate QR code:', error);
+		logger.error('Failed to generate QR code:', error);
 		return NextResponse.json(
 			{ success: false, error: error instanceof Error ? error.message : '生成二维码失败' },
 			{ status: 500 }

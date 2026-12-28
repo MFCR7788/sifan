@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { getClientIp, rateLimit } from '@/lib/rate-limit';
 import { readFile } from 'fs/promises';
 import { existsSync } from 'fs';
 import path from 'path';
@@ -14,7 +15,6 @@ export const dynamic = 'force-dynamic';
 function ensureEnvLoaded() {
   if (process.env.MINIMAX_API_KEY) return;
   try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
     const dotenv = require('dotenv');
     for (const f of ['.env.production', '.env.local']) {
       const p = path.join(process.cwd(), f);
@@ -159,13 +159,59 @@ function sliceManual(manual: string, question: string): string {
   return `# 手册目录\n${outline}\n\n# 相关章节内容\n${scored.join('\n\n')}`;
 }
 
+// 输入上限（2026-12-28 安全整改）：防止超长提示词 / 海量历史撑爆上下文与成本
+const MAX_MESSAGE_LENGTH = 500;
+const MAX_HISTORY_ITEMS = 20;
+const MAX_HISTORY_TOTAL_LENGTH = 8000;
+// 每 IP 5 分钟最多 20 次对话请求
+const ASSISTANT_IP_LIMIT = 20;
+const ASSISTANT_IP_WINDOW_MS = 5 * 60 * 1000;
+
 export async function POST(request: NextRequest) {
   try {
+    // 2026-12-28 安全整改：按 IP 限流（公开助手接口，暂不强制登录）
+    const ip = getClientIp(request);
+    const limitResult = rateLimit(`assistant:${ip}`, ASSISTANT_IP_LIMIT, ASSISTANT_IP_WINDOW_MS);
+    if (!limitResult.allowed) {
+      return new Response(JSON.stringify({ error: '请求过于频繁，请稍后再试' }), {
+        status: 429,
+        headers: {
+          'Content-Type': 'application/json',
+          'Retry-After': String(limitResult.retryAfterSeconds),
+        },
+      });
+    }
+
     const body = await request.json();
     const { message, conversationHistory = [] } = body || {};
 
     if (!message || typeof message !== 'string' || !message.trim()) {
       return new Response(JSON.stringify({ error: '消息不能为空' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (message.length > MAX_MESSAGE_LENGTH) {
+      return new Response(JSON.stringify({ error: `消息过长，请控制在 ${MAX_MESSAGE_LENGTH} 字以内` }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (!Array.isArray(conversationHistory) || conversationHistory.length > MAX_HISTORY_ITEMS) {
+      return new Response(JSON.stringify({ error: '会话历史过多，请刷新页面后重试' }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    const historyTotalLength = conversationHistory.reduce(
+      (n: number, m: Message) => n + (typeof m?.content === 'string' ? m.content.length : 0),
+      0
+    );
+    if (historyTotalLength > MAX_HISTORY_TOTAL_LENGTH) {
+      return new Response(JSON.stringify({ error: '会话历史过长，请刷新页面后重试' }), {
         status: 400,
         headers: { 'Content-Type': 'application/json' },
       });

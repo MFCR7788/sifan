@@ -1,6 +1,8 @@
 import WxPay from 'wechatpay-node-v3';
 import fs from 'fs';
-import path from 'path';
+import { logger } from '@/utils/logger';
+
+const payLogger = logger.withContext('wechat-pay');
 
 // 初始化微信支付实例
 let pay: WxPay | null = null;
@@ -9,15 +11,13 @@ try {
   const privateKeyPath = process.env.WECHAT_PAY_PRIVATE_KEY_PATH || '';
   const certPath = process.env.WECHAT_PAY_CERT_PATH || '';
 
-  console.log('=== 微信支付 SDK 初始化 ===');
-  console.log('私钥路径:', privateKeyPath);
-  console.log('证书路径:', certPath);
-  console.log('私钥文件存在:', fs.existsSync(privateKeyPath));
-  console.log('证书文件存在:', fs.existsSync(certPath));
-  console.log('APPID:', process.env.WECHAT_PAY_APPID);
-  console.log('MCHID:', process.env.WECHAT_PAY_MCHID);
-  console.log('API V3 KEY 已配置:', !!process.env.WECHAT_PAY_API_V3_KEY);
-  console.log('SERIAL NO 已配置:', !!process.env.WECHAT_PAY_SERIAL_NO);
+  // 2026-12-28 安全整改：不再打印证书路径 / 商户号等配置细节
+  payLogger.debug('微信支付 SDK 初始化', {
+    hasPrivateKey: fs.existsSync(privateKeyPath),
+    hasCert: fs.existsSync(certPath),
+    hasApiV3Key: !!process.env.WECHAT_PAY_API_V3_KEY,
+    hasSerialNo: !!process.env.WECHAT_PAY_SERIAL_NO,
+  });
 
   const privateKeyContent = fs.existsSync(privateKeyPath)
     ? fs.readFileSync(privateKeyPath)
@@ -37,22 +37,10 @@ try {
     config.publicKey = fs.readFileSync(certPath);
   }
 
-  console.log('配置:', {
-    appid: config.appid,
-    mchid: config.mchid,
-    hasPrivateKey: !!config.privateKey,
-    hasPublicKey: !!config.publicKey,
-    hasSerialNo: !!config.serial_no,
-  });
-
   pay = new WxPay(config);
-  console.log('✅ 微信支付 SDK 初始化成功');
-  console.log('========================');
+  payLogger.info('微信支付 SDK 初始化成功');
 } catch (error: any) {
-  console.error('❌ 微信支付 SDK 初始化失败:', error.message);
-  console.error(error.stack);
-  console.warn('⚠️ 支付功能将不可用');
-  console.log('========================');
+  payLogger.error('微信支付 SDK 初始化失败，支付功能不可用', error);
 }
 
 export interface CreateOrderParams {
@@ -72,18 +60,13 @@ export interface CreateOrderResult {
 export async function createWechatNativePay(
   params: CreateOrderParams
 ): Promise<CreateOrderResult> {
-  console.log('=== createWechatNativePay 调用 ===');
-  console.log('pay 实例:', pay ? '已初始化' : 'null');
-
   if (!pay) {
     const errorMsg = '微信支付未初始化，请检查证书配置和环境变量';
-    console.error('❌', errorMsg);
+    payLogger.error(errorMsg);
     throw new Error(errorMsg);
   }
 
   try {
-    console.log('创建订单参数:', params);
-
     const result = await pay.transactions_native({
       description: params.description,
       out_trade_no: params.out_trade_no,
@@ -94,27 +77,16 @@ export async function createWechatNativePay(
       },
     }) as any;
 
-    console.log('微信支付 API 返回:', result);
-    console.log('code_url:', result?.code_url);
-    console.log('prepay_id:', result?.prepay_id);
-
-    // 打印完整的返回数据结构，方便调试
-    console.log('完整返回数据 JSON:', JSON.stringify(result, null, 2));
-    console.log('返回数据所有字段:', Object.keys(result));
-
     // 尝试从不同的字段中获取 code_url
     let codeUrl = result?.code_url;
     if (!codeUrl && result?.data?.code_url) {
       codeUrl = result.data.code_url;
-      console.log('从 result.data.code_url 获取到:', codeUrl);
-    }
-    if (!codeUrl && result?.code_url) {
-      codeUrl = result.code_url;
-      console.log('从 result.code_url 获取到:', codeUrl);
     }
 
     if (!codeUrl) {
-      console.error('❌ 微信支付 API 返回的 code_url 为空');
+      payLogger.error('微信支付 API 返回的 code_url 为空', undefined, {
+        outTradeNo: params.out_trade_no,
+      });
       throw new Error('微信支付接口返回数据异常：缺少 code_url');
     }
 
@@ -123,8 +95,7 @@ export async function createWechatNativePay(
       prepay_id: result?.prepay_id || '',
     };
   } catch (error: any) {
-    console.error('❌ WeChat Pay Create Error:', error.message);
-    console.error('错误详情:', error);
+    payLogger.error('微信支付下单失败', error, { outTradeNo: params.out_trade_no });
     throw new Error(error.message || '创建微信支付订单失败');
   }
 }
@@ -141,7 +112,7 @@ export async function queryWechatOrder(orderNo: string) {
     const result = await pay.query({ out_trade_no: orderNo });
     return result;
   } catch (error: any) {
-    console.error('WeChat Pay Query Error:', error);
+    payLogger.error('微信支付查询失败', error);
     throw new Error(error.message || '查询微信支付订单失败');
   }
 }
@@ -160,7 +131,7 @@ export async function closeWechatOrder(orderNo: string) {
     });
     return result;
   } catch (error: any) {
-    console.error('WeChat Pay Close Error:', error);
+    payLogger.error('微信支付关单失败', error);
     throw new Error(error.message || '关闭微信支付订单失败');
   }
 }
@@ -191,7 +162,7 @@ export async function refundWechatOrder(
     });
     return result;
   } catch (error: any) {
-    console.error('WeChat Pay Refund Error:', error);
+    payLogger.error('微信支付退款失败', error);
     throw new Error(error.message || '微信退款失败');
   }
 }

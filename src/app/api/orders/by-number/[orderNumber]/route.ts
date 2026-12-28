@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { orderManager } from '@/storage/database/orderManager';
+import { requireUser } from '@/lib/api-auth';
 
 /**
  * 将数据库字段名（下划线）转换为前端字段名（驼峰）
@@ -33,6 +34,10 @@ export async function GET(
   context: { params: Promise<{ orderNumber: string }> }
 ) {
   try {
+    // 2026-12-28 安全整改：订单含客户 PII，须登录后才能查询
+    const guard = await requireUser(request);
+    if (!guard.ok) return guard.response;
+
     const params = await context.params;
     const { orderNumber } = params;
 

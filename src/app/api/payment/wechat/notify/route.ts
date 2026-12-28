@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import { retryWithTimeout } from '@/utils/retry';
 import { logger } from '@/utils/logger';
 import { sendPaymentCallbackAlert, recordPaymentProcessingTime, recordPaymentStatus, AlertLevel } from '@/utils/monitor';
+import { paymentEnabled, PAYMENT_DISABLED_ERROR } from '@/lib/feature-flags';
 
 /**
  * 验证微信支付回调签名
@@ -26,7 +27,7 @@ function verifyWechatSignature(body: string, signature: string, timestamp: strin
     // 验证签名
     return signature === expectedSignature;
   } catch (error) {
-    console.error('验证签名失败:', error);
+    logger.error('微信支付回调验签失败', error as Error);
     return false;
   }
 }
@@ -46,7 +47,7 @@ function decryptWechatData(encryptedData: string, associatedData: string, nonce:
     const decoded = Buffer.from(encryptedData, 'base64').toString('utf-8');
     return JSON.parse(decoded);
   } catch (error) {
-    console.error('解密数据失败:', error);
+    logger.error('微信支付回调解密失败', error as Error);
     throw error;
   }
 }
@@ -55,6 +56,10 @@ function decryptWechatData(encryptedData: string, associatedData: string, nonce:
  * 微信支付回调通知
  */
 export async function POST(request: NextRequest) {
+  // 2026-12-28 安全整改：支付功能冻结，入口直接 404
+  if (!paymentEnabled) {
+    return NextResponse.json({ success: false, error: PAYMENT_DISABLED_ERROR }, { status: 404 });
+  }
   try {
     const startTime = Date.now();
     const body = await request.text();

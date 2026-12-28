@@ -49,7 +49,6 @@ let envLoaded = false;
 function ensureEnvLoaded() {
   if (envLoaded) return;
   try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
     const dotenv = require('dotenv');
     for (const f of ['.env.production', '.env.local']) {
       const p = path.join(process.cwd(), f);

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyToken } from './auth';
 import { userManager } from '@/storage/database/userManager';
 import { normalizeRole } from './roles';
+import { readSessionToken, resolveSessionUserId } from './session';
+import { logger } from '@/utils/logger';
 
 /**
  * 管理端鉴权
@@ -10,6 +11,11 @@ import { normalizeRole } from './roles';
  *   旧实现无论是否携带凭据都返回 `isAdmin: true`，导致所有 /api/admin/*
  *   接口对未登录访客开放（可读取用户手机号、订单、会员、交易等数据）。
  *   现改为：必须携带有效身份 → 查库确认 isAdmin → 否则一律 401/403。
+ *
+ * ⚠️ 安全说明（2026-12-28 修复）：
+ *   身份只认**签名 token**（token cookie 或 Authorization: Bearer）。
+ *   已删除 x-user-id 请求头与 userId cookie 分支 —— 此前
+ *   `curl -H 'x-user-id: <管理员id>' /api/admin/users` 即可冒充管理员。
  *
  * 2026-12-28：新增 role 字段（admin / ops / member）。
  *   放行条件为 role === 'admin'；老数据 role 缺失时回落到 isAdmin 布尔，
@@ -31,20 +37,10 @@ export async function verifyAdmin(
   request: NextRequest
 ): Promise<AuthedAdmin | null> {
   try {
-    // 1) 取身份标识：优先 header（服务端调用），其次 cookie
-    let userId: string | null = request.headers.get('x-user-id');
+    // 1) 取身份：只认签名 token（Authorization: Bearer 或 token cookie）
+    const userId = resolveSessionUserId(request);
 
-    if (!userId) {
-      const token = request.cookies.get('token')?.value;
-      if (token) {
-        userId = verifyToken(token)?.userId || null;
-      }
-    }
-    if (!userId) {
-      userId = request.cookies.get('userId')?.value || null;
-    }
-
-    // 2) 无任何身份标识 → 拒绝
+    // 2) 无有效签名身份 → 拒绝
     if (!userId) {
       return null;
     }
@@ -70,7 +66,7 @@ export async function verifyAdmin(
     };
   } catch (error) {
     // 鉴权失败一律拒绝，绝不因异常而放行
-    console.error('[admin-auth] 鉴权异常:', error);
+    logger.error('[admin-auth] 鉴权异常:', error);
     return null;
   }
 }
@@ -90,11 +86,8 @@ export async function requireAdmin(request: NextRequest): Promise<
     return { ok: true, admin };
   }
 
-  // 区分「未登录」与「已登录但非管理员」
-  const hasIdentity =
-    !!request.headers.get('x-user-id') ||
-    !!request.cookies.get('token')?.value ||
-    !!request.cookies.get('userId')?.value;
+  // 区分「未登录」与「已登录但非管理员」：只认签名 token
+  const hasIdentity = !!readSessionToken(request);
 
   return {
     ok: false,

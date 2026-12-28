@@ -5,9 +5,20 @@ import { getPaymentOrderByOrderNo, markOrderAsPaid, markOrderAsFailed, markOrder
 import { retryWithTimeout } from '@/utils/retry';
 import { logger } from '@/utils/logger';
 import { sendPaymentQueryAlert, recordPaymentProcessingTime, recordPaymentStatus, AlertLevel } from '@/utils/monitor';
+import { requireUser } from '@/lib/api-auth';
+import { paymentEnabled, PAYMENT_DISABLED_ERROR } from '@/lib/feature-flags';
 
 export async function GET(request: NextRequest) {
+  // 2026-12-28 安全整改：支付功能冻结，入口直接 404，不查库、不调第三方
+  if (!paymentEnabled) {
+    return NextResponse.json({ success: false, error: PAYMENT_DISABLED_ERROR }, { status: 404 });
+  }
+
   try {
+    // 仅登录用户可查询，且只能查自己的订单（管理员除外）
+    const guard = await requireUser(request);
+    if (!guard.ok) return guard.response;
+
     const { searchParams } = new URL(request.url);
     const orderNo = searchParams.get('orderNo');
     const requestId = request.headers.get('x-request-id');
@@ -34,6 +45,13 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(
         { success: false, error: '订单不存在' },
         { status: 404 }
+      );
+    }
+
+    if (!guard.user.isAdmin && order.userId !== guard.user.id) {
+      return NextResponse.json(
+        { success: false, error: '无权查询该订单' },
+        { status: 403 }
       );
     }
 

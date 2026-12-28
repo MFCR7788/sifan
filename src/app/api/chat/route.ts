@@ -3,6 +3,15 @@ import { db } from '@/storage/database';
 import { knowledgeBase } from '@/storage/database/shared/schema';
 import { eq, and, or, like, desc, sql } from 'drizzle-orm';
 import { LLMClient, Config } from 'coze-coding-dev-sdk';
+import { getClientIp, rateLimit } from '@/lib/rate-limit';
+
+// 输入上限（2026-12-28 安全整改）
+const MAX_MESSAGE_LENGTH = 500;
+const MAX_HISTORY_ITEMS = 20;
+const MAX_HISTORY_TOTAL_LENGTH = 8000;
+// 每 IP 5 分钟最多 20 次对话请求
+const CHAT_IP_LIMIT = 20;
+const CHAT_IP_WINDOW_MS = 5 * 60 * 1000;
 
 type Message = {
 	role: 'system' | 'user' | 'assistant';
@@ -55,11 +64,49 @@ async function searchKnowledgeBase(query: string): Promise<any[]> {
 // POST - 智能客服聊天接口（流式输出）
 export async function POST(request: NextRequest) {
 	try {
+		// 2026-12-28 安全整改：按 IP 限流，防止刷爆大模型调用
+		const ip = getClientIp(request);
+		const limitResult = rateLimit(`chat:${ip}`, CHAT_IP_LIMIT, CHAT_IP_WINDOW_MS);
+		if (!limitResult.allowed) {
+			return new Response(JSON.stringify({ error: '请求过于频繁，请稍后再试' }), {
+				status: 429,
+				headers: {
+					'Content-Type': 'application/json',
+					'Retry-After': String(limitResult.retryAfterSeconds),
+				},
+			});
+		}
+
 		const body = await request.json();
 		const { message, conversationHistory = [] } = body;
 
-		if (!message) {
+		if (!message || typeof message !== 'string' || !message.trim()) {
 			return new Response(JSON.stringify({ error: '消息不能为空' }), {
+				status: 400,
+				headers: { 'Content-Type': 'application/json' },
+			});
+		}
+
+		if (message.length > MAX_MESSAGE_LENGTH) {
+			return new Response(JSON.stringify({ error: `消息过长，请控制在 ${MAX_MESSAGE_LENGTH} 字以内` }), {
+				status: 400,
+				headers: { 'Content-Type': 'application/json' },
+			});
+		}
+
+		if (!Array.isArray(conversationHistory) || conversationHistory.length > MAX_HISTORY_ITEMS) {
+			return new Response(JSON.stringify({ error: '会话历史过多，请刷新页面后重试' }), {
+				status: 400,
+				headers: { 'Content-Type': 'application/json' },
+			});
+		}
+
+		const historyTotalLength = conversationHistory.reduce(
+			(n: number, m: Message) => n + (typeof m?.content === 'string' ? m.content.length : 0),
+			0
+		);
+		if (historyTotalLength > MAX_HISTORY_TOTAL_LENGTH) {
+			return new Response(JSON.stringify({ error: '会话历史过长，请刷新页面后重试' }), {
 				status: 400,
 				headers: { 'Content-Type': 'application/json' },
 			});

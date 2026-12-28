@@ -4,6 +4,8 @@ import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import LunaiNav from '@/components/lunai/LunaiNav';
+import PaymentDisabledNotice from '@/components/PaymentDisabledNotice';
+import { paymentEnabledForUi } from '@/lib/feature-flags';
 
 interface OrderData {
 	id: string;
@@ -407,6 +409,8 @@ function PaymentContent() {
 }
 
 export default function PaymentPage() {
+	// 2026-12-28 安全整改：支付冻结期间前端隐藏支付二维码页
+	if (!paymentEnabledForUi) return <PaymentDisabledNotice />;
 	return (
 		<Suspense fallback={
 			<div className="min-h-screen bg-ink flex items-center justify-center">

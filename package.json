@@ -1,5 +1,5 @@
 {
-  "name": "projects",
+  "name": "sifan-site",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -8,9 +8,10 @@
     "start": "next start -p 8080",
     "kb:build": "python3 scripts/build-kb.py",
     "kb:check": "python3 scripts/build-kb.py --check",
-    "lint": "eslint --ignore-pattern 'tmp/' --ignore-pattern 'webhook-server.js' --ignore-pattern '*.js' --ignore-pattern '!next.config.js'",
+    "lint": "eslint .",
     "check:facts": "node scripts/check-facts.mjs",
-    "check:seo": "node scripts/check-facts.mjs"
+    "llms:gen": "node scripts/gen-llms.mjs",
+    "prebuild": "node scripts/gen-llms.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.958.0",

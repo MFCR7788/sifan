@@ -1,5 +1,18 @@
 import crypto from 'crypto';
 
+/**
+ * 短信验证码服务
+ *
+ * ⚠️ 已知限制（2026-12-28 安全整改记录）：
+ *   验证码与发送冷却记录保存在进程内存 Map（smsRecords）里：
+ *   1) pm2 重启后验证码全部丢失，用户需重新获取；
+ *   2) 多实例 / Serverless 部署时各实例互相看不到，验证码可能校验失败
+ *      （当前为单节点 pm2 部署，可接受）；
+ *   3) 进程崩溃即清空，不做落盘。
+ *   如需多实例部署，应将 smsRecords 换成 Redis 或数据库表。
+ *   IP 维度发送限流在 src/app/api/auth/sms/send/route.ts。
+ */
+
 const ALIBABA_CLOUD_ACCESS_KEY_ID = process.env.ALIBABA_CLOUD_ACCESS_KEY_ID;
 const ALIBABA_CLOUD_ACCESS_KEY_SECRET = process.env.ALIBABA_CLOUD_ACCESS_KEY_SECRET;
 const SIGN_NAME = process.env.SMS_SIGN_NAME;
@@ -53,7 +66,8 @@ export async function sendSms(phone: string): Promise<SendSmsResponse> {
       attempts: 0
     });
     
-    console.log(`Mock SMS sent: ${code} to ${phone}`);
+    // 安全整改：调试日志不再打印验证码与手机号
+    console.warn('Mock SMS sent (SMS provider not configured)');
     
     return {
       success: true,

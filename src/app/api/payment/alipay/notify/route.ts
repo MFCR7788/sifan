@@ -4,6 +4,7 @@ import { getAlipaySdk } from '@/services/alipay';
 import { retryWithTimeout } from '@/utils/retry';
 import { logger } from '@/utils/logger';
 import { sendPaymentCallbackAlert, recordPaymentProcessingTime, recordPaymentStatus, AlertLevel } from '@/utils/monitor';
+import { paymentEnabled, PAYMENT_DISABLED_ERROR } from '@/lib/feature-flags';
 
 /**
  * 验证支付宝回调签名
@@ -16,7 +17,7 @@ function verifyAlipaySignature(params: Record<string, string>) {
     // 这里简化处理，实际项目中应该使用支付宝 SDK 提供的验证方法
     return true;
   } catch (error) {
-    console.error('验证支付宝签名失败:', error);
+    logger.error('支付宝回调验签失败', error as Error);
     return false;
   }
 }
@@ -25,6 +26,10 @@ function verifyAlipaySignature(params: Record<string, string>) {
  * 支付宝回调通知
  */
 export async function POST(request: NextRequest) {
+  // 2026-12-28 安全整改：支付功能冻结，入口直接 404
+  if (!paymentEnabled) {
+    return NextResponse.json({ success: false, error: PAYMENT_DISABLED_ERROR }, { status: 404 });
+  }
   try {
     const startTime = Date.now();
     const formData = await request.formData();

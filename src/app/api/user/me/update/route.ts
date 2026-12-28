@@ -1,17 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { userManager } from '@/storage/database/userManager';
 import type { UpdateUser } from '@/storage/database/shared/schema';
+import { requireUser } from '@/lib/api-auth';
+import { logger } from '@/utils/logger';
 
+/** 更新本人资料（身份只认签名 token） */
 export async function PATCH(request: NextRequest) {
 	try {
-		const userId = request.cookies.get('userId')?.value;
-
-		if (!userId) {
+		const guard = await requireUser(request);
+		if (!guard.ok) {
 			return NextResponse.json(
 				{ error: '未登录' },
 				{ status: 401 }
 			);
 		}
+		const userId = guard.user.id;
 
 		const body = await request.json();
 		const updateData = body as Partial<UpdateUser>;
@@ -30,7 +33,7 @@ export async function PATCH(request: NextRequest) {
 			user,
 		});
 	} catch (error: unknown) {
-		console.error('Update user error:', error);
+		logger.error('Update user error:', error);
 		return NextResponse.json(
 			{ error: error instanceof Error ? error.message : '更新失败，请稍后重试' },
 			{ status: 500 }

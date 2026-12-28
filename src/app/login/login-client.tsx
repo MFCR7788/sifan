@@ -116,9 +116,8 @@ export default function LoginClient() {
         const data = await response.json();
 
         if (data.success && data.scanned) {
-          if (data.confirmed && data.token) {
+          if (data.confirmed) {
             setQrCodeStatus('confirmed');
-            sessionStorage.setItem('userId', data.userId);
             setTimeout(() => {
               goAfterLogin();
             }, 1000);
@@ -219,8 +218,6 @@ export default function LoginClient() {
         localStorage.removeItem('savedLoginPhone');
         localStorage.removeItem('savedLoginPassword');
       }
-
-      sessionStorage.setItem('userId', data.user.id);
 
       goAfterLogin();
     } catch (err: any) {

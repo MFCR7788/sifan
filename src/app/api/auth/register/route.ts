@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { userManager } from '@/storage/database/userManager';
 import { memberManager } from '@/storage/database';
 import { verifySmsCode } from '@/services/smsService';
+import { logger } from '@/utils/logger';
 
 export async function POST(request: NextRequest) {
   try {
@@ -35,7 +36,7 @@ export async function POST(request: NextRequest) {
         memberStatus: 'active',
       });
     } catch (memberError) {
-      console.error('Register: 会员创建失败:', memberError);
+      logger.error('Register: 会员创建失败:', memberError);
     }
 
     const response = NextResponse.json({ message: '注册成功，请补全信息', userId: user.id });
@@ -50,7 +51,7 @@ export async function POST(request: NextRequest) {
 
     return response;
   } catch (error: unknown) {
-    console.error('Registration error:', error);
+    logger.error('Registration error:', error);
     return NextResponse.json({ error: error instanceof Error ? error.message : '注册失败，请稍后重试' }, { status: 500 });
   }
 }

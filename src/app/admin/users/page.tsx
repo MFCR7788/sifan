@@ -67,14 +67,8 @@ export default function AdminUsersPage() {
 		expiresAt: '',
 	});
 
-	// 获取认证头
-	const getAuthHeaders = () => {
-		const headers: Record<string, string> = {};
-		if (user?.id) {
-			headers['x-user-id'] = user.id;
-		}
-		return headers;
-	};
+	// 会话身份由 httpOnly cookie（签名 token）承载，同源 fetch 自动携带，不再手工注入身份头
+	const getAuthHeaders = () => ({} as Record<string, string>);
 
 	// 获取用户数据
 	const fetchUsers = async () => {

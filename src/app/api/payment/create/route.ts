@@ -2,9 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createWechatNativePay } from '@/services/wechatPay';
 import { createAlipayQrPay } from '@/services/alipay';
 import QRCode from 'qrcode';
-import { createPaymentOrder } from '@/storage/database/paymentOrderManager';
+import { createPaymentOrder, updatePaymentOrder } from '@/storage/database/paymentOrderManager';
 import { memberManager } from '@/storage/database/memberManager';
-import { useAuth } from '@/contexts/AuthContext';
+import { requireUser } from '@/lib/api-auth';
+import { paymentEnabled, PAYMENT_DISABLED_ERROR } from '@/lib/feature-flags';
+import { logger } from '@/utils/logger';
+
+const paymentLogger = logger.withContext('payment-create');
 
 // 类型守卫：检查error是否为Error对象
 function isError(error: unknown): error is Error {
@@ -12,33 +16,19 @@ function isError(error: unknown): error is Error {
 }
 
 export async function POST(request: NextRequest) {
+  // 2026-12-28 安全整改：支付功能冻结，入口直接 404，不查库、不调第三方
+  if (!paymentEnabled) {
+    return NextResponse.json(
+      { success: false, error: PAYMENT_DISABLED_ERROR },
+      { status: 404 }
+    );
+  }
+
   try {
-    // 获取用户身份 - 支持从 Cookie 和 Header 两种方式读取
-    const allCookies = request.cookies.getAll();
-    let userId: string | undefined = request.cookies.get('userId')?.value;
-
-    // 备选方案：从自定义 header 中读取（解决 localhost cookie 不发送的问题）
-    if (!userId) {
-      userId = request.headers.get('x-user-id') || undefined;
-      console.log('Cookie 中无 userId，尝试从 Header 读取:', userId);
-    }
-
-    // 详细日志：调试 cookie/header 读取
-    console.log('=== 支付接口认证调试 ===');
-    console.log('Cookie数量:', allCookies.length);
-    console.log('所有Cookie:', allCookies.map(c => ({ name: c.name, value: c.value?.substring(0, 10) + '...' })));
-    console.log('Cookie userId:', request.cookies.get('userId')?.value);
-    console.log('Header userId:', request.headers.get('x-user-id'));
-    console.log('最终 userId:', userId);
-    console.log('==========================');
-
-    if (!userId) {
-      console.warn('⚠️ 支付接口: 未登录 - Cookie 和 Header 中都不存在 userId');
-      return NextResponse.json(
-        { success: false, error: '用户未登录，请刷新页面重试或重新登录' },
-        { status: 401 }
-      );
-    }
+    // 身份只认签名 token（2026-12-28 安全整改：删除 x-user-id / userId cookie 读取）
+    const guard = await requireUser(request);
+    if (!guard.ok) return guard.response;
+    const userId = guard.user.id;
 
     const body = await request.json();
     const { paymentMethod, amount, description, type, metadata = {} } = body;
@@ -98,20 +88,12 @@ export async function POST(request: NextRequest) {
       const isDev = process.env.NODE_ENV === 'development';
 
       if (isDev && !process.env.WECHAT_PAY_ENABLE_REAL) {
-        // 开发环境：使用模拟支付
-        console.log('=== 使用模拟支付（开发环境）===');
-        // 使用一个假的 code_url 用于测试
+        // 开发环境：使用模拟支付（官方二维码链接占位，仅本地联调用）
+        paymentLogger.info('使用模拟支付（开发环境）', { orderNo: order.orderNo });
         qrCodeUrl = `https://pay.weixin.qq.com/mock?q=${order.orderNo}`;
         transactionId = `mock_${order.orderNo}`;
       } else {
         // 生产环境：调用真实的微信支付接口
-        console.log('=== 调用微信支付接口 ===');
-        console.log('参数:', {
-          description,
-          out_trade_no: order.orderNo,
-          amount: Math.round(amount * 100),
-        });
-
         try {
           const result = await createWechatNativePay({
             description,
@@ -119,17 +101,21 @@ export async function POST(request: NextRequest) {
             amount: Math.round(amount * 100),
           });
 
-          console.log('微信支付返回结果:', result);
           qrCodeUrl = result.code_url;
           transactionId = result.prepay_id;
 
           if (!qrCodeUrl) {
             throw new Error('微信支付接口未返回 code_url');
           }
-        } catch (wechatError: any) {
-          console.error('❌ 微信支付接口调用失败:', wechatError.message);
-          console.error('错误详情:', wechatError);
-          throw new Error(`微信支付失败: ${wechatError.message}`);
+        } catch (wechatError: unknown) {
+          paymentLogger.error(
+            '微信支付接口调用失败',
+            isError(wechatError) ? wechatError : undefined,
+            { orderNo: order.orderNo }
+          );
+          throw new Error(
+            `微信支付失败: ${isError(wechatError) ? wechatError.message : '未知错误'}`
+          );
         }
       }
     } else if (paymentMethod === 'alipay') {
@@ -153,8 +139,8 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // 更新订单的二维码链接和交易ID
-    // TODO: 更新订单
+    // 回写订单的二维码链接与交易ID
+    await updatePaymentOrder(order.orderNo, { transactionId, qrCodeUrl });
 
     return NextResponse.json({
       success: true,
@@ -165,17 +151,13 @@ export async function POST(request: NextRequest) {
       amount: amount,
     });
   } catch (error: unknown) {
-    console.error('=== Create Payment Order Error ===');
-
-    if (isError(error)) {
-      console.error('Error message:', error.message);
-      console.error('Error name:', error.name);
-      console.error('Error stack:', error.stack);
-    }
+    paymentLogger.error(
+      '创建支付订单失败',
+      isError(error) ? error : undefined
+    );
 
     // 判断错误类型，返回更详细的错误信息
     if (isError(error) && error.message?.includes('微信支付未初始化')) {
-      console.error('❌ 微信支付 SDK 未初始化，请检查证书配置');
       return NextResponse.json(
         {
           success: false,
@@ -187,7 +169,6 @@ export async function POST(request: NextRequest) {
     }
 
     if (isError(error) && error.message?.includes('创建微信支付订单失败')) {
-      console.error('❌ 调用微信支付 API 失败');
       return NextResponse.json(
         {
           success: false,
@@ -199,7 +180,6 @@ export async function POST(request: NextRequest) {
     }
 
     if (isError(error) && error.message?.includes('code_url')) {
-      console.error('❌ 微信支付返回数据异常');
       return NextResponse.json(
         {
           success: false,
@@ -212,7 +192,6 @@ export async function POST(request: NextRequest) {
 
     // 数据库错误
     if (isError(error) && (error.message?.includes('Database') || error.message?.includes('PGDATABASE'))) {
-      console.error('❌ 数据库错误');
       return NextResponse.json(
         {
           success: false,
@@ -224,17 +203,11 @@ export async function POST(request: NextRequest) {
     }
 
     // 其他未知错误
-    console.error('❌ 未知错误:', error);
     return NextResponse.json(
       {
         success: false,
         error: '创建支付订单失败',
         details: isError(error) ? error.message : '服务器内部错误',
-        debug: process.env.NODE_ENV === 'development' && isError(error) ? {
-          name: error.name,
-          message: error.message,
-          stack: error.stack?.substring(0, 500),
-        } : undefined,
       },
       { status: 500 }
     );

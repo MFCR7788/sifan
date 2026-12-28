@@ -1,8 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { userManager } from '@/storage/database/userManager';
 import { verifySmsCode } from '@/services/smsService';
+import { setSessionCookie } from '@/lib/session';
+import { logger } from '@/utils/logger';
 
-const ADMIN_PHONE = '15967675767';
+/**
+ * 管理员手机号来自环境变量（与 login/route.ts 保持一致）。
+ * 未配置时不启用「管理员免注册」分支 —— 不再把手机号写死在公开仓库里。
+ */
+const ADMIN_PHONE = process.env.ADMIN_PHONE?.trim() || '';
 // 品牌升级：魔法超人 → 路耐，管理员邮箱同步。
 // 说明：登录实际以 ADMIN_PHONE 为准（短信验证码），邮箱仅用于登录后展示，
 //       历史值 admin@magic-superman.com 不再作为有效账号，不影响任何已登录会话。
@@ -24,7 +30,7 @@ export async function POST(request: NextRequest) {
 
     let user;
 
-    if (phone === ADMIN_PHONE) {
+    if (ADMIN_PHONE && phone === ADMIN_PHONE) {
       // 优先返回数据库里的真实管理员记录。
       //
       // 原因：此前这里直接返回硬编码的 id: 'admin-id'，而
@@ -60,22 +66,12 @@ export async function POST(request: NextRequest) {
 
     const response = NextResponse.json({ message: '登录成功', user });
 
-    const isProduction = process.env.NODE_ENV === 'production';
-    const cookieSecure = isProduction && process.env.COOKIE_SECURE !== 'false';
-    const cookieDomain = process.env.COOKIE_DOMAIN || (isProduction ? '.zjsifan.com' : undefined);
-
-    response.cookies.set('userId', user.id, {
-      httpOnly: isProduction,
-      secure: cookieSecure,
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 60 * 60 * 24 * 7,
-      domain: cookieDomain,
-    });
+    // 下发签名会话 Cookie（不再下发未签名的 userId cookie）
+    setSessionCookie(response, user.id);
 
     return response;
   } catch (error: unknown) {
-    console.error('Login with code error:', error);
+    logger.error('Login with code error:', error);
     return NextResponse.json({ error: '登录失败，请稍后重试' }, { status: 500 });
   }
 }

@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyToken } from './auth';
 import { userManager } from '@/storage/database/userManager';
 import { roleSatisfies, type UserRole } from './roles';
 import { resolveAccess, modulesForApiPath, moduleAllowed } from './console/permissions';
+import { resolveSessionUserId } from './session';
+import { logger } from '@/utils/logger';
 
 /**
  * 通用接口鉴权
@@ -14,6 +15,11 @@ import { resolveAccess, modulesForApiPath, moduleAllowed } from './console/permi
  *   此前多个接口未做任何鉴权校验，导致订单、客户留言、图片归属等信息
  *   可被任意访客读取；/api/init-admin 甚至允许任意人自助创建管理员。
  *   现统一由本模块把关。
+ *
+ * ⚠️ 安全说明（2026-12-28）：
+ *   身份只认**签名 token**（token cookie 或 Authorization: Bearer）。
+ *   已删除未签名的 x-user-id 请求头与 userId cookie 分支 —— 任何人都能拿
+ *   别人的 userId 拼一个 header / cookie 冒充管理员，这是会话伪造漏洞。
  *
  * 2026-12-28：随角色模型引入 role 字段（admin / ops / member），
  *   isAdmin 布尔保留兼容。
@@ -33,26 +39,21 @@ export interface AuthedUser {
   modules: string[];
 }
 
-/** 从请求中解析当前登录用户（不校验是否存在，仅解析身份标识） */
+/**
+ * 从请求中解析当前登录用户。
+ *
+ * 身份只来自签名 token（cookie 或 Authorization: Bearer）；
+ * 未签名的 x-user-id / userId cookie 一律忽略。
+ */
 export async function resolveUser(
   request: NextRequest
 ): Promise<AuthedUser | null> {
   try {
-    let userId: string | null = request.headers.get('x-user-id');
-
-    if (!userId) {
-      const token = request.cookies.get('token')?.value;
-      if (token) {
-        userId = verifyToken(token)?.userId || null;
-      }
-    }
-    if (!userId) {
-      userId = request.cookies.get('userId')?.value || null;
-    }
+    const userId = resolveSessionUserId(request);
     if (!userId) return null;
 
     const user = await userManager.getUserById(userId);
-    if (!user) return null;
+    if (!user || user.isActive === false) return null;
 
     const access = await resolveAccess(user.role, user.isAdmin, user.id);
     const role: UserRole =
@@ -69,7 +70,7 @@ export async function resolveUser(
       modules: access.modules,
     };
   } catch (error) {
-    console.error('[api-auth] 解析用户异常:', error);
+    logger.error('[api-auth] 解析用户异常:', error);
     return null;
   }
 }

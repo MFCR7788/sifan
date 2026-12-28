@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPool } from 'coze-coding-dev-sdk';
-import { requireSelfOrAdmin } from '@/lib/api-auth';
+import { requireSelfOrAdmin, requireUser } from '@/lib/api-auth';
 
 // GET - 获取AI图像列表
 export async function GET(request: NextRequest) {
@@ -14,8 +14,6 @@ export async function GET(request: NextRequest) {
     const style = searchParams.get('style');
     const userId = effectiveUserId;
     const isPublic = searchParams.get('public');
-
-    console.log('获取AI图像列表参数:', { style, userId, isPublic });
 
     const pool = await getPool();
 
@@ -47,13 +45,8 @@ export async function GET(request: NextRequest) {
     }
     sql += ' ORDER BY created_at DESC LIMIT 50';
 
-    console.log('执行 SQL:', sql);
-    console.log('参数:', params);
-
     const result = await pool.query(sql, params);
     const images = result.rows;
-
-    console.log('查询结果:', images.length, '条记录');
 
     return NextResponse.json({
       success: true,
@@ -71,9 +64,13 @@ export async function GET(request: NextRequest) {
 // POST - 保存AI图像
 export async function POST(request: NextRequest) {
   try {
+    // 身份只认签名 token；归属用户一律取会话用户，不再接受 body / header 传入
+    const guard = await requireUser(request);
+    if (!guard.ok) return guard.response;
+    const finalUserId = guard.user.id;
+
     const body = await request.json();
     const {
-      userId,
       userName,
       themeContent,
       style,
@@ -87,34 +84,7 @@ export async function POST(request: NextRequest) {
       isPublic
     } = body;
 
-    // 从 header 中获取备选 userId（用于嵌入式页面）
-    const headerUserId = request.headers.get('x-user-id');
-    const finalUserId = userId || headerUserId;
-
-    console.log('保存AI图像请求参数:', {
-      bodyUserId: userId,
-      headerUserId,
-      finalUserId,
-      userName,
-      themeContent: themeContent?.substring(0, 50),
-      style,
-      quality,
-      lighting,
-      ratio,
-      imageUrl: imageUrl?.substring(0, 100),
-      isPublic,
-    });
-
-    if (!finalUserId) {
-      console.error('缺少userId参数');
-      return NextResponse.json(
-        { error: '缺少用户ID参数，请重新登录' },
-        { status: 400 }
-      );
-    }
-
-    if (!userName) {
-      console.error('缺少userName参数');
+    if (!userName && !guard.user.name) {
       return NextResponse.json(
         { error: '缺少用户名参数，请重新登录' },
         { status: 400 }
@@ -122,7 +92,6 @@ export async function POST(request: NextRequest) {
     }
 
     if (!themeContent) {
-      console.error('缺少themeContent参数');
       return NextResponse.json(
         { error: '缺少主题内容参数' },
         { status: 400 }
@@ -130,30 +99,15 @@ export async function POST(request: NextRequest) {
     }
 
     if (!imageUrl) {
-      console.error('缺少imageUrl参数');
       return NextResponse.json(
         { error: '缺少图片URL参数' },
         { status: 400 }
       );
     }
 
+    const finalUserName = guard.user.name || userName;
+
     const pool = await getPool();
-    console.log('数据库连接成功');
-
-    // 检查用户是否存在
-    const userResult = await pool.query('SELECT * FROM users WHERE id = $1', [finalUserId]);
-    if (userResult.rows.length === 0) {
-      console.error('用户不存在于数据库:', finalUserId);
-      return NextResponse.json(
-        {
-          error: '用户信息已过期，请重新登录',
-          details: { userId: finalUserId, message: '用户不存在于数据库' }
-        },
-        { status: 404 }
-      );
-    }
-
-    console.log('用户验证通过:', userResult.rows[0].name);
 
     // 使用 pool.query 插入数据
     const insertSql = `
@@ -164,7 +118,7 @@ export async function POST(request: NextRequest) {
 
     const params = [
       finalUserId,
-      userName,
+      finalUserName,
       themeContent,
       style || null,
       detailRequirement || null,
@@ -177,44 +131,17 @@ export async function POST(request: NextRequest) {
       isPublic || false,
     ];
 
-    console.log('执行 SQL:', insertSql);
-    console.log('参数:', params);
-
     const result = await pool.query(insertSql, params);
-    console.log('SQL 执行结果:', result);
-
     const image = result.rows[0];
-    console.log('保存成功:', image);
 
     return NextResponse.json({
       success: true,
       data: image,
     });
   } catch (error) {
-    console.error('保存AI图像失败 - 完整错误对象:', error);
-
-    let errorMessage = '保存失败，请重试';
-    let errorDetails: {
-      name?: string;
-      message?: string;
-      stack?: string;
-    } = {};
-
-    if (error instanceof Error) {
-      errorMessage = error.message;
-      errorDetails = {
-        name: error.name,
-        message: error.message,
-        stack: error.stack?.split('\n').slice(0, 3).join('\n'),
-      };
-      console.error('错误详情:', errorDetails);
-    }
-
+    console.error('保存AI图像失败:', error);
     return NextResponse.json(
-      {
-        error: errorMessage,
-        details: errorDetails,
-      },
+      { error: '保存失败，请重试' },
       { status: 500 }
     );
   }

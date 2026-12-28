@@ -1,11 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { orderManager } from '@/storage/database/orderManager';
+import { requireUser } from '@/lib/api-auth';
+import { requireAdmin } from '@/lib/admin-auth';
 
 export async function GET(
 	request: NextRequest,
 	{ params }: { params: Promise<{ orderNumber: string }> }
 ) {
 	try {
+		// 2026-12-28 安全整改：订单含姓名/手机号/邮箱等 PII，须登录后才能查询
+		const guard = await requireUser(request);
+		if (!guard.ok) return guard.response;
+
 		const { orderNumber } = await params;
 
 		// 获取订单信息
@@ -43,6 +49,10 @@ export async function PATCH(
 	{ params }: { params: Promise<{ orderNumber: string }> }
 ) {
 	try {
+		// 2026-12-28 安全整改：改支付状态属写操作，必须是管理员
+		const guard = await requireAdmin(request);
+		if (!guard.ok) return guard.response;
+
 		const { orderNumber } = await params;
 		const body = await request.json();
 

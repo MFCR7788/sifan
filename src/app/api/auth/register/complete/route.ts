@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { userManager } from '@/storage/database/userManager';
+import { setSessionCookie } from '@/lib/session';
+import { logger } from '@/utils/logger';
 
 export async function POST(request: NextRequest) {
   try {
@@ -30,19 +32,14 @@ export async function POST(request: NextRequest) {
 
     const response = NextResponse.json({ message: '信息补全成功', user: updatedUser });
 
-    response.cookies.set('userId', tempUserId, {
-      httpOnly: false,
-      secure: false,
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 60 * 60 * 24 * 7,
-    });
+    // 下发签名会话 Cookie（不再下发未签名的 userId cookie）
+    setSessionCookie(response, tempUserId);
 
     response.cookies.delete('tempUserId');
 
     return response;
   } catch (error: unknown) {
-    console.error('Register complete error:', error);
+    logger.error('Register complete error:', error);
     return NextResponse.json({ error: error instanceof Error ? error.message : '补全信息失败，请稍后重试' }, { status: 500 });
   }
 }

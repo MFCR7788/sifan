@@ -5,6 +5,9 @@ import { roleSatisfies, type UserRole } from '@/lib/roles';
 import type { RequiredRole } from '@/lib/roles';
 import { resolveAccess, ALL_MODULES, moduleAllowed } from './permissions';
 import { CONSOLE_MODULES } from './modules';
+import { verifyToken } from '@/lib/auth';
+import { SESSION_COOKIE } from '@/lib/session';
+import { logger } from '@/utils/logger';
 
 /**
  * 中台服务端守卫（页面级）
@@ -56,7 +59,12 @@ export async function getConsoleViewer(): Promise<ConsoleViewer | null> {
   // 结果是**守卫整个失效**（构建期就会报 dynamic server usage）。
   // 所以：cookies() 在 try 之外，只有查库放进 try。
   const cookieStore = await cookies();
-  const userId = cookieStore.get('userId')?.value;
+  // 2026-12-28 安全整改：只认签名 token cookie（此前读未签名的 userId cookie，
+  // 任何人改一个 cookie 就能以管理员身份进入中台）。
+  const token = cookieStore.get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+  const payload = verifyToken(token);
+  const userId = payload?.userId;
   if (!userId) return null;
 
   let user;
@@ -65,7 +73,7 @@ export async function getConsoleViewer(): Promise<ConsoleViewer | null> {
   } catch (err) {
     // 🔴 查库失败必须视为「未登录」，绝不能放行 ——
     // 否则数据库一抖动，中台就直接敞开给未授权访问。
-    console.error('[console] 会话校验失败，拒绝访问', err);
+    logger.error('[console] 会话校验失败，拒绝访问', err);
     return null;
   }
 

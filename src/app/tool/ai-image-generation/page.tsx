@@ -315,17 +315,9 @@ export default function AIImageGenerationPage() {
     }
 
     try {
-      const headers: Record<string, string> = {};
-
-      const sessionUserId = typeof window !== 'undefined' ? sessionStorage.getItem('userId') : null;
-      if (sessionUserId) {
-        headers['x-user-id'] = sessionUserId;
-      }
-
       const response = await fetch(`/api/ai-images/${id}`, {
         method: 'DELETE',
         credentials: 'include',
-        headers,
       });
 
       const data = await response.json();
@@ -351,11 +343,6 @@ export default function AIImageGenerationPage() {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
     };
-
-    const sessionUserId = typeof window !== 'undefined' ? sessionStorage.getItem('userId') : null;
-    if (sessionUserId) {
-      headers['x-user-id'] = sessionUserId;
-    }
 
     try {
       const response = await fetch('/api/ai-images', {

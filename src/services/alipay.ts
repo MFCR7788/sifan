@@ -1,4 +1,7 @@
 import { AlipaySdk } from 'alipay-sdk';
+import { logger } from '@/utils/logger';
+
+const alipayLogger = logger.withContext('alipay');
 
 /**
  * 获取支付宝 SDK 实例（延迟初始化）
@@ -54,7 +57,7 @@ export async function createAlipayQrPay(
       out_trade_no: result.outTradeNo,
     };
   } catch (error: any) {
-    console.error('Alipay Create Error:', error);
+    alipayLogger.error('支付宝下单失败', error);
     throw new Error(error.message || '创建支付宝订单失败');
   }
 }
@@ -72,7 +75,7 @@ export async function queryAlipayOrder(orderNo: string) {
     });
     return result;
   } catch (error: any) {
-    console.error('Alipay Query Error:', error);
+    alipayLogger.error('支付宝查询失败', error);
     throw new Error(error.message || '查询支付宝订单失败');
   }
 }
@@ -90,7 +93,7 @@ export async function closeAlipayOrder(orderNo: string) {
     });
     return result;
   } catch (error: any) {
-    console.error('Alipay Close Error:', error);
+    alipayLogger.error('支付宝关单失败', error);
     throw new Error(error.message || '关闭支付宝订单失败');
   }
 }
@@ -116,7 +119,7 @@ export async function refundAlipayOrder(
     });
     return result;
   } catch (error: any) {
-    console.error('Alipay Refund Error:', error);
+    alipayLogger.error('支付宝退款失败', error);
     throw new Error(error.message || '支付宝退款失败');
   }
 }
