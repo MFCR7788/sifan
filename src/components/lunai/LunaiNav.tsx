@@ -16,6 +16,15 @@ const navItems = [
 ];
 
 /**
+ * 内部业务系统入口（员工用，登录后使用）
+ * 辅料收发管理系统部署在主站子路径 /aux/，独立 Flask 服务 + 独立会话，
+ * 故用普通 <a> 而非 Next Link —— 避免 SPA 路由拦截外部路径跳转。
+ */
+const systemLinks = [
+  { name: '辅料管理', href: 'https://aux.zjsifan.com/' },
+];
+
+/**
  * 路耐官网导航（极简编辑风）
  *
  * 动效沿用 nggaigc 的交互语言：
@@ -72,6 +81,18 @@ export default function LunaiNav() {
                   {item.name}
                 </b>
               </Link>
+            ))}
+            {systemLinks.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="lunai-roll text-[0.82rem] tracking-wide text-mist transition-colors duration-300 hover:text-snow"
+              >
+                <b>{item.name}</b>
+                <b className="text-gold-dim" aria-hidden="true">
+                  {item.name}
+                </b>
+              </a>
             ))}
           </nav>
 
@@ -147,6 +168,22 @@ export default function LunaiNav() {
                 </span>
                 {item.name}
               </Link>
+            ))}
+            {systemLinks.map((item, i) => (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={() => setOpen(false)}
+                className={`lunai-menu-item lunai-display break-keep border-b border-black/[0.07] py-5 text-[1.75rem] text-snow ${
+                  open ? 'lunai-menu-item--in' : ''
+                }`}
+                style={{ '--open-delay': `${120 + (navItems.length + i) * 55}ms` } as React.CSSProperties}
+              >
+                <span className="lunai-num mr-4 align-super text-[0.6rem] tracking-[0.2em] text-mute">
+                  {String(navItems.length + i + 1).padStart(2, '0')}
+                </span>
+                {item.name}
+              </a>
             ))}
           </nav>
 

@@ -205,6 +205,21 @@ export const APP_MODULES: AppModule[] = [
     tags: ['课程', '赋能'],
   },
 
+  // ───────────── 系统 ─────────────
+  {
+    id: 'aux-material-erp',
+    name: '辅料收发管理',
+    shortDesc: '订单拆解辅料明细、采购下单、物流跟单与外协发料全程跟踪',
+    icon: '📦',
+    href: 'https://aux.zjsifan.com/',
+    category: '系统',
+    requiredRole: 'public',
+    status: 'live',
+    version: '1.0',
+    tags: ['辅料', '生产', '外协'],
+    external: true,
+  },
+
   // ───────────── 工具 ─────────────
   {
     id: 'configurator',

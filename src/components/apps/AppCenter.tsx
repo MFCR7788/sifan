@@ -102,7 +102,7 @@ function ModuleCard({
   }
 
   return (
-    <Link
+    <a
       href={module.href}
       target={module.external ? '_blank' : undefined}
       rel={module.external ? 'noreferrer' : undefined}
@@ -110,7 +110,7 @@ function ModuleCard({
     >
       <span className="absolute inset-x-0 top-0 h-px scale-x-0 bg-gold/70 transition-transform duration-500 group-hover:scale-x-100" />
       {inner}
-    </Link>
+    </a>
   );
 }
 
