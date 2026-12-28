@@ -13,12 +13,13 @@ import { markReady } from './motion';
  * 数字用「滚轮」方式呈现：每位是一列 0-9，通过 translateY 定位到目标数字，
  * 配合 0.45s 缓动过渡，看起来像机械计数器在转。
  *
- * 进度取真实加载状态（readyState + window.load），并保证最短展示 900ms，
- * 避免快闪造成的「没看见」和慢网下的干等。
+ * 进度取真实加载状态（readyState + window.load），最短展示 300ms：
+ * 仅作为一次轻量过渡，不再「卡住」首屏（首屏动画放行提前到挂载时，
+ * LCP 不再等遮罩退场）。
  *
  * 只在一次「整页加载」里播放：模块级标记保证站内切页回来不会重放。
  */
-const MIN_SHOW = 900;
+const MIN_SHOW = 300;
 
 let hasPlayed = false;
 
@@ -46,6 +47,8 @@ export default function Preloader() {
   useEffect(() => {
     if (skip) return;
     hasPlayed = true;
+    // 挂载即放行首屏动画：遮罩只是视觉过渡，内容（LCP 元素）不再等待遮罩退场
+    markReady();
   }, [skip]);
 
   // 真实加载进度：readyState 决定起点，window.load 触发收尾
@@ -79,12 +82,11 @@ export default function Preloader() {
       setPct(next);
 
       const enoughTime = elapsed >= MIN_SHOW;
-      if (next >= 99.5 && enoughTime) {
+      if ((loadedRef.current && enoughTime) || (next >= 99.5 && enoughTime)) {
         pctRef.current = 100;
         setPct(100);
         setLeaving(true);
-        // 遮罩开始退场的瞬间放行首屏动画，让内容跟着 veil 一起进场
-        markReady();
+        // 首屏动画已在挂载时放行（见上），此处只做退场
         window.setTimeout(() => setGone(true), 900);
         return;
       }
@@ -94,15 +96,15 @@ export default function Preloader() {
     return () => cancelAnimationFrame(raf);
   }, [skip]);
 
-  // 遮罩期间锁滚动
+  // 遮罩期间锁滚动（开始退场即放行，不必等到遮罩完全消失）
   useEffect(() => {
-    if (skip) return;
+    if (skip || leaving) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = prev;
     };
-  }, [skip]);
+  }, [skip, leaving]);
 
   if (skip || gone) return null;
 

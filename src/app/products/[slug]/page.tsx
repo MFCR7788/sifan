@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import LunaiShell from '@/components/lunai/LunaiShell';
 import { LunaiHero, LunaiSection } from '@/components/lunai/Blocks';
@@ -83,12 +84,13 @@ export default async function ProductDetailPage({ params }: Props) {
           {/* 图片 */}
           <div className="lg:col-span-5">
             <div className="overflow-hidden rounded-xl border border-black/[0.07] bg-white">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 src={p.image}
                 alt={`${p.name} —— ${p.series} ${p.category}系列 ${p.summary}`}
                 width={800}
                 height={1000}
+                priority
+                sizes="(max-width: 1024px) 100vw, 42vw"
                 className="h-full w-full object-cover"
               />
             </div>

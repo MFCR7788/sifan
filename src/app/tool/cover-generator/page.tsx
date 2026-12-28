@@ -133,9 +133,9 @@ export default function CoverGeneratorPage() {
   const [selectedRatio, setSelectedRatio] = useState('9:16'); // 默认抖音竖屏
 
   const platforms = [
-    { id: '抖音', icon: '/images/douyin-logo.png', title: '抖音封面', description: '输入文案内容帮你生成抖音封面图' },
+    { id: '抖音', icon: '/images/douyin-logo.webp', title: '抖音封面', description: '输入文案内容帮你生成抖音封面图' },
     { id: '小红书', icon: '/images/xiaohongshu-logo.webp', title: '小红书封面', description: '输入小红书的内容帮你生成小红书的封面图' },
-    { id: '公众号', icon: '/images/iwechat-logo.png', title: '公众号封面', description: '输入公众号的内容帮你生成公众号封面头图' },
+    { id: '公众号', icon: '/images/iwechat-logo.webp', title: '公众号封面', description: '输入公众号的内容帮你生成公众号封面头图' },
   ];
 
   const styles = ['简约', '清新', '商务', '科技', '艺术', '复古'];

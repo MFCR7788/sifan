@@ -26,13 +26,13 @@ const isoCertificates = [
 // 所有资质图片（用于预览）
 const qualificationImages = [
   { src: '/images/business-license-v2.webp', alt: '营业执照', title: '营业执照' },
-  { src: '/images/franchise-license.jpg', alt: '特许经营许可证', title: '特许经营许可证' },
+  { src: '/images/franchise-license.webp', alt: '特许经营许可证', title: '特许经营许可证' },
   { src: '/images/national-high-tech-certificate.webp', alt: '国家高新企业证书', title: '国家高新企业证书' },
   { src: '/images/technology-sme.webp', alt: '科技型中小企业', title: '科技型中小企业' },
   { src: '/images/iso-quality.webp', alt: '质量管理体系认证证书', title: '质量管理体系认证证书' },
   { src: '/images/iso-environment.webp', alt: '环境管理体系认证证书', title: '环境管理体系认证证书' },
   { src: '/images/iso-ohs.webp', alt: '职业健康安全管理体系认证证书', title: '职业健康安全管理体系认证证书' },
-  { src: '/images/value-added-telecom-license.jpg', alt: '增值电信业务经营许可证', title: '增值电信业务经营许可证' },
+  { src: '/images/value-added-telecom-license.webp', alt: '增值电信业务经营许可证', title: '增值电信业务经营许可证' },
 ];
 
 /**
@@ -142,7 +142,7 @@ export default function QualificationsClient() {
 
             {/* 资质卡片 2 */}
             <CertCard
-              src="/images/franchise-license.jpg"
+              src="/images/franchise-license.webp"
               alt="特许经营许可证"
               title="特许经营许可证"
               desc="特许经营资质"
@@ -217,7 +217,7 @@ export default function QualificationsClient() {
 
             {/* 资质卡片 6 */}
             <CertCard
-              src="/images/value-added-telecom-license.jpg"
+              src="/images/value-added-telecom-license.webp"
               alt="增值电信业务经营许可证"
               title="增值电信业务经营许可证"
               desc="电信业务经营资质"

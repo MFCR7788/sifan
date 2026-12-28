@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import LunaiNav from '@/components/lunai/LunaiNav';
 import LunaiFooter from '@/components/lunai/LunaiFooter';
 import { SITE } from '@/lib/site';
@@ -101,9 +102,13 @@ export default function ContactClient() {
                 <div className="pt-6 border-t border-gray-200">
                   <h3 className="text-sm font-semibold text-gray-500 mb-4">客服微信</h3>
                   <div className="flex flex-col items-center space-y-3">
-                    <img
-                      src="/assets/KF.png"
+                    <Image
+                      src="/assets/KF.webp"
                       alt="客服微信"
+                      width={558}
+                      height={562}
+                      unoptimized
+                      sizes="192px"
                       className="w-48 h-auto rounded-lg border border-gray-200"
                     />
                     <p className="text-sm text-gray-600">扫描二维码添加客服微信</p>

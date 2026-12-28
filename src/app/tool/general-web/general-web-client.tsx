@@ -3,6 +3,7 @@
 import LunaiNav from '@/components/lunai/LunaiNav';
 import LunaiFooter from '@/components/lunai/LunaiFooter';
 import AppleFeature from '@/components/AppleFeature';
+import Image from 'next/image';
 
 export default function GeneralWebClient() {
   return (
@@ -34,9 +35,12 @@ export default function GeneralWebClient() {
             title="智能选品"
             description="基于大数据分析的智能选品系统，精准匹配市场需求，提升库存周转率，降低经营风险。"
             image={
-              <img
+              <Image
                 src="/images/洞察瞬间-创立场景.webp"
                 alt="智能选品"
+                width={1200}
+                height={900}
+                sizes="(max-width: 768px) 100vw, 50vw"
                 className="w-full h-full object-cover"
               />
             }
@@ -47,9 +51,12 @@ export default function GeneralWebClient() {
             title="在线订货"
             description="全流程在线订货平台，7×24小时随时下单，实时追踪订单状态，让订货更便捷高效。"
             image={
-              <img
+              <Image
                 src="/images/全域作战室-团队协作.webp"
                 alt="在线订货"
+                width={1200}
+                height={900}
+                sizes="(max-width: 768px) 100vw, 50vw"
                 className="w-full h-full object-cover"
               />
             }
@@ -60,9 +67,12 @@ export default function GeneralWebClient() {
             title="数据分析"
             description="可视化数据分析看板，深度洞察销售趋势、客户偏好、库存状况，为经营决策提供数据支撑。"
             image={
-              <img
+              <Image
                 src="/images/知识共享-企业文化.webp"
                 alt="数据分析"
+                width={1200}
+                height={900}
+                sizes="(max-width: 768px) 100vw, 50vw"
                 className="w-full h-full object-cover"
               />
             }

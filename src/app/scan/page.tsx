@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import LunaiNav from '@/components/lunai/LunaiNav';
 import LunaiFooter from '@/components/lunai/LunaiFooter';
 
@@ -35,9 +36,13 @@ export default function ScanPage() {
           <div className="bg-white rounded-3xl p-12 shadow-lg">
             <div className="flex flex-col items-center">
               {/* 二维码图片 */}
-              <img
+              <Image
                 src="/images/qr-code-login.png"
                 alt="登录二维码"
+                width={1279}
+                height={1368}
+                unoptimized
+                priority
                 className="w-64 h-64 rounded-2xl"
               />
               <p className="text-lg text-gray-700 mt-6">
