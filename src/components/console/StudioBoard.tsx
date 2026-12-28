@@ -9,6 +9,7 @@ import {
   type MasterStatus,
 } from '@/lib/console/content-status';
 import { CHECKLIST, type CheckResult } from '@/lib/geo/checklist';
+import EntryPanel from './EntryPanel';
 
 /**
  * M2 · 内容工坊
@@ -121,6 +122,7 @@ export default function StudioBoard() {
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [draft, setDraft] = useState({ ...EMPTY_DRAFT });
   const [entries, setEntries] = useState<EntryItem[]>([]);
+  const [openEntryId, setOpenEntryId] = useState<string | null>(null);
   const [geo, setGeo] = useState<GeoResult | null>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
@@ -152,6 +154,7 @@ export default function StudioBoard() {
   const openMaster = useCallback(async (id: string) => {
     setNotice('');
     setGeo(null);
+    setOpenEntryId(null);
     setCurrentId(id);
     try {
       const res = await fetch(`/api/console/content/masters/${id}`, { cache: 'no-store' });
@@ -176,10 +179,28 @@ export default function StudioBoard() {
     }
   }, []);
 
+  /** 仅刷新当前母版名下的平台条目（不重置 GEO 结果与提示） */
+  const reloadEntries = useCallback(
+    async (id: string) => {
+      try {
+        const res = await fetch(`/api/console/content/masters/${id}`, { cache: 'no-store' });
+        const json = await res.json();
+        if (res.ok) {
+          setEntries(json.entries ?? []);
+          await fetchList(q);
+        }
+      } catch {
+        /* 条目变更后的刷新失败不阻塞主流程，下次打开母版会重取 */
+      }
+    },
+    [fetchList, q]
+  );
+
   function newMaster() {
     setCurrentId(null);
     setDraft({ ...EMPTY_DRAFT, keyData: [{ label: '', value: '' }], faqs: [{ q: '', a: '' }] });
     setEntries([]);
+    setOpenEntryId(null);
     setGeo(null);
     setNotice('新建母版：填完点「保存母版」');
   }
@@ -688,7 +709,7 @@ export default function StudioBoard() {
         <section className="rounded-xl border border-gray-200 bg-white p-6">
           <h4 className="text-base font-semibold text-gray-900">铺到平台</h4>
           <p className="mt-1 text-xs text-gray-500">
-            一个母版一次生成多个平台的条目，统一计划时间；之后在排期里逐平台改期。
+            一个母版一次生成多个平台的条目，统一计划时间；生成后点下方任意条目可单独改期、改文案、推进状态。
           </p>
 
           <div className="mt-4 flex flex-wrap gap-2">
@@ -738,41 +759,63 @@ export default function StudioBoard() {
 
           {entries.length > 0 && (
             <div className="mt-5 border-t border-gray-100 pt-4">
-              <p className="text-xs text-gray-500">已生成平台条目（{entries.length}）</p>
+              <p className="text-xs text-gray-500">
+                已生成平台条目（{entries.length}）· 点任意条目改文案 / 改期 / 推进状态
+              </p>
               <div className="mt-2 grid grid-cols-1 gap-2 md:grid-cols-2">
-                {entries.map((e) => (
-                  <div
-                    key={e.id}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-gray-100 bg-gray-50/60 px-3 py-2"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-sm text-gray-800">
-                        {platformLabel(e.platform)}
-                        <span className="ml-2 text-[0.65rem] text-gray-400">
-                          {e.plannedAt ? isoToLocal(e.plannedAt).replace('T', ' ') : '未定时'}
+                {entries.map((e) => {
+                  const open = openEntryId === e.id;
+                  return (
+                    <button
+                      key={e.id}
+                      type="button"
+                      onClick={() => setOpenEntryId(open ? null : e.id)}
+                      className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors ${
+                        open
+                          ? 'border-gray-900 bg-gray-900/[0.03]'
+                          : 'border-gray-100 bg-gray-50/60 hover:border-gray-400'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm text-gray-800">
+                          {platformLabel(e.platform)}
+                          <span className="ml-2 text-[0.65rem] text-gray-400">
+                            {e.plannedAt ? isoToLocal(e.plannedAt).replace('T', ' ') : '未定时'}
+                          </span>
+                        </p>
+                        <p className="truncate text-[0.65rem] text-gray-400">
+                          {e.title ?? '（继承母版标题）'}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        {e.geoScore != null && (
+                          <span className="lunai-num text-[0.65rem] text-gray-500">
+                            GEO {e.geoScore}
+                          </span>
+                        )}
+                        <span
+                          className={`rounded border px-1.5 py-0.5 text-[0.58rem] ${
+                            ENTRY_STATUS_META[(e.status as EntryStatus) ?? 'draft']?.className ?? ''
+                          }`}
+                        >
+                          {ENTRY_STATUS_META[(e.status as EntryStatus) ?? 'draft']?.label ??
+                            e.status}
                         </span>
-                      </p>
-                      <p className="truncate text-[0.65rem] text-gray-400">
-                        {e.title ?? '（继承母版标题）'}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      {e.geoScore != null && (
-                        <span className="lunai-num text-[0.65rem] text-gray-500">
-                          GEO {e.geoScore}
-                        </span>
-                      )}
-                      <span
-                        className={`rounded border px-1.5 py-0.5 text-[0.58rem] ${
-                          ENTRY_STATUS_META[(e.status as EntryStatus) ?? 'draft']?.className ?? ''
-                        }`}
-                      >
-                        {ENTRY_STATUS_META[(e.status as EntryStatus) ?? 'draft']?.label ?? e.status}
-                      </span>
-                    </div>
-                  </div>
-                ))}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
+              {openEntryId && (
+                <div className="mt-4 rounded-xl border border-gray-200 bg-white p-4">
+                  <EntryPanel
+                    key={openEntryId}
+                    entryId={openEntryId}
+                    onChanged={() => currentId && reloadEntries(currentId)}
+                    onClose={() => setOpenEntryId(null)}
+                  />
+                </div>
+              )}
             </div>
           )}
         </section>

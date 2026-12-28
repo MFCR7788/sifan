@@ -83,3 +83,28 @@ export const OCCUPYING_STATUSES: EntryStatus[] = [
   'publishing',
   'published',
 ];
+
+/**
+ * 状态推进按钮文案：from → to 的动作名
+ *
+ * 与 ENTRY_TRANSITIONS 配套：界面上只渲染合法动作，
+ * 不让人点「不能点的按钮」（点了也只会拿到 409）。
+ */
+export const ENTRY_ACTION_LABEL: Partial<Record<EntryStatus, Partial<Record<EntryStatus, string>>>> = {
+  draft: { pending_review: '提交待审', cancelled: '取消' },
+  pending_review: { approved: '审核通过', draft: '退回草稿', cancelled: '取消' },
+  approved: { notified: '标记已提醒', cancelled: '取消' },
+  notified: { publishing: '开始发布', approved: '撤回', cancelled: '取消' },
+  publishing: { published: '标记已发布', failed: '标记失败' },
+  failed: { approved: '重新排队', cancelled: '取消' },
+  cancelled: { draft: '恢复草稿' },
+  published: {},
+};
+
+/** 该状态下可做的动作列表（空数组 = 终态） */
+export function nextActions(status: EntryStatus): { to: EntryStatus; label: string }[] {
+  return (ENTRY_TRANSITIONS[status] ?? []).map((to) => ({
+    to,
+    label: ENTRY_ACTION_LABEL[status]?.[to] ?? ENTRY_STATUS_META[to].label,
+  }));
+}

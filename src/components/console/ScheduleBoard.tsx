@@ -8,6 +8,7 @@ import {
   type EntryStatus,
 } from '@/lib/console/content-status';
 import type { WeekView } from '@/lib/console/content-repo';
+import EntryPanel from './EntryPanel';
 
 /**
  * M1 · 内容排期（周视图）
@@ -17,7 +18,7 @@ import type { WeekView } from '@/lib/console/content-repo';
  *
  * 交互边界（这一版刻意不做的事）：
  *   - 不做拖拽改期：改期涉及冲突检测与状态回退，先把「看」做对，
- *     改期走条目详情里的时间输入（PATCH plannedAt）。
+ *     改期走条目详情里的时间输入（EntryPanel → PATCH plannedAt）。
  *   - 不在格子里直接改状态：状态机要按 ENTRY_TRANSITIONS 流转，
  *     在详情面板里做，避免格子误触跳步。
  */
@@ -341,14 +342,9 @@ export default function ScheduleBoard({ initialStart }: Props) {
               </div>
             ))}
           </dl>
-          {active.body && (
-            <p className="mt-4 max-h-48 overflow-y-auto whitespace-pre-wrap rounded-lg border border-gray-100 bg-gray-50/60 px-4 py-3 text-xs leading-relaxed text-gray-700">
-              {active.body}
-            </p>
-          )}
-          <p className="mt-4 text-xs text-gray-400">
-            修改文案 / 改期 / 推进状态在内容工坊中操作。
-          </p>
+          <div className="mt-5 border-t border-gray-100 pt-5">
+            <EntryPanel key={active.id} entryId={active.id} onChanged={() => load(start)} />
+          </div>
         </section>
       )}
     </div>
