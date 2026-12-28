@@ -166,8 +166,8 @@ echo "[服务器] 解包..."
 # 解包前校验包完整性：tar 能完整列出条目数且 BUILD_ID 可读
 if ! tar -xzOf /tmp/sifan-next.tar.gz .next/BUILD_ID >/dev/null 2>&1; then
   echo "[服务器] ✗ 构建包损坏（BUILD_ID 不可读），中止部署"
-  [ -d .next.old.\$TS ] && mv .next.old.\$TS .next
-  [ -d public.old.\$TS ] && mv public.old.\$TS public
+  [ -d .next.old.\$TS ] && mv .next.old.\$TS .next || true
+  [ -d public.old.\$TS ] && mv public.old.\$TS public || true
   pm2 restart sifan --update-env >/dev/null 2>&1 || true
   exit 1
 fi
@@ -176,8 +176,8 @@ tar -xzf /tmp/sifan-next.tar.gz
 if [ ! -f kb/knowledge.json ]; then
   echo "[服务器] ✗ 知识库缺失（kb/knowledge.json），中止部署"
   rm -rf .next public kb
-  [ -d .next.old.\$TS ] && mv .next.old.\$TS .next
-  [ -d public.old.\$TS ] && mv public.old.\$TS public
+  [ -d .next.old.\$TS ] && mv .next.old.\$TS .next || true
+  [ -d public.old.\$TS ] && mv public.old.\$TS public || true
   pm2 restart sifan --update-env >/dev/null 2>&1 || true
   exit 1
 fi
@@ -188,8 +188,8 @@ tar -xzf /tmp/sifan-public.tar.gz
 if [ ! -d public ] || [ ! -d public/brand ]; then
   echo "[服务器] ✗ 静态资源包解包异常（缺 public/brand），中止部署"
   rm -rf .next public
-  [ -d .next.old.\$TS ] && mv .next.old.\$TS .next
-  [ -d public.old.\$TS ] && mv public.old.\$TS public
+  [ -d .next.old.\$TS ] && mv .next.old.\$TS .next || true
+  [ -d public.old.\$TS ] && mv public.old.\$TS public || true
   pm2 restart sifan --update-env >/dev/null 2>&1 || true
   exit 1
 fi
@@ -227,8 +227,8 @@ NEW_BUILD_ID=\$(cat .next/BUILD_ID 2>/dev/null || echo "")
 if [ -z "\$NEW_BUILD_ID" ] || [ "\$NEW_BUILD_ID" != "\$PKG_BUILD_ID" ]; then
   echo "[服务器] ✗ BUILD_ID 不一致（包=\${PKG_BUILD_ID} 服务器=\${NEW_BUILD_ID}），回滚"
   rm -rf .next public
-  [ -d .next.old.\$TS ] && mv .next.old.\$TS .next
-  [ -d public.old.\$TS ] && mv public.old.\$TS public
+  [ -d .next.old.\$TS ] && mv .next.old.\$TS .next || true
+  [ -d public.old.\$TS ] && mv public.old.\$TS public || true
   pm2 restart sifan --update-env >/dev/null 2>&1 || true
   exit 1
 fi
@@ -284,21 +284,27 @@ fi
 
 # 校验 2：抽取首页引用的静态资源，逐个确认不是 500（防止产物混合导致页面卡死）
 echo "[服务器] 静态资源完整性检查..."
+# 注意：while 循环体最后一条命令的退出码会成为整个循环的退出码。
+# 用 [ ] && echo 写法时，正常资源（c=200）会让 [ ] 返回 1，
+# 在 set -e 下直接终止远端脚本 —— 历史 18 次部署全部静默中断于此，
+# 导致后续的「静态资源全部正常」判断与旧备份清理从未执行。
+# 这里改用 if 包裹，并给整体加 || true，双重保险。
 BAD=\$(curl -s --max-time 20 http://127.0.0.1:$PORT/ \
   | grep -oE '(src|href)="/_next/static/[^"]+"' \
   | sed -E 's/.*="([^"]+)"/\1/' | sort -u \
   | while read -r u; do
       c=\$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "http://127.0.0.1:$PORT\$u")
-      [ "\$c" != "200" ] && echo "\$u=\$c"
-    done)
+      if [ "\$c" != "200" ]; then echo "\$u=\$c"; fi
+      true
+    done) || true
 if [ -n "\$BAD" ]; then
   echo "[服务器] ✗ 发现异常静态资源："
   echo "\$BAD"
   echo "[服务器] 回滚..."
   pm2 stop sifan >/dev/null 2>&1 || true
   rm -rf .next public
-  [ -d .next.old.\$TS ] && mv .next.old.\$TS .next
-  [ -d public.old.\$TS ] && mv public.old.\$TS public
+  [ -d .next.old.\$TS ] && mv .next.old.\$TS .next || true
+  [ -d public.old.\$TS ] && mv public.old.\$TS public || true
   pm2 restart sifan --update-env >/dev/null 2>&1 || true
   exit 1
 fi
@@ -308,8 +314,8 @@ if [ "\$CODE" != "200" ]; then
   echo "[服务器] ✗ 健康检查失败，回滚..."
   pm2 stop sifan >/dev/null 2>&1 || true
   rm -rf .next public
-  [ -d .next.old.\$TS ] && mv .next.old.\$TS .next
-  [ -d public.old.\$TS ] && mv public.old.\$TS public
+  [ -d .next.old.\$TS ] && mv .next.old.\$TS .next || true
+  [ -d public.old.\$TS ] && mv public.old.\$TS public || true
   pm2 restart sifan --update-env >/dev/null 2>&1 || true
   exit 1
 fi
