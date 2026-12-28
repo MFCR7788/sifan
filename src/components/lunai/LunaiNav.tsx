@@ -11,14 +11,17 @@ import { useAuth } from '@/contexts/AuthContext';
  *
  * 此前品牌导航里混着「应用中心」——那是工具平台入口，访客点进去看到
  * 22 张卡片只有 5 张能点，17 张是灰的「需授权」，漏斗断在第一屏。
- * 现在拆成两组：
- *   品牌导航  —— 只有品牌页，游客与登录用户都看得到
- *   工作台    —— 登录后追加，指向 /apps 与内部系统
+ *
+ * 第一轮收口：拆成品牌导航 + 登录后追加的「工作台 / 辅料管理」两项。
+ * 第二轮收口（本次）：顶栏只留品牌 6 项，系统入口不再占导航位——
+ *   工作台      → 右上 CTA「进入工作台」直达 /apps（未登录走 /login?next=/apps）
+ *   辅料管理    → 作为卡片挂在 /apps 的「系统」分类里（独立部署站点，外链）
+ * 这样第一屏永远是品牌叙事，工作台有且只有一个入口。
  */
 
-type NavItem = { name: string; href: string; external?: boolean };
+type NavItem = { name: string; href: string };
 
-/** L1 品牌导航：不含任何工具入口 */
+/** 顶栏导航：只有品牌页，不含任何工具 / 系统入口 */
 const BRAND_NAV: NavItem[] = [
   { name: '关于路耐', href: '/about' },
   { name: '运营模式', href: '/solution' },
@@ -26,16 +29,6 @@ const BRAND_NAV: NavItem[] = [
   { name: '加盟合作', href: '/franchise' },
   { name: '操作手册', href: '/manual' },
   { name: '联系我们', href: '/contact' },
-];
-
-/**
- * L2 工作台入口：仅登录后出现。
- * 辅料收发管理系统是独立部署的站点（独立服务 + 独立会话），
- * 故 external 走普通 <a>，避免 Next Link 拦截外链跳转。
- */
-const WORKBENCH_NAV: NavItem[] = [
-  { name: '工作台', href: '/apps' },
-  { name: '辅料管理', href: 'https://aux.zjsifan.com/', external: true },
 ];
 
 /**
@@ -52,7 +45,8 @@ export default function LunaiNav() {
   const [open, setOpen] = useState(false);
   const { isAuthenticated } = useAuth();
 
-  const navItems = isAuthenticated ? [...BRAND_NAV, ...WORKBENCH_NAV] : BRAND_NAV;
+  /** 工作台入口：已登录直接进 /apps；未登录先去登录页，登录后回跳 /apps */
+  const workbenchHref = isAuthenticated ? '/apps' : '/login?next=/apps';
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -67,34 +61,6 @@ export default function LunaiNav() {
       document.body.style.overflow = '';
     };
   }, [open]);
-
-  /** 渲染单个导航项（外链用 <a>，站内用 Link） */
-  const renderItem = (
-    item: NavItem,
-    className: string,
-    onNavigate?: () => void
-  ) => {
-    const inner = (
-      <>
-        <b>{item.name}</b>
-        <b className="text-gold-dim" aria-hidden="true">
-          {item.name}
-        </b>
-      </>
-    );
-    if (item.external) {
-      return (
-        <a key={item.href} href={item.href} className={className} onClick={onNavigate}>
-          {inner}
-        </a>
-      );
-    }
-    return (
-      <Link key={item.href} href={item.href} className={className} onClick={onNavigate}>
-        {inner}
-      </Link>
-    );
-  };
 
   return (
     <>
@@ -112,22 +78,26 @@ export default function LunaiNav() {
           </Link>
 
           <nav className="hidden items-center gap-9 md:flex">
-            {navItems.map((item) =>
-              renderItem(
-                item,
-                'lunai-roll text-[0.82rem] tracking-wide text-mist transition-colors duration-300 hover:text-snow'
-              )
-            )}
+            {BRAND_NAV.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="lunai-roll text-[0.82rem] tracking-wide text-mist transition-colors duration-300 hover:text-snow"
+              >
+                <b>{item.name}</b>
+                <b className="text-gold-dim" aria-hidden="true">
+                  {item.name}
+                </b>
+              </Link>
+            ))}
           </nav>
 
           <div className="hidden items-center gap-2.5 md:flex">
             <Link
-              href={isAuthenticated ? '/apps' : '/login'}
+              href={workbenchHref}
               className="lunai-cta group inline-flex items-center justify-center gap-2 rounded-full bg-snow px-5 py-2.5 text-[0.82rem] font-medium tracking-wide text-white transition-opacity hover:opacity-85"
             >
-              <span className="lunai-cta-text">
-                {isAuthenticated ? '进入工作台' : '系统登录'}
-              </span>
+              <span className="lunai-cta-text">进入工作台</span>
               <span className="lunai-cta-arrow text-[0.7rem]" aria-hidden="true">
                 ↗
               </span>
@@ -179,30 +149,12 @@ export default function LunaiNav() {
       >
         <div className="flex h-full flex-col px-6 pb-10 pt-[92px]">
           <nav className="flex flex-col gap-1 border-t border-black/[0.07] pt-6">
-            {navItems.map((item, i) => {
+            {BRAND_NAV.map((item, i) => {
               const cls = `lunai-menu-item lunai-display break-keep border-b border-black/[0.07] py-5 text-[1.75rem] text-snow ${
                 open ? 'lunai-menu-item--in' : ''
               }`;
               const style = { '--open-delay': `${120 + i * 55}ms` } as React.CSSProperties;
-              const inner = (
-                <>
-                  <span className="lunai-num mr-4 align-super text-[0.6rem] tracking-[0.2em] text-mute">
-                    {String(i + 1).padStart(2, '0')}
-                  </span>
-                  {item.name}
-                </>
-              );
-              return item.external ? (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setOpen(false)}
-                  className={cls}
-                  style={style}
-                >
-                  {inner}
-                </a>
-              ) : (
+              return (
                 <Link
                   key={item.href}
                   href={item.href}
@@ -210,7 +162,10 @@ export default function LunaiNav() {
                   className={cls}
                   style={style}
                 >
-                  {inner}
+                  <span className="lunai-num mr-4 align-super text-[0.6rem] tracking-[0.2em] text-mute">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  {item.name}
                 </Link>
               );
             })}
@@ -218,13 +173,11 @@ export default function LunaiNav() {
 
           <div className="mt-auto space-y-3">
             <Link
-              href={isAuthenticated ? '/apps' : '/login'}
+              href={workbenchHref}
               onClick={() => setOpen(false)}
               className="lunai-cta group block rounded-full bg-snow px-6 py-3.5 text-center text-sm font-medium text-white"
             >
-              <span className="lunai-cta-text">
-                {isAuthenticated ? '进入工作台' : '系统登录'}
-              </span>
+              <span className="lunai-cta-text">进入工作台</span>
               <span className="lunai-cta-arrow" aria-hidden="true">
                 ↗
               </span>
