@@ -60,7 +60,10 @@ export async function GET(
       })
       .where(eq(resources.id, resource[0].id));
 
-    return NextResponse.json({ resource: resource[0] });
+    return NextResponse.json(
+      { resource: resource[0] },
+      { headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' } }
+    );
   } catch (error) {
     console.error('Failed to fetch resource details:', error);
     return NextResponse.json(

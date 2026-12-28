@@ -42,10 +42,13 @@ export async function POST(request: NextRequest) {
         )
       );
 
-    return NextResponse.json({
-      results: keywordResults,
-      message: `找到 ${keywordResults.length} 个相关资源`
-    });
+    return NextResponse.json(
+      {
+        results: keywordResults,
+        message: `找到 ${keywordResults.length} 个相关资源`
+      },
+      { headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' } }
+    );
 
   } catch (error) {
     console.error('Search error:', error);

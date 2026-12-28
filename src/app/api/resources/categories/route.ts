@@ -13,7 +13,10 @@ export async function GET() {
       .where(eq(resourceCategories.isActive, true))
       .orderBy(resourceCategories.sortOrder);
 
-    return NextResponse.json({ categories });
+    return NextResponse.json(
+      { categories },
+      { headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' } }
+    );
   } catch (error) {
     console.error('Failed to fetch categories:', error);
     return NextResponse.json(
