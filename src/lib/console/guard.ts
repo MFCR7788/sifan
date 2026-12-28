@@ -1,13 +1,12 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { userManager } from '@/storage/database/userManager';
 import { roleSatisfies, type UserRole } from '@/lib/roles';
 import type { RequiredRole } from '@/lib/roles';
-import { resolveAccess, ALL_MODULES, moduleAllowed } from './permissions';
+import { ALL_MODULES, moduleAllowed } from './permissions';
 import { CONSOLE_MODULES } from './modules';
 import { verifyToken } from '@/lib/auth';
 import { SESSION_COOKIE } from '@/lib/session';
-import { getAuthCache, setAuthCache } from '@/lib/auth-cache';
+import { resolveCachedUser, levelToRole } from '@/lib/auth-identity';
 import { logger } from '@/utils/logger';
 
 /**
@@ -40,13 +39,6 @@ export interface ConsoleViewer {
   modules: string[];
 }
 
-/** 把角色级别折算成三档 UserRole（供 roleSatisfies 使用） */
-function levelToRole(level: number): UserRole {
-  if (level >= 3) return 'admin';
-  if (level >= 2) return 'ops';
-  return 'member';
-}
-
 /**
  * 取当前登录用户（服务端）
  *
@@ -68,54 +60,19 @@ export async function getConsoleViewer(): Promise<ConsoleViewer | null> {
   const userId = payload?.userId;
   if (!userId) return null;
 
-  // 与接口层共用同一份 30s 鉴权缓存（权限变更 / 停用由写接口立即失效）
-  const cached = getAuthCache(userId);
-  if (cached) {
-    const { user, access } = cached;
-    return {
-      id: user.id,
-      name: user.name,
-      role: levelToRole(access.level),
-      isAdmin: access.isSuper,
-      roleKey: access.roleKey,
-      roleName: access.roleName,
-      modules: access.modules,
-    };
-  }
-
-  let user;
+  // 与接口层共用同一份 30s 鉴权缓存与解析逻辑（见 auth-identity.ts）
+  let identity;
   try {
-    user = await userManager.getUserById(userId);
+    identity = await resolveCachedUser(userId);
   } catch (err) {
     // 🔴 查库失败必须视为「未登录」，绝不能放行 ——
     // 否则数据库一抖动，中台就直接敞开给未授权访问。
     logger.error('[console] 会话校验失败，拒绝访问', err);
     return null;
   }
+  if (!identity) return null;
 
-  if (!user || user.isActive === false) return null;
-
-  const access = await resolveAccess(user.role, user.isAdmin, user.id);
-  setAuthCache(
-    userId,
-    {
-      id: user.id,
-      name: user.name,
-      phone: user.phone,
-      email: user.email,
-      role: user.role,
-      isAdmin: user.isAdmin,
-      isActive: user.isActive,
-    },
-    {
-      level: access.level,
-      isSuper: access.isSuper,
-      roleKey: access.roleKey,
-      roleName: access.roleName,
-      modules: access.modules,
-    }
-  );
-
+  const { user, access } = identity;
   return {
     id: user.id,
     name: user.name,
