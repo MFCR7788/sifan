@@ -67,7 +67,8 @@ if [ "$SKIP_BUILD" -eq 0 ]; then
   # 必须走 next 包而不是 public/ —— public 会被 nginx 直出，任何人都能直接下载；
   # 手册截图是内部经营界面，只能经鉴权路由 /api/console/manual/shot/:file 读取。
   tar -czf /tmp/sifan-next.tar.gz --exclude='.next/cache' --exclude='.next/trace' \
-      --exclude='.next/types' --exclude='.next/typescript' .next kb
+      --exclude='.next/types' --exclude='.next/typescript' \
+      --exclude='._*' --exclude='.DS_Store' .next kb
 
   # public 打包：剔除已被 WebP 替代的大原图（源码已改用 .webp 直链）
   # 判定：图片 >100KB 且存在同名 .webp，或 assets/ 下与 images/ 重复的副本
@@ -185,7 +186,7 @@ fi
 echo "[服务器] ✓ 知识库已就位（\$(wc -c < kb/knowledge.json) 字节）"
 # 操作手册截图同样随 next 包上服务器（不经 public / nginx），缺了只告警不中止（页面仍可打开，仅截图 404）
 if [ -d kb/console-manual/geo ]; then
-  echo "[服务器] ✓ 手册截图已就位（\$(find kb/console-manual/geo -name '*.png' | wc -l | tr -d ' ') 张）"
+  echo "[服务器] ✓ 手册截图已就位（\$(find kb/console-manual/geo -name '*.png' ! -name '._*' | wc -l | tr -d ' ') 张）"
 else
   echo "[服务器] ⚠ 未发现 kb/console-manual/geo（操作手册页面截图将 404）"
 fi
