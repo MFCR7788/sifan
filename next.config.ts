@@ -1,4 +1,53 @@
 import type { NextConfig } from "next";
+import fs from "fs";
+import path from "path";
+
+/**
+ * 构建期护栏：调试/测试路由绝不允许进入生产构建。
+ * 命中即让构建失败，而不是静默发布。
+ */
+function assertNoDebugRoutes() {
+  if (process.env.NODE_ENV !== "production") return;
+
+  const apiDir = path.join(process.cwd(), "src", "app", "api");
+  const banned: string[] = [];
+  for (const dir of ["test", "debug", "_dev"]) {
+    const full = path.join(apiDir, dir);
+    if (fs.existsSync(full)) {
+      for (const entry of fs.readdirSync(full, { recursive: true })) {
+        const rel = String(entry);
+        if (rel.endsWith("route.ts")) banned.push(`src/app/api/${dir}/${rel}`);
+      }
+    }
+  }
+
+  // 调试页面：src/app 下任意层级含 debug / test 的页面目录
+  const appDir = path.join(process.cwd(), "src", "app");
+  const walk = (dir: string, trail: string[] = []) => {
+    if (!fs.existsSync(dir)) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const next = path.join(dir, entry.name);
+      const nextTrail = [...trail, entry.name];
+      const segment = entry.name.toLowerCase();
+      if ((segment.includes("debug") || segment.includes("test")) &&
+          fs.existsSync(path.join(next, "page.tsx"))) {
+        banned.push(`src/app/${nextTrail.join("/")}/page.tsx`);
+      }
+      walk(next, nextTrail);
+    }
+  };
+  walk(appDir);
+
+  if (banned.length > 0) {
+    throw new Error(
+      `[安全护栏] 生产构建中存在调试资产，已中止构建：\n  - ${banned.join("\n  - ")}\n` +
+        `请删除这些路由/页面，或将其移出 src/app。`
+    );
+  }
+}
+
+assertNoDebugRoutes();
 
 const nextConfig: NextConfig = {
   images: {
