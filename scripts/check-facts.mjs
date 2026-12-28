@@ -6,8 +6,9 @@
  * AI 引擎交叉验证时一旦发现官网自相矛盾（页 A 说 2018、页 B 说 2014、
  * 页脚写「春风园区」而资质页写「188 号」），会直接判定不可信 → 不引用。
  *
- * 2026-12-28 BOSS 裁定后：地址统一「滨康路 188 号春风集团 6 幢 1 楼」，
- * 定位分层（主品牌双品类 / 户外系列「专业户外国货」），创立年仍待裁定。
+ * 2026-12-28 BOSS 裁定后：创立年定稿「双节点并行」（2018 思美杋 → 2020 魔法超人 →
+ * 2024 品牌升级 → 2026 路耐 LUNAI，2014 仅作自有工厂投产年）；地址统一
+ * 「滨康路 188 号春风集团 6 幢 1 楼」；定位分层（主品牌双品类 / 户外系列「专业户外国货」）。
  *
  * 本脚本做两件事：
  *   1. 断言关键事实在代码里的存在性（改坏了要报错）
@@ -60,7 +61,12 @@ const facts = readFileSync(factsPath, 'utf8');
 
 const REQUIRED_FACTS = [
   ['parentCompany', /parentCompany:\s*2018/],
-  ['outdoorBrand', /outdoorBrand:\s*2014/],
+  ['factoryYear', /factoryYear:\s*2014/],
+  ['foundingDate.timeline', /timeline:\s*'2018 思美杋 → 2020 魔法超人 → 2024 品牌升级 → 2026 路耐 LUNAI'/],
+  ['milestones.2018', /year:\s*2018[\s\S]{0,120}思美杋/],
+  ['milestones.2020', /year:\s*2020[\s\S]{0,120}魔法超人/],
+  ['milestones.2024', /year:\s*2024[\s\S]{0,120}品牌升级/],
+  ['milestones.2026', /year:\s*2026[\s\S]{0,120}路耐 LUNAI/],
   ['contact.hotline', /hotline:\s*SITE\.hotline/],
   ['address.full', /full:\s*SITE\.headquarters/],
   ['address.street188', /street:\s*'滨康路188号春风集团6幢1楼'/],
@@ -75,8 +81,8 @@ const REQUIRED_FACTS = [
 for (const [name, re] of REQUIRED_FACTS) {
   if (!re.test(facts)) fail(`facts.ts 缺少或改动了关键事实：${name}`);
 }
-if (!facts.includes('待裁定')) {
-  warn('facts.ts 未见「待裁定」标记：确认创立年（2014 工厂 / 2018 主体）是否已由 BOSS 定稿');
+if (/待裁定|⏳\s*冲突/.test(facts)) {
+  fail('facts.ts 仍标记「待裁定」：三项事实（创立年/地址/定位）已全部由 BOSS 定稿，请清理未决标记');
 }
 
 /** ── 2. 页面不得再硬编码冲突值 ───────────────────────────── */
@@ -90,9 +96,9 @@ const CONFLICTS = [
   { re: /春风园区/, desc: '旧地址表述「春风园区」（2026-12-28 已裁定统一为「滨康路 188 号春风集团 6 幢 1 楼」）' },
   { re: /国民户外/, desc: '旧定位口径「国民户外国货」（已裁定统一为户外系列「专业户外国货」）' },
   { re: /校服与户外双品牌/, desc: '旧标题口径「校服与户外双品牌」（已裁定统一为「校服与户外双品类」）' },
-  { re: /2014\s*年\s*(?:创立|成立|起家|创办)/, desc: '创立年份 2014（应通过 facts.ts 并注明主体）' },
+  { re: /2014\s*年\s*(?:创立|成立|起家|创办|起步)/, desc: '把 2014 当作品牌起点（已裁定：创立年为 2018，2014 仅为自有工厂投产年）' },
   { re: /9\s*年磨一剑/, desc: '旧 slogan「9 年磨一剑」' },
-  { re: /思美杋/, desc: '旧主体名「思美杋」（现为浙江思杋服饰有限公司，历史沿革处除外）' },
+  { re: /思美杋/, desc: '旧主体名「思美杋」（现为浙江思杋服饰有限公司，历史沿革处除外）', llmsOk: true },
 ];
 
 for (const f of files) {
@@ -107,6 +113,21 @@ for (const f of files) {
       fail(`${r} 出现硬编码冲突值：${c.desc}`);
     }
   }
+}
+
+/** ── 2b. public/llms.txt 与源码同口径（AI 引擎直接抓这个文件） ──── */
+console.log('▸ 扫描 public/llms.txt 冲突口径');
+const llmsPath = join(ROOT, 'public/llms.txt');
+const llms = readFileSync(llmsPath, 'utf8');
+if (!llms.includes('188 号春风集团 6 幢 1 楼')) {
+  fail('public/llms.txt 地址未同步为「滨康路 188 号春风集团 6 幢 1 楼」');
+}
+if (!llms.includes('2018 思美杋 → 2020 魔法超人 → 2024 品牌升级 → 2026 路耐 LUNAI')) {
+  fail('public/llms.txt 沿革未同步为「2018 思美杋 → 2020 魔法超人 → 2024 品牌升级 → 2026 路耐 LUNAI」');
+}
+for (const c of CONFLICTS) {
+  if (c.llmsOk) continue;
+  if (c.re.test(llms)) fail(`public/llms.txt 出现冲突值：${c.desc}`);
 }
 
 /** ── 3. 页面 title 必须唯一 ─────────────────────────────── */

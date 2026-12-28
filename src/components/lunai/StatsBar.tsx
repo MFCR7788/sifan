@@ -94,7 +94,7 @@ export default function StatsBar() {
       value: businessMetrics.brandYears,
       suffix: '年',
       label: '品牌沉淀',
-      note: `${foundingDate.parentCompany} 母体成立，三个品牌阶段全部收敛于路耐主品牌`,
+      note: `${foundingDate.parentCompany} 年创立，三个品牌阶段全部收敛于路耐主品牌`,
     },
     {
       value: 2,
