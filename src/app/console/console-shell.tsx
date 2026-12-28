@@ -98,6 +98,26 @@ export default function ConsoleShell({
                 </div>
               );
             })}
+
+            {/* 帮助 · 操作手册（所有运营/管理员可见，不占模块编号） */}
+            <div>
+              <p className="pb-2 pt-4 text-xs font-medium uppercase tracking-wider text-gray-400">
+                帮助
+              </p>
+              <Link
+                href="/console/manual"
+                className={`flex items-center gap-3 rounded-lg px-4 py-3 transition-colors hover:bg-gray-800 ${
+                  pathname === '/console/manual' || pathname.startsWith('/console/manual/')
+                    ? 'bg-gray-800 text-white'
+                    : 'text-gray-300'
+                }`}
+              >
+                <span className="text-base" aria-hidden>
+                  📖
+                </span>
+                <span className="flex-1">操作手册</span>
+              </Link>
+            </div>
           </nav>
         </div>
 
