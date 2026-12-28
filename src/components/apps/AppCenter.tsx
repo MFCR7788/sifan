@@ -147,12 +147,39 @@ function ModuleCard({
   );
 }
 
+/**
+ * 登录态解析中的占位骨架
+ *
+ * 不能在这里直接渲染工作台列表：服务端渲染时还不知道登录态，
+ * 若按「未登录」渲染，已登录用户会先看到一屏登录引导；
+ * 若按「已登录」渲染，游客的 HTML 里就会泄漏整份模块清单，
+ * 且水合后闪一下才收起来。所以解析期间只给骨架。
+ */
+function WorkbenchSkeleton() {
+  return (
+    <div
+      aria-hidden
+      className="mt-8 animate-pulse rounded-xl border border-black/[0.07] bg-black/[0.02] p-8"
+    >
+      <div className="h-5 w-40 rounded bg-black/[0.06]" />
+      <div className="mt-4 h-4 w-2/3 rounded bg-black/[0.04]" />
+      <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="h-44 rounded-xl border border-black/[0.05] bg-white/60" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** 分组标题行 */
-function GroupHead({ title, count }: { title: string; count: number }) {
+function GroupHead({ title, count }: { title: string; count?: number }) {
   return (
     <div className="flex items-center gap-4">
       <h2 className="lunai-serif text-xl text-snow">{title}</h2>
-      <span className="lunai-num text-xs text-mist/75">{count}</span>
+      {typeof count === 'number' && (
+        <span className="lunai-num text-xs text-mist/75">{count}</span>
+      )}
       <span className="h-px flex-1 bg-black/[0.035]" />
     </div>
   );
@@ -218,13 +245,18 @@ export default function AppCenter() {
       {/* ───────── L2 工作台层 ───────── */}
       <div className="mt-16 border-t border-black/[0.06] pt-14">
         <Reveal>
-          <GroupHead title={APP_LAYER_META.workbench.title} count={accessible.length} />
+          <GroupHead
+            title={APP_LAYER_META.workbench.title}
+            count={isLoading ? undefined : accessible.length}
+          />
           <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-mist/85">
             {APP_LAYER_META.workbench.subtitle}
           </p>
         </Reveal>
 
-        {!isLoading && !user ? (
+        {isLoading ? (
+          <WorkbenchSkeleton />
+        ) : !user ? (
           /* 未登录：不收灰卡片，只给一个明确入口 */
           <Reveal delay={80}>
             <div className="mt-8 flex flex-col items-start gap-5 rounded-xl border border-black/[0.09] bg-gold/[0.05] p-8 sm:flex-row sm:items-center sm:justify-between">
