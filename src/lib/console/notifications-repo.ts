@@ -307,6 +307,8 @@ export async function collectCandidates(now = new Date()): Promise<Candidate[]> 
 }
 
 const MAX_SEND_PER_RUN = 10;
+/** 单批并发推送数：串行 10 条 × 每次 HTTP 往返，是整轮耗时的主因 */
+const SEND_CONCURRENCY = 4;
 
 export async function dispatchNotifications(now = new Date()): Promise<DispatchResult> {
   const db = await getDb();
@@ -347,21 +349,40 @@ export async function dispatchNotifications(now = new Date()): Promise<DispatchR
 
   let sent = 0;
   let failed = 0;
-  for (const n of pendingRows) {
-    const res = await sendFeishuText(cfg, buildFeishuMessage(n));
-    if (res.ok) {
-      sent += 1;
-      await db
-        .update(consoleNotifications)
-        .set({ feishuStatus: 'sent', feishuError: null })
-        .where(eq(consoleNotifications.id, n.id));
-    } else {
-      failed += 1;
-      await db
-        .update(consoleNotifications)
-        .set({ feishuStatus: 'failed', feishuError: res.error })
-        .where(eq(consoleNotifications.id, n.id));
+  const sentIds: string[] = [];
+  // 失败文案可能不同：按 error 分组，每组一条批量 UPDATE
+  const failedGroups = new Map<string, string[]>();
+
+  for (let i = 0; i < pendingRows.length; i += SEND_CONCURRENCY) {
+    const batch = pendingRows.slice(i, i + SEND_CONCURRENCY);
+    const results = await Promise.all(
+      batch.map(async (n) => ({ id: n.id, res: await sendFeishuText(cfg, buildFeishuMessage(n)) }))
+    );
+    for (const { id, res } of results) {
+      if (res.ok) {
+        sent += 1;
+        sentIds.push(id);
+      } else {
+        failed += 1;
+        const key = res.error || '未知错误';
+        const list = failedGroups.get(key);
+        if (list) list.push(id);
+        else failedGroups.set(key, [id]);
+      }
     }
+  }
+
+  if (sentIds.length > 0) {
+    await db
+      .update(consoleNotifications)
+      .set({ feishuStatus: 'sent', feishuError: null })
+      .where(inArray(consoleNotifications.id, sentIds));
+  }
+  for (const [error, ids] of failedGroups) {
+    await db
+      .update(consoleNotifications)
+      .set({ feishuStatus: 'failed', feishuError: error })
+      .where(inArray(consoleNotifications.id, ids));
   }
 
   const [{ c: stillPending }] = await db
