@@ -3,6 +3,7 @@ import { getDb } from "coze-coding-dev-sdk";
 import { users, insertUserSchema, updateUserSchema, loginSchema } from "./shared/schema";
 import type { User, InsertUser, UpdateUser } from "./shared/schema";
 import bcrypt from "bcrypt";
+import { invalidateAuthCache } from "@/lib/auth-cache";
 
 export class UserManager {
 	async createUser(data: InsertUser): Promise<Omit<User, 'password'>> {
@@ -50,11 +51,24 @@ export class UserManager {
 
 	async getUserById(id: string): Promise<Omit<User, 'password'> | null> {
 		const db = await getDb();
-		const [user] = await db.select().from(users).where(eq(users.id, id));
+		// 显式列清单：鉴权热路径每次都会调用，不再把 password（bcrypt hash）拉回来
+		const [user] = await db
+			.select({
+				id: users.id,
+				email: users.email,
+				name: users.name,
+				phone: users.phone,
+				avatar: users.avatar,
+				isActive: users.isActive,
+				createdAt: users.createdAt,
+				updatedAt: users.updatedAt,
+				isAdmin: users.isAdmin,
+				role: users.role,
+			})
+			.from(users)
+			.where(eq(users.id, id));
 		if (!user) return null;
-		
-		const { password, ...userWithoutPassword } = user;
-		return userWithoutPassword;
+		return user;
 	}
 
 	async login(phone: string, password: string): Promise<Omit<User, 'password'> | null> {
@@ -90,6 +104,8 @@ export class UserManager {
 			.returning();
 			
 		if (!user) return null;
+		// 资料 / 角色 / 停用状态变更：失效鉴权短缓存
+		invalidateAuthCache(id);
 		
 		const { password, ...userWithoutPassword } = user;
 		return userWithoutPassword;
@@ -130,6 +146,7 @@ export class UserManager {
 	async deleteUser(id: string): Promise<boolean> {
 		const db = await getDb();
 		const result = await db.delete(users).where(eq(users.id, id));
+		invalidateAuthCache(id);
 		return (result.rowCount ?? 0) > 0;
 	}
 }

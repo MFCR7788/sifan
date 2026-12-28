@@ -3,6 +3,7 @@ import { userManager } from '@/storage/database/userManager';
 import { roleSatisfies, type UserRole } from './roles';
 import { resolveAccess, modulesForApiPath, moduleAllowed } from './console/permissions';
 import { resolveSessionUserId } from './session';
+import { getAuthCache, setAuthCache } from './auth-cache';
 import { logger } from '@/utils/logger';
 
 /**
@@ -39,6 +40,10 @@ export interface AuthedUser {
   modules: string[];
 }
 
+function toRole(level: number): UserRole {
+  return level >= 3 ? 'admin' : level >= 2 ? 'ops' : 'member';
+}
+
 /**
  * 从请求中解析当前登录用户。
  *
@@ -52,12 +57,46 @@ export async function resolveUser(
     const userId = resolveSessionUserId(request);
     if (!userId) return null;
 
+    // 30s 短缓存：命中则跳过 getUserById + resolveAccess 两次查询
+    // （角色/授权变更、用户停用由写接口调用 invalidateAuthCache 立即失效）
+    const cached = getAuthCache(userId);
+    if (cached) {
+      const { user, access } = cached;
+      return {
+        id: user.id,
+        name: user.name,
+        phone: user.phone,
+        email: user.email,
+        isAdmin: access.isSuper,
+        role: toRole(access.level),
+        roleKey: access.roleKey,
+        modules: access.modules,
+      };
+    }
+
     const user = await userManager.getUserById(userId);
     if (!user || user.isActive === false) return null;
 
     const access = await resolveAccess(user.role, user.isAdmin, user.id);
-    const role: UserRole =
-      access.level >= 3 ? 'admin' : access.level >= 2 ? 'ops' : 'member';
+    setAuthCache(
+      userId,
+      {
+        id: user.id,
+        name: user.name,
+        phone: user.phone,
+        email: user.email,
+        role: user.role,
+        isAdmin: user.isAdmin,
+        isActive: user.isActive,
+      },
+      {
+        level: access.level,
+        isSuper: access.isSuper,
+        roleKey: access.roleKey,
+        roleName: access.roleName,
+        modules: access.modules,
+      }
+    );
 
     return {
       id: user.id,
@@ -65,7 +104,7 @@ export async function resolveUser(
       phone: user.phone,
       email: user.email,
       isAdmin: access.isSuper,
-      role,
+      role: toRole(access.level),
       roleKey: access.roleKey,
       modules: access.modules,
     };

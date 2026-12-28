@@ -24,6 +24,7 @@ import {
 } from '@/storage/database/shared/schema';
 import { PLATFORMS } from './platforms';
 import { ALL_MODULES, BUILTIN, moduleAllowed, type AccessInfo } from './access';
+import { invalidateAuthCache } from '@/lib/auth-cache';
 
 export { ALL_MODULES, moduleAllowed, type AccessInfo };
 
@@ -34,6 +35,8 @@ const ROLE_TTL = 30_000;
 
 export function invalidateRoleCache() {
   roleCache = null;
+  // 角色表变了：所有人的「用户 + 权限」短缓存一起失效
+  invalidateAuthCache();
 }
 
 async function loadRoleMap() {
@@ -295,6 +298,7 @@ export async function setGrant(
 
   if (mods.length === 0) {
     if (before) await db.delete(consoleRoleGrants).where(eq(consoleRoleGrants.userId, userId));
+    invalidateAuthCache(userId);
     await logAudit(actor, 'grant.clear', `用户 ${userId} 例外授权`, before ?? null, null);
     return { ok: true as const, grant: null };
   }
@@ -307,6 +311,7 @@ export async function setGrant(
       set: { extraModules: mods, note: note?.trim() || null, updatedBy: actor.id, updatedAt: new Date().toISOString() },
     })
     .returning();
+  invalidateAuthCache(userId);
   await logAudit(actor, 'grant.set', `用户 ${userId} 例外授权`, before ?? null, row);
   return { ok: true as const, grant: row };
 }
@@ -375,6 +380,7 @@ export async function setUserRole(userId: string, roleKey: string, actor: { id: 
     .update(users)
     .set({ role: roleKey, isAdmin: roleKey === 'admin' || def.level >= 3, updatedAt: new Date().toISOString() })
     .where(eq(users.id, userId));
+  invalidateAuthCache(userId);
   await logAudit(actor, 'user.role', `用户：${before.name}`, before, { role: roleKey });
   return { ok: true as const };
 }

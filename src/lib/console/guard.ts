@@ -7,6 +7,7 @@ import { resolveAccess, ALL_MODULES, moduleAllowed } from './permissions';
 import { CONSOLE_MODULES } from './modules';
 import { verifyToken } from '@/lib/auth';
 import { SESSION_COOKIE } from '@/lib/session';
+import { getAuthCache, setAuthCache } from '@/lib/auth-cache';
 import { logger } from '@/utils/logger';
 
 /**
@@ -67,6 +68,21 @@ export async function getConsoleViewer(): Promise<ConsoleViewer | null> {
   const userId = payload?.userId;
   if (!userId) return null;
 
+  // 与接口层共用同一份 30s 鉴权缓存（权限变更 / 停用由写接口立即失效）
+  const cached = getAuthCache(userId);
+  if (cached) {
+    const { user, access } = cached;
+    return {
+      id: user.id,
+      name: user.name,
+      role: levelToRole(access.level),
+      isAdmin: access.isSuper,
+      roleKey: access.roleKey,
+      roleName: access.roleName,
+      modules: access.modules,
+    };
+  }
+
   let user;
   try {
     user = await userManager.getUserById(userId);
@@ -80,6 +96,25 @@ export async function getConsoleViewer(): Promise<ConsoleViewer | null> {
   if (!user || user.isActive === false) return null;
 
   const access = await resolveAccess(user.role, user.isAdmin, user.id);
+  setAuthCache(
+    userId,
+    {
+      id: user.id,
+      name: user.name,
+      phone: user.phone,
+      email: user.email,
+      role: user.role,
+      isAdmin: user.isAdmin,
+      isActive: user.isActive,
+    },
+    {
+      level: access.level,
+      isSuper: access.isSuper,
+      roleKey: access.roleKey,
+      roleName: access.roleName,
+      modules: access.modules,
+    }
+  );
 
   return {
     id: user.id,

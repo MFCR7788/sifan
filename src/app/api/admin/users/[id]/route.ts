@@ -4,6 +4,7 @@ import { users } from '@/storage/database/shared/schema';
 import { eq } from 'drizzle-orm';
 import { requireAdmin } from '@/lib/admin-auth';
 import { USER_ROLES, type UserRole } from '@/lib/roles';
+import { invalidateAuthCache } from '@/lib/auth-cache';
 
 type UserUpdateData = {
 	name?: string;
@@ -71,6 +72,9 @@ export async function PATCH(
 			.update(users)
 			.set(updateData)
 			.where(eq(users.id, id));
+
+		// 角色 / 管理员标记 / 停用状态可能已变：立刻失效该用户的鉴权短缓存
+		invalidateAuthCache(id);
 
 		return NextResponse.json({ success: true });
 	} catch (error: unknown) {
