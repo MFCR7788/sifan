@@ -6,6 +6,9 @@
  * AI 引擎交叉验证时一旦发现官网自相矛盾（页 A 说 2018、页 B 说 2014、
  * 页脚写「春风园区」而资质页写「188 号」），会直接判定不可信 → 不引用。
  *
+ * 2026-12-28 BOSS 裁定后：地址统一「滨康路 188 号春风集团 6 幢 1 楼」，
+ * 定位分层（主品牌双品类 / 户外系列「专业户外国货」），创立年仍待裁定。
+ *
  * 本脚本做两件事：
  *   1. 断言关键事实在代码里的存在性（改坏了要报错）
  *   2. 扫描硬编码的冲突值（页面上若再出现旧口径就报错）
@@ -60,6 +63,9 @@ const REQUIRED_FACTS = [
   ['outdoorBrand', /outdoorBrand:\s*2014/],
   ['contact.hotline', /hotline:\s*SITE\.hotline/],
   ['address.full', /full:\s*SITE\.headquarters/],
+  ['address.street188', /street:\s*'滨康路188号春风集团6幢1楼'/],
+  ['site.headquarters188', /188号春风集团6幢1楼/],
+  ['positioning.outdoor', /outdoor:\s*'专业户外国货'/],
   ['waterproofMm', /waterproofMm:\s*10000/],
   ['downFillGram', /downFillGram:\s*95/],
   ['grossMargin', /grossMargin:\s*0\.42/],
@@ -69,19 +75,21 @@ const REQUIRED_FACTS = [
 for (const [name, re] of REQUIRED_FACTS) {
   if (!re.test(facts)) fail(`facts.ts 缺少或改动了关键事实：${name}`);
 }
-if (!facts.includes('CONFLICT') && !facts.includes('待裁定')) {
-  warn('facts.ts 未见冲突标记，确认 3 处待裁定事实是否已处理');
+if (!facts.includes('待裁定')) {
+  warn('facts.ts 未见「待裁定」标记：确认创立年（2014 工厂 / 2018 主体）是否已由 BOSS 定稿');
 }
 
 /** ── 2. 页面不得再硬编码冲突值 ───────────────────────────── */
 console.log('▸ 扫描页面硬编码的冲突口径');
 
 // 允许出现在 facts.ts / seo.ts / llms.txt / 校验脚本本身
-const ALLOW = ['lib/facts.ts', 'lib/seo.ts', 'lib/products.ts'];
+const ALLOW = ['lib/facts.ts', 'lib/seo.ts', 'lib/products.ts', 'lib/site.ts'];
 
 /** 冲突值 → 说明 */
 const CONFLICTS = [
-  { re: /188\s*号春风/, desc: '旧地址门牌号「188 号春风集团」（与 site.ts 的「春风园区」冲突）' },
+  { re: /春风园区/, desc: '旧地址表述「春风园区」（2026-12-28 已裁定统一为「滨康路 188 号春风集团 6 幢 1 楼」）' },
+  { re: /国民户外/, desc: '旧定位口径「国民户外国货」（已裁定统一为户外系列「专业户外国货」）' },
+  { re: /校服与户外双品牌/, desc: '旧标题口径「校服与户外双品牌」（已裁定统一为「校服与户外双品类」）' },
   { re: /2014\s*年\s*(?:创立|成立|起家|创办)/, desc: '创立年份 2014（应通过 facts.ts 并注明主体）' },
   { re: /9\s*年磨一剑/, desc: '旧 slogan「9 年磨一剑」' },
   { re: /思美杋/, desc: '旧主体名「思美杋」（现为浙江思杋服饰有限公司，历史沿革处除外）' },

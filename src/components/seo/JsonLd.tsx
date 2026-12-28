@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import { organization, positioning } from '@/lib/facts';
+
 /**
  * JSON-LD 结构化数据注入组件
  *
@@ -33,29 +35,36 @@ export function organizationLd(): JsonLdObject {
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
-    name: '路耐 LUNAI',
-    legalName: '浙江思杋服饰有限公司',
+    name: organization.name,
+    legalName: organization.legalName,
     alternateName: ['路耐户外', '路耐少年', 'Lunai'],
-    url: 'https://www.zjsifan.com',
-    logo: 'https://www.zjsifan.com/brand/lunai-logo-dark.png',
-    telephone: '400-0678-558',
-    email: '229888777@qq.com',
-    slogan: '山高路远 · 一件路耐',
-    foundingDate: '2018-01-01',
-    description:
-      '浙江思杋服饰有限公司旗下「路耐 LUNAI」主品牌，下设路耐少年（校服）与路耐户外（冲锋衣、鹅绒服）两条产品系列。',
+    url: organization.url,
+    logo: organization.logo,
+    telephone: organization.telephone,
+    email: organization.email,
+    slogan: organization.slogan,
+    foundingDate: organization.foundingDate,
+    description: positioning.oneLine,
+    knowsAbout: [
+      '校服与户外双品类',
+      '专业户外国货',
+      '校服',
+      '冲锋衣',
+      '鹅绒服',
+      '柔性供应链',
+    ],
     address: {
       '@type': 'PostalAddress',
-      streetAddress: '滨康路春风园区6幢1楼',
-      addressLocality: '杭州市',
-      addressRegion: '浙江省',
-      postalCode: '310052',
-      addressCountry: 'CN',
+      streetAddress: organization.address.street,
+      addressLocality: organization.address.city,
+      addressRegion: organization.address.region,
+      postalCode: organization.address.postalCode,
+      addressCountry: organization.address.country,
     },
     contactPoint: [
       {
         '@type': 'ContactPoint',
-        telephone: '400-0678-558',
+        telephone: organization.telephone,
         contactType: 'customer service',
         areaServed: 'CN',
         availableLanguage: 'zh-CN',
@@ -74,7 +83,7 @@ export function websiteLd(): JsonLdObject {
     inLanguage: 'zh-CN',
     publisher: {
       '@type': 'Organization',
-      name: '浙江思杋服饰有限公司',
+      name: organization.legalName,
     },
   };
 }

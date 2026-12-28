@@ -4,12 +4,12 @@ import { modules, storeFacts } from '@/lib/facts';
 import HomeClient from './home-client';
 
 export const metadata: Metadata = {
-  title: '路耐 LUNAI · 校服与户外双品牌 | 山高路远·一件路耐',
+  title: '路耐 LUNAI · 校服与户外双品类 | 山高路远·一件路耐',
   description:
     '浙江思杋服饰有限公司旗下「路耐 LUNAI」主品牌，下设路耐少年（校服）与路耐户外（冲锋衣、鹅绒服）两条产品系列。自有源头工厂、50㎡ 双品类单店模型、8 个月回本。加盟热线 400-0678-558。',
   alternates: { canonical: 'https://www.zjsifan.com' },
   openGraph: {
-    title: '路耐 LUNAI · 校服与户外双品牌',
+    title: '路耐 LUNAI · 校服与户外双品类',
     description:
       '一个主品牌，两条产品系列，六大运营模块，一个可复制的单店模型。',
     url: 'https://www.zjsifan.com',
@@ -53,7 +53,7 @@ export default function Home() {
             brand: { '@type': 'Brand', name: storeFacts.brand },
             address: {
               '@type': 'PostalAddress',
-              streetAddress: '滨康路春风园区6幢1楼',
+              streetAddress: '滨康路188号春风集团6幢1楼',
               addressLocality: '杭州市',
               addressRegion: '浙江省',
               postalCode: '310052',

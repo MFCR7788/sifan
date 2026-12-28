@@ -18,7 +18,7 @@ export const DEFAULT_VARS: BrandVariable[] = [
   { key: 'coupon', label: '团购券档位', value: '4 档：9.9 体验券 / 39 洗护券 / 199 换新券 / 999 家庭年卡', category: '促销', sort: 30, updatedBy: null, updatedAt: '' },
   { key: 'brand', label: '品牌名', value: '路耐 LUNAI', category: '品牌', sort: 40, updatedBy: null, updatedAt: '' },
   { key: 'brand_desc', label: '品牌一句话', value: '路耐户外 · 轻量山系冲锋衣，通勤与山野同一件', category: '品牌', sort: 50, updatedBy: null, updatedAt: '' },
-  { key: 'store', label: '门店地址', value: '杭州市滨江区滨康路春风园区 6 幢 1 楼路耐', category: '门店', sort: 60, updatedBy: null, updatedAt: '' },
+  { key: 'store', label: '门店地址', value: '杭州市滨江区滨康路 188 号春风集团 6 幢 1 楼路耐', category: '门店', sort: 60, updatedBy: null, updatedAt: '' },
   { key: 'hotline', label: '加盟热线', value: '400-0678-558', category: '门店', sort: 70, updatedBy: null, updatedAt: '' },
   { key: 'sku_prefix', label: 'SKU 前缀', value: 'LN-', category: '产品参数', sort: 80, updatedBy: null, updatedAt: '' },
 ];

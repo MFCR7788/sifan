@@ -12,7 +12,7 @@ import { factSentence } from '@/lib/facts';
 // 网络波动即导致构建失败。极简编辑风本就依赖系统无衬线（Helvetica / PingFang），
 // 故改为系统字体栈，构建零外部依赖。
 export const metadata: Metadata = {
-  title: "路耐 LUNAI · 校服与户外双品牌 | 山高路远·一件路耐",
+  title: "路耐 LUNAI · 校服与户外双品类 | 山高路远·一件路耐",
   description: factSentence(),
   keywords: [
     "路耐",
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   ],
   alternates: { canonical: `https://${SITE.host}` },
   openGraph: {
-    title: "路耐 LUNAI · 校服与户外双品牌",
+    title: "路耐 LUNAI · 校服与户外双品类",
     description: factSentence(),
     url: `https://${SITE.host}`,
     siteName: "路耐 LUNAI",
