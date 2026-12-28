@@ -314,9 +314,16 @@ if [ "\$CODE" != "200" ]; then
   exit 1
 fi
 
-echo "[服务器] 清理 3 天前的旧备份..."
-find $SERVER_DIR -maxdepth 1 -name '.next.old.*' -mtime +3 -exec rm -rf {} + 2>/dev/null || true
-find $SERVER_DIR -maxdepth 1 -name 'public.old.*' -mtime +3 -exec rm -rf {} + 2>/dev/null || true
+echo "[服务器] 清理旧备份（保留最近 3 份 + 3 天前的全部清除）..."
+# 按份数轮转：仅按 mtime 清理不够 —— 一天内连续部署多次会堆出十几份
+# .next.old.*（2026-12-28 实测 18 份 / 1.3G）。这里按时间倒序保留前 3 份。
+for pattern in '.next.old.*' 'public.old.*'; do
+  ls -dt $SERVER_DIR/\$pattern 2>/dev/null | tail -n +4 | while read old; do
+    echo "[服务器]   清理 \$old"
+    rm -rf "\$old" 2>/dev/null || true
+  done
+  find $SERVER_DIR -maxdepth 1 -name "\$pattern" -mtime +3 -exec rm -rf {} + 2>/dev/null || true
+done
 echo "[服务器] 部署完成"
 pm2 list --no-color | grep -E 'sifan|lingji' || true
 REMOTE
