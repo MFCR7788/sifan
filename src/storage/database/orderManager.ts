@@ -1,5 +1,5 @@
 import { eq, sql } from 'drizzle-orm';
-import { getDb } from 'coze-coding-dev-sdk';
+import { getDb } from './db';
 import { orders, type InsertOrder, type Order } from './shared/schema';
 
 export class OrderManager {

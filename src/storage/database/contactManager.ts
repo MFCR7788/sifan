@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { getDb } from "coze-coding-dev-sdk";
+import { getDb } from './db';
 import {
   contactMessages,
   insertContactMessageSchema,

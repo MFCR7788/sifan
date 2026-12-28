@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getDb } from 'coze-coding-dev-sdk';
+import { getDb } from '@/storage/database';
 import { resourceCategories } from '@/storage/database/shared/schema';
 import { eq } from 'drizzle-orm';
 

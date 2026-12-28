@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getDb } from 'coze-coding-dev-sdk';
+import { getDb } from '@/storage/database';
 import { members, users } from '@/storage/database/shared/schema';
 import { eq, desc } from 'drizzle-orm';
 import { requireAdmin } from '@/lib/admin-auth';

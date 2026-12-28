@@ -1,4 +1,4 @@
-import { getDb } from 'coze-coding-dev-sdk';
+import { getDb } from './db';
 import { members, memberTransactions, users } from './shared/schema';
 import { eq, and, desc } from 'drizzle-orm';
 

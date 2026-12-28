@@ -5,7 +5,7 @@
  * 入口：素材库页面选中素材 → 存为素材包；条目挂素材时可一键引用整包。
  */
 
-import { getDb } from 'coze-coding-dev-sdk';
+import { getDb } from '@/storage/database';
 import { desc, eq, inArray } from 'drizzle-orm';
 import { assetPacks, contentAssets, type AssetPack } from '@/storage/database/shared/schema';
 

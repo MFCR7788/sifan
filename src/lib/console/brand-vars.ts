@@ -8,7 +8,7 @@
  * 存储：brand_variables 表（key 主键）；表不存在或为空时回落到 DEFAULT_VARS。
  */
 
-import { getDb } from 'coze-coding-dev-sdk';
+import { getDb } from '@/storage/database';
 import { asc, eq } from 'drizzle-orm';
 import { brandVariables, type BrandVariable } from '@/storage/database/shared/schema';
 

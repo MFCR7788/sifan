@@ -43,6 +43,27 @@ export default [
       '@next/next/no-html-link-for-pages': 'warn',
       '@next/next/no-assign-module-variable': 'warn',
       'react/no-unescaped-entities': 'warn',
+      // —— 数据库唯一入口（2026-12-29 评审整改 P2-1）——
+      // 禁止从 SDK 直连数据库：必须走 @/storage/database 的 getDb / getPool 封装，
+      // 否则绕过非生产环境「禁连生产库」护栏（封装里统一做 env 预加载 + URL 断言）。
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'coze-coding-dev-sdk',
+              importNames: ['getDb', 'getPool', 'getClient', 'getDbUrl', 'loadEnv'],
+              message:
+                '请从 @/storage/database（storage 目录内用 ./db）导入 getDb / getPool，不要从 coze-coding-dev-sdk 直连数据库（会绕过非生产环境禁连生产库护栏）。',
+            },
+          ],
+        },
+      ],
     },
+  },
+  {
+    // 唯一豁免：封装自身需要调用 SDK 的 getDb / getPool / getDbUrl
+    files: ['src/storage/database/db.ts'],
+    rules: { 'no-restricted-imports': 'off' },
   },
 ];

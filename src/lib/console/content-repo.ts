@@ -5,7 +5,7 @@
  * 所有列表查询都带 limit 上限，避免一次拉爆中台。
  */
 
-import { getDb } from 'coze-coding-dev-sdk';
+import { getDb } from '@/storage/database';
 import { and, asc, desc, eq, gte, ilike, inArray, lt, or, sql } from 'drizzle-orm';
 import {
   contentTopics,

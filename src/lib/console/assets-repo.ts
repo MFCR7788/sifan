@@ -6,7 +6,7 @@
  * 反查用 jsonb 包含运算 `media_ids @> '["<id>"]'`。
  */
 
-import { getDb } from 'coze-coding-dev-sdk';
+import { getDb } from '@/storage/database';
 import { and, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import {
   contentAssets,

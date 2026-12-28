@@ -5,7 +5,7 @@
  * 不做「追加」—— 手工修正一个数不应该先删再导。
  */
 
-import { getDb } from 'coze-coding-dev-sdk';
+import { getDb } from '@/storage/database';
 import { and, asc, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import {
   contentMetricsDaily,

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getPool } from 'coze-coding-dev-sdk';
+import { getPool } from '@/storage/database';
 import { requireSelfOrAdmin, requireUser } from '@/lib/api-auth';
 
 // GET - 获取封面图列表

@@ -3,7 +3,7 @@
  * 内置模板在 schedule-templates.ts 的 TEMPLATE_PRESETS，不入库。
  */
 
-import { getDb } from 'coze-coding-dev-sdk';
+import { getDb } from '@/storage/database';
 import { asc, eq, sql } from 'drizzle-orm';
 import {
   contentScheduleTemplates,

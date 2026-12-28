@@ -6,7 +6,7 @@
  * 同名干扰（confused=true）/ 实时探针（不落库）/ 自动探测（需模型密钥）。
  */
 
-import { getDb } from 'coze-coding-dev-sdk';
+import { getDb } from '@/storage/database';
 import { and, asc, desc, eq, gte, sql } from 'drizzle-orm';
 import {
   geoKeywords,

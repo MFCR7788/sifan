@@ -8,7 +8,7 @@
  *   visits = 事件数；uniqueVisitors = distinct visitor_key；visits7d = 近 7 天事件数。
  */
 
-import { getDb } from 'coze-coding-dev-sdk';
+import { getDb } from '@/storage/database';
 import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm';
 import {
   referralLinks,

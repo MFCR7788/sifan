@@ -16,7 +16,7 @@
  *   geo_citation   GEO 探测引用率环比下滑 ≥15 个百分点或低于 30% 警戒线
  */
 
-import { getDb } from 'coze-coding-dev-sdk';
+import { getDb } from '@/storage/database';
 import { and, asc, desc, eq, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
 import {
   consoleNotifications,

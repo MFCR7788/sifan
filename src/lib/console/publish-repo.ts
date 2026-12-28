@@ -6,7 +6,7 @@
  *     附上发布包文本（entry.body 为空时回退母版拼文）与发布入口
  */
 
-import { getDb } from 'coze-coding-dev-sdk';
+import { getDb } from '@/storage/database';
 import { asc, eq, inArray, sql } from 'drizzle-orm';
 import {
   platformAccounts,

@@ -12,7 +12,7 @@
  * 内置三角色的默认模块写在 DEFAULT_ROLE_MODULES（库表缺数据时兜底，避免锁死）。
  */
 
-import { getDb } from 'coze-coding-dev-sdk';
+import { getDb } from '@/storage/database';
 import { desc, eq, sql } from 'drizzle-orm';
 import {
   consoleRoles,

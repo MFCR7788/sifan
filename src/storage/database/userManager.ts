@@ -1,5 +1,5 @@
 import { eq, and, SQL, sql } from "drizzle-orm";
-import { getDb } from "coze-coding-dev-sdk";
+import { getDb } from './db';
 import { users, insertUserSchema, updateUserSchema, loginSchema } from "./shared/schema";
 import type { User, InsertUser, UpdateUser } from "./shared/schema";
 import bcrypt from "bcrypt";

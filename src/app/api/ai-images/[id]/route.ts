@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getPool } from 'coze-coding-dev-sdk';
+import { getPool } from '@/storage/database';
 import { requireAdmin } from '@/lib/admin-auth';
 
 // DELETE - 删除AI图像（管理员）
