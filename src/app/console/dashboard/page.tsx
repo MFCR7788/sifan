@@ -8,7 +8,7 @@ import { getConsoleModule } from '@/lib/console/modules';
  * 页面级鉴权：ops 及以上；数据由 /api/console/stats 现算。
  */
 export default async function DashboardModulePage() {
-  await requireConsolePage('ops');
+  await requireConsolePage('ops', '/console', '/dashboard');
   const mod = getConsoleModule('/dashboard');
 
   return (

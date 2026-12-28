@@ -1,8 +1,10 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { userManager } from '@/storage/database/userManager';
-import { normalizeRole, roleSatisfies, type UserRole } from '@/lib/roles';
+import { roleSatisfies, type UserRole } from '@/lib/roles';
 import type { RequiredRole } from '@/lib/roles';
+import { resolveAccess, ALL_MODULES, moduleAllowed } from './permissions';
+import { CONSOLE_MODULES } from './modules';
 
 /**
  * 中台服务端守卫（页面级）
@@ -14,6 +16,11 @@ import type { RequiredRole } from '@/lib/roles';
  * 与 API 层的 requireOps / requireConsoleAdmin 构成两道防线：
  *   页面级 —— 决定「看不看得到页面」
  *   接口级 —— 决定「能不能读写数据」
+ *
+ * 2026-12-28（M8 权限管理）：
+ *   角色不再只有三档 —— users.role 可以是 console_roles 里的任意自定义角色。
+ *   viewer 新增 roleKey / roleName / modules；页面守卫在角色门槛之外再做模块级判定，
+ *   菜单、页面、接口三处读的都是同一份「模块清单」。
  */
 
 export interface ConsoleViewer {
@@ -21,6 +28,19 @@ export interface ConsoleViewer {
   name: string;
   role: UserRole;
   isAdmin: boolean;
+  /** 角色键（内置 admin/ops/member 或自定义角色 key） */
+  roleKey: string;
+  /** 角色显示名 */
+  roleName: string;
+  /** 可访问模块 id 列表（M1、M2…） */
+  modules: string[];
+}
+
+/** 把角色级别折算成三档 UserRole（供 roleSatisfies 使用） */
+function levelToRole(level: number): UserRole {
+  if (level >= 3) return 'admin';
+  if (level >= 2) return 'ops';
+  return 'member';
 }
 
 /**
@@ -51,15 +71,24 @@ export async function getConsoleViewer(): Promise<ConsoleViewer | null> {
 
   if (!user || user.isActive === false) return null;
 
-  const role = normalizeRole(user.role);
-  const isAdmin = role === 'admin' || (!user.role && !!user.isAdmin);
+  const access = await resolveAccess(user.role, user.isAdmin, user.id);
 
   return {
     id: user.id,
     name: user.name,
-    role: isAdmin ? 'admin' : role,
-    isAdmin,
+    role: levelToRole(access.level),
+    isAdmin: access.isSuper,
+    roleKey: access.roleKey,
+    roleName: access.roleName,
+    modules: access.modules,
   };
+}
+
+/** 当前 viewer 能否进入某模块（按相对 href，如 '/schedule'） */
+export function viewerCanModule(viewer: ConsoleViewer, href: string): boolean {
+  const mod = CONSOLE_MODULES.find((m) => m.href === href);
+  if (!mod) return true;
+  return moduleAllowed(viewer.modules, mod.id);
 }
 
 /**
@@ -67,10 +96,12 @@ export async function getConsoleViewer(): Promise<ConsoleViewer | null> {
  *
  * @param required 最低角色门槛
  * @param to       不满足时的跳转目标
+ * @param moduleHref 模块级校验（相对 href，如 '/permissions'）；缺省不校验
  */
 export async function requireConsolePage(
   required: RequiredRole,
-  to = '/console'
+  to = '/console',
+  moduleHref?: string
 ): Promise<ConsoleViewer> {
   const viewer = await getConsoleViewer();
 
@@ -83,5 +114,12 @@ export async function requireConsolePage(
     redirect(to);
   }
 
+  if (moduleHref && !viewerCanModule(viewer, moduleHref)) {
+    redirect(to);
+  }
+
   return viewer;
 }
+
+/** 全量模块 id（供菜单等处复用） */
+export { ALL_MODULES };

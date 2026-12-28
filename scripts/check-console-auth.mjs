@@ -81,6 +81,24 @@ const APIS = [
   '/api/console/notifications',
   '/api/console/notifications/settings',
   '/api/console/stats',
+  // M8 权限管理
+  '/api/console/permissions/roles',
+  '/api/console/permissions/users',
+  '/api/console/permissions/audit',
+  '/api/console/permissions/templates',
+  // M10 客户裂变
+  '/api/console/referral/links',
+  // M6 GEO 监测
+  '/api/console/geo/overview',
+  '/api/console/geo/keywords',
+  '/api/console/geo/probes',
+  // M1 / M2 / M3 新增
+  '/api/console/content/calendar',
+  '/api/console/content/brand-vars',
+  '/api/console/content/adapt',
+  '/api/console/content/draft',
+  '/api/console/content/asset-packs',
+  '/api/console/content/assets/suggest',
 ];
 for (const a of APIS) {
   const res = await fetch(`${BASE}${a}`, { redirect: 'manual' });

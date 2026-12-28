@@ -58,6 +58,31 @@ interface EntryItem {
   geoScore: number | null;
 }
 
+interface AdaptedOutput {
+  platform: string;
+  label: string;
+  title: string;
+  body: string;
+  hashtags: string[];
+  warnings: string[];
+  stats: { titleLen: number; bodyLen: number; tagCount: number };
+  limits: { titleMax: number; bodyMax: number; hashtagMax: number; imageSpec: string };
+}
+
+interface DraftProduct {
+  slug: string;
+  name: string;
+  category: string;
+  price: number | string;
+}
+
+interface BrandVarItem {
+  key: string;
+  label: string;
+  value: string;
+  category: string;
+}
+
 interface GeoResult {
   score: number;
   grade: 'excellent' | 'good' | 'poor';
@@ -130,6 +155,44 @@ export default function StudioBoard() {
   const [picked, setPicked] = useState<string[]>(['xiaohongshu', 'wechat_mp']);
   const [planAt, setPlanAt] = useState('');
   const [busy, setBusy] = useState('');
+
+  // M2-4 初稿生成
+  const [products, setProducts] = useState<DraftProduct[]>([]);
+  const [draftProduct, setDraftProduct] = useState('');
+  const [draftAngle, setDraftAngle] = useState('');
+  const [draftAudience, setDraftAudience] = useState('');
+  const [draftBasis, setDraftBasis] = useState('');
+
+  // M2-2 平台适配
+  const [adaptOut, setAdaptOut] = useState<AdaptedOutput[] | null>(null);
+  const [adaptVars, setAdaptVars] = useState<string[]>([]);
+
+  // M2-8 品牌变量库
+  const [vars, setVars] = useState<BrandVarItem[]>([]);
+  const [varsOpen, setVarsOpen] = useState(false);
+  const [varEdits, setVarEdits] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    fetch('/api/console/content/draft', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (j?.products) {
+          setProducts(j.products as DraftProduct[]);
+          setDraftProduct((prev) => prev || (j.products[0]?.slug ?? ''));
+        }
+      })
+      .catch(() => {
+        /* 产品清单加载失败不影响手写母版 */
+      });
+    fetch('/api/console/content/brand-vars', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (j?.items) setVars(j.items as BrandVarItem[]);
+      })
+      .catch(() => {
+        /* 变量库加载失败不影响主流程 */
+      });
+  }, []);
 
   const fetchList = useCallback(async (kw?: string) => {
     setLoadingList(true);
@@ -244,10 +307,11 @@ export default function StudioBoard() {
       );
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || '保存失败');
-      setNotice('已保存');
       if (!currentId && json.master?.id) {
+        // openMaster 内部会先清空 notice，故加载完详情后再提示「已保存」，避免提示一闪即逝
         await openMaster(json.master.id);
       }
+      setNotice('已保存');
       await fetchList(q);
     } catch (e) {
       setNotice(e instanceof Error ? e.message : '保存失败');
@@ -326,6 +390,110 @@ export default function StudioBoard() {
       await fetchList(q);
     } catch (e) {
       setNotice(e instanceof Error ? e.message : '删除失败');
+    }
+  }
+
+  /** M2-4 初稿生成（产品库 + 事实源的确定性模板，不编造数字） */
+  async function genDraft() {
+    setBusy('draft');
+    setNotice('');
+    try {
+      const res = await fetch('/api/console/content/draft', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          productSlug: draftProduct || undefined,
+          angle: draftAngle.trim() || undefined,
+          audience: draftAudience.trim() || undefined,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || '生成初稿失败');
+      const d = json.draft as {
+        title: string;
+        hook: string;
+        keyData: { label: string; value: string }[];
+        scenarios: string[];
+        faqs: { q: string; a: string }[];
+        brandAnchors: string[];
+        body: string;
+        productSku: string | null;
+        basis: string;
+      };
+      setDraft((prev) => ({
+        ...prev,
+        title: d.title,
+        hook: d.hook,
+        productSku: d.productSku ?? prev.productSku,
+        keyData: d.keyData.length ? d.keyData : [{ label: '', value: '' }],
+        scenarios: d.scenarios.join('、'),
+        faqs: d.faqs.length ? d.faqs : [{ q: '', a: '' }],
+        brandAnchors: d.brandAnchors.join('、'),
+        body: d.body,
+      }));
+      setDraftBasis(d.basis || '已用产品库数据生成初稿');
+      setGeo(null);
+      setAdaptOut(null);
+      setNotice('初稿已填入表单，可继续修改后保存母版');
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : '生成初稿失败');
+    } finally {
+      setBusy('');
+    }
+  }
+
+  /** M2-2 平台适配：按平台模板上限与品牌变量，为已选平台生成适配稿 */
+  async function runAdapt() {
+    if (!currentId) {
+      setNotice('先保存母版再做平台适配');
+      return;
+    }
+    if (picked.length === 0) {
+      setNotice('先在下方「铺到平台」勾选至少 1 个平台');
+      return;
+    }
+    setBusy('adapt');
+    setNotice('');
+    try {
+      const res = await fetch('/api/console/content/adapt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ masterId: currentId, platforms: picked }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || '适配失败');
+      setAdaptOut(json.outputs as AdaptedOutput[]);
+      setAdaptVars((json.variables ?? []) as string[]);
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : '适配失败');
+    } finally {
+      setBusy('');
+    }
+  }
+
+  /** M2-8 保存一个品牌变量 */
+  async function saveVar(v: BrandVarItem) {
+    const value = (varEdits[v.key] ?? v.value ?? '').trim();
+    setBusy(`var-${v.key}`);
+    try {
+      const res = await fetch('/api/console/content/brand-vars', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: v.key, label: v.label, value, category: v.category }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || '保存变量失败');
+      setVars((prev) => prev.map((x) => (x.key === v.key ? { ...x, value } : x)));
+      setVarEdits((prev) => {
+        const next = { ...prev };
+        delete next[v.key];
+        return next;
+      });
+      setNotice(`品牌变量 {{${v.key}}} 已保存`);
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : '保存变量失败');
+    } finally {
+      setBusy('');
     }
   }
 
@@ -447,6 +615,105 @@ export default function StudioBoard() {
                 {saving ? '保存中…' : '保存母版'}
               </button>
             </div>
+          </div>
+
+          {/* M2-4 初稿生成 */}
+          <div className="mt-5 rounded-lg border border-gray-100 bg-gray-50/60 p-4">
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="block min-w-[150px]">
+                <span className="block text-[0.68rem] text-gray-500">初稿 · 产品</span>
+                <select
+                  className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-gray-900"
+                  value={draftProduct}
+                  onChange={(e) => setDraftProduct(e.target.value)}
+                  aria-label="初稿产品"
+                >
+                  {products.map((p) => (
+                    <option key={p.slug} value={p.slug}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block min-w-[140px] flex-1">
+                <span className="block text-[0.68rem] text-gray-500">切入角度（可选）</span>
+                <input
+                  className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-gray-900"
+                  value={draftAngle}
+                  onChange={(e) => setDraftAngle(e.target.value)}
+                  placeholder="如 雨天通勤实测"
+                  aria-label="初稿角度"
+                />
+              </label>
+              <label className="block min-w-[120px]">
+                <span className="block text-[0.68rem] text-gray-500">目标人群（可选）</span>
+                <input
+                  className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-sm outline-none focus:border-gray-900"
+                  value={draftAudience}
+                  onChange={(e) => setDraftAudience(e.target.value)}
+                  placeholder="如 通勤上班族"
+                  aria-label="初稿人群"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={genDraft}
+                disabled={busy === 'draft'}
+                className="rounded-full border border-gray-900 px-4 py-1.5 text-xs text-gray-900 transition-colors hover:bg-gray-900 hover:text-white disabled:opacity-40"
+              >
+                {busy === 'draft' ? '生成中…' : '生成初稿并填入'}
+              </button>
+            </div>
+            <p className="mt-2 text-[0.68rem] text-gray-400">
+              按产品库参数与事实源套模板生成（不编造数字），生成后可在上方继续改、再跑巡检
+            </p>
+            {draftBasis && (
+              <p className="mt-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[0.68rem] text-emerald-800">
+                {draftBasis}
+              </p>
+            )}
+          </div>
+
+          {/* M2-8 品牌变量库 */}
+          <div className="mt-3 rounded-lg border border-gray-100 p-4">
+            <button
+              type="button"
+              onClick={() => setVarsOpen((v) => !v)}
+              className="flex w-full items-center justify-between text-left"
+            >
+              <span className="text-xs font-medium text-gray-700">
+                品牌变量库（正文 / 适配稿里的 {'{{key}}'} 会被替换为对应值）
+              </span>
+              <span className="text-[0.68rem] text-gray-400">{varsOpen ? '收起' : `展开 ${vars.length} 项`}</span>
+            </button>
+            {varsOpen && (
+              <div className="mt-3 space-y-2">
+                {vars.length === 0 && <p className="text-xs text-gray-500">暂无变量</p>}
+                {vars.map((v) => (
+                  <div key={v.key} className="flex flex-wrap items-center gap-2">
+                    <code className="w-[150px] shrink-0 text-[0.7rem] text-gray-600">
+                      {'{{'}
+                      {v.key}
+                      {'}}'}
+                    </code>
+                    <input
+                      className="min-w-[200px] flex-1 rounded-md border border-gray-200 px-2.5 py-1.5 text-sm outline-none focus:border-gray-900"
+                      value={varEdits[v.key] ?? v.value}
+                      onChange={(e) => setVarEdits({ ...varEdits, [v.key]: e.target.value })}
+                      aria-label={`变量 ${v.key}`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => saveVar(v)}
+                      disabled={busy === `var-${v.key}`}
+                      className="rounded-full border border-gray-300 px-3 py-1 text-[0.68rem] text-gray-700 hover:border-gray-900 disabled:opacity-40"
+                    >
+                      {busy === `var-${v.key}` ? '保存中…' : '保存'}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -637,6 +904,78 @@ export default function StudioBoard() {
               placeholder="## 为什么 210g/m² 的面料克重刚好&#10;&#10;实测 210g/m² 面料兼顾防风与透气。"
             />
           </label>
+        </section>
+
+        {/* M2-2 平台适配预览 */}
+        <section className="rounded-xl border border-gray-200 bg-white p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h4 className="text-base font-semibold text-gray-900">平台适配预览</h4>
+              <p className="mt-1 text-xs text-gray-500">
+                按「铺到平台」勾选的平台（{picked.map(platformLabel).join('、') || '未选'}）与平台模板上限 /
+                品牌变量，生成各平台标题、正文、标签与超限提示
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={runAdapt}
+              disabled={busy === 'adapt' || !currentId}
+              className="rounded-full border border-gray-900 px-5 py-2 text-sm text-gray-900 transition-colors hover:bg-gray-900 hover:text-white disabled:opacity-40"
+            >
+              {busy === 'adapt' ? '适配中…' : '生成平台适配稿'}
+            </button>
+          </div>
+          {adaptOut && (
+            <div className="mt-4 space-y-3">
+              {adaptVars.length > 0 && (
+                <p className="text-[0.68rem] text-gray-400">
+                  已应用品牌变量：{adaptVars.map((k) => `{{${k}}}`).join(' ')}
+                </p>
+              )}
+              {adaptOut.map((o) => (
+                <div key={o.platform} className="rounded-lg border border-gray-100 bg-gray-50/60 p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-medium text-gray-900">{o.label}</span>
+                    <span className="text-[0.68rem] text-gray-500">
+                      标题 {o.stats.titleLen}/{o.limits.titleMax} · 正文 {o.stats.bodyLen}/
+                      {o.limits.bodyMax || '不限'} · 标签 {o.stats.tagCount}/{o.limits.hashtagMax}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs text-gray-500">标题</p>
+                  <p className="text-sm text-gray-900">{o.title}</p>
+                  <p className="mt-2 text-xs text-gray-500">正文</p>
+                  <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded-md border border-gray-200 bg-white p-2.5 font-sans text-xs leading-relaxed text-gray-700">
+                    {o.body}
+                  </pre>
+                  {o.hashtags.length > 0 && (
+                    <p className="mt-2 text-xs text-gray-600">{o.hashtags.map((t) => `#${t}`).join(' ')}</p>
+                  )}
+                  {o.warnings.length > 0 && (
+                    <ul className="mt-2 space-y-1">
+                      {o.warnings.map((w, i) => (
+                        <li key={i} className="text-[0.68rem] text-amber-700">
+                          ⚠ {w}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const text = `${o.title}\n\n${o.body}\n\n${o.hashtags.map((t) => `#${t}`).join(' ')}`;
+                      navigator.clipboard?.writeText(text).then(
+                        () => setNotice(`已复制「${o.label}」适配稿`),
+                        () => setNotice('复制失败，请手动选择文本')
+                      );
+                    }}
+                    className="mt-2 rounded-full border border-gray-300 px-3 py-1 text-[0.68rem] text-gray-700 hover:border-gray-900"
+                  >
+                    复制 {o.label} 文案
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* GEO 巡检 */}

@@ -13,6 +13,7 @@
  *   publish_failed 条目状态 = failed
  *   import_missing 昨天有已发布内容、但昨天指标一条都没导入
  *   geo_alert      母版 GEO 得分 < 75
+ *   geo_citation   GEO 探测引用率环比下滑 ≥15 个百分点或低于 30% 警戒线
  */
 
 import { getDb } from 'coze-coding-dev-sdk';
@@ -22,9 +23,11 @@ import {
   consoleSettings,
   contentEntries,
   contentMasters,
+  geoProbes,
   type ConsoleNotification,
 } from '@/storage/database/shared/schema';
 import { getGate } from './publish-repo';
+import { citationAlert, citationRate } from './geo';
 import { hasMetricsForDate } from './metrics-repo';
 import {
   buildFeishuMessage,
@@ -248,6 +251,56 @@ export async function collectCandidates(now = new Date()): Promise<Candidate[]> 
     }
   } catch (err) {
     console.error('[notify] 检查 GEO 告警失败（跳过该类通知）', err);
+  }
+
+  // 4) GEO 引用率异常告警（M6 探测：最近一日引用率环比下滑 ≥15 个百分点，或低于 30% 警戒线）
+  try {
+    const daily = await db
+      .select({
+        runDate: geoProbes.runDate,
+        total: sql<number>`count(*)::int`,
+        cited: sql<number>`sum(case when ${geoProbes.cited} then 1 else 0 end)::int`,
+      })
+      .from(geoProbes)
+      .groupBy(geoProbes.runDate)
+      .orderBy(desc(geoProbes.runDate))
+      .limit(4);
+    if (daily.length > 0) {
+      const cur = {
+        runDate: daily[0].runDate,
+        total: Number(daily[0].total) || 0,
+        cited: Number(daily[0].cited) || 0,
+      };
+      const curRate = citationRate(cur.cited, cur.total);
+      const prev =
+        daily.length > 1
+          ? {
+              runDate: daily[1].runDate,
+              total: Number(daily[1].total) || 0,
+              cited: Number(daily[1].cited) || 0,
+            }
+          : null;
+      const prevRate = prev ? citationRate(prev.cited, prev.total) : null;
+      const alert = citationAlert(
+        { rate: curRate, total: cur.total },
+        prevRate === null ? null : { rate: prevRate }
+      );
+      if (alert) {
+        out.push({
+          kind: 'geo_citation',
+          level: alert.level,
+          title: `GEO 引用率异常：${curRate}%（${cur.runDate}）`,
+          body: `${alert.reason}。当日共 ${cur.total} 次探测、被引用 ${cur.cited} 次${
+            prev && prevRate !== null ? `（上一探测日 ${prev.runDate} 为 ${prevRate}%）` : ''
+          }。到 GEO 监测中心查看未命中问法与同名干扰。`,
+          link: '/console/geo',
+          entryId: null,
+          dedupeKey: `geo_citation:${cur.runDate}:${curRate}`,
+        });
+      }
+    }
+  } catch (err) {
+    console.error('[notify] 检查 GEO 引用率异常失败（跳过该类通知）', err);
   }
 
   return out;

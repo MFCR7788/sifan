@@ -8,7 +8,7 @@ import { getConsoleModule } from '@/lib/console/modules';
  * 页面级鉴权：ops 及以上；数据级鉴权由 /api/console/content/metrics* 再校验。
  */
 export default async function ImportModulePage() {
-  await requireConsolePage('ops');
+  await requireConsolePage('ops', '/console', '/import');
   const mod = getConsoleModule('/import');
 
   return (

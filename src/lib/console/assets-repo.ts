@@ -38,16 +38,28 @@ export async function listAssets(opts: {
     conds.push(sql`${contentAssets.tags} @> ${JSON.stringify([opts.tag])}::jsonb`);
   }
   if (opts.q?.trim()) {
-    const kw = `%${opts.q.trim().replace(/[%_]/g, '')}%`;
-    conds.push(
-      or(
-        ilike(contentAssets.title, kw),
-        ilike(contentAssets.note, kw),
-        ilike(contentAssets.product, kw),
-        ilike(contentAssets.scene, kw),
-        sql`${contentAssets.tags}::text ILIKE ${kw}`
-      )
-    );
+    // M3 全文检索：按空格拆词，每个词都要命中（词内命中任一字段即可）
+    // 检索字段覆盖 标题/备注/产品/颜色/场景/标签/原文件名(存 note)/URL —— 多词 = 求交集
+    const tokens = opts.q
+      .trim()
+      .split(/\s+/)
+      .map((t) => t.replace(/[%_]/g, ''))
+      .filter(Boolean)
+      .slice(0, 6);
+    for (const t of tokens) {
+      const kw = `%${t}%`;
+      conds.push(
+        or(
+          ilike(contentAssets.title, kw),
+          ilike(contentAssets.note, kw),
+          ilike(contentAssets.product, kw),
+          ilike(contentAssets.color, kw),
+          ilike(contentAssets.scene, kw),
+          ilike(contentAssets.url, kw),
+          sql`${contentAssets.tags}::text ILIKE ${kw}`
+        )
+      );
+    }
   }
   const where = conds.length ? and(...conds) : undefined;
 

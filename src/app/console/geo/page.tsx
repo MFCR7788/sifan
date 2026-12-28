@@ -1,16 +1,24 @@
 import GeoAudit from '@/components/console/GeoAudit';
+import GeoMonitor from '@/components/console/GeoMonitor';
 import { requireConsolePage } from '@/lib/console/guard';
 
 /**
  * M6 · GEO 监测中心（服务端守卫）
  *
- * 本轮交付：官网页面体检看板（M6-2 引用率矩阵的前置能力）——
- * 按 GEO 8 项 Checklist 扫描官网真实页面，判定逻辑与 2026-10 的
- * geo_check.py 完全一致（已移植为 src/lib/geo/checklist.ts）。
- *
- * 待接：M6-1 每日自动探测 / M6-3 趋势追踪 / M6-4 未命中问法 / M6-6 关键词库
+ * 两块能力：
+ *   1. 官网页面体检看板（GeoAudit）——按 GEO 8 项 Checklist 扫描官网真实页面
+ *   2. 引用率监测（GeoMonitor）——问法库 × AI 平台探测、引用率矩阵 / 趋势 /
+ *      未命中问法 / 同名干扰 / 手工录入 / 自动探测 / 实时探针
  */
 export default async function GeoModulePage() {
-  await requireConsolePage('ops');
-  return <GeoAudit />;
+  await requireConsolePage('ops', '/console', '/geo');
+  return (
+    <div className="space-y-8">
+      <GeoAudit />
+      <div>
+        <h3 className="mb-3 text-base font-semibold text-gray-900">AI 引擎引用率监测</h3>
+        <GeoMonitor />
+      </div>
+    </div>
+  );
 }

@@ -34,6 +34,8 @@ export async function GET(request: NextRequest) {
       id: guard.user.id,
       name: guard.user.name,
       role: guard.user.role,
+      roleKey: guard.user.roleKey,
+      modules: guard.user.modules,
     },
   });
 }

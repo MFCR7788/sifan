@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyToken } from './auth';
 import { userManager } from '@/storage/database/userManager';
-import { normalizeRole, roleSatisfies, type UserRole } from './roles';
+import { roleSatisfies, type UserRole } from './roles';
+import { resolveAccess, modulesForApiPath, moduleAllowed } from './console/permissions';
 
 /**
  * 通用接口鉴权
@@ -24,8 +25,12 @@ export interface AuthedUser {
   phone: string;
   email?: string | null;
   isAdmin: boolean;
-  /** 角色（admin / ops / member） */
+  /** 角色（admin / ops / member，由角色级别折算） */
   role: UserRole;
+  /** 角色键（内置或自定义） */
+  roleKey: string;
+  /** 可访问模块 id 列表（M1、M2…） */
+  modules: string[];
 }
 
 /** 从请求中解析当前登录用户（不校验是否存在，仅解析身份标识） */
@@ -49,15 +54,19 @@ export async function resolveUser(
     const user = await userManager.getUserById(userId);
     if (!user) return null;
 
-    const role = normalizeRole(user.role);
+    const access = await resolveAccess(user.role, user.isAdmin, user.id);
+    const role: UserRole =
+      access.level >= 3 ? 'admin' : access.level >= 2 ? 'ops' : 'member';
 
     return {
       id: user.id,
       name: user.name,
       phone: user.phone,
       email: user.email,
-      isAdmin: !!user.isAdmin || role === 'admin',
+      isAdmin: access.isSuper,
       role,
+      roleKey: access.roleKey,
+      modules: access.modules,
     };
   } catch (error) {
     console.error('[api-auth] 解析用户异常:', error);
@@ -127,17 +136,30 @@ export async function requireOps(
   if (!guard.ok) return guard;
 
   const { user } = guard;
-  if (roleSatisfies(user.role, 'ops')) {
-    return { ok: true, user };
+  if (!roleSatisfies(user.role, 'ops')) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: '需要运营及以上角色' },
+        { status: 403 }
+      ),
+    };
   }
 
-  return {
-    ok: false,
-    response: NextResponse.json(
-      { error: '需要运营及以上角色' },
-      { status: 403 }
-    ),
-  };
+  // 模块级校验（M8 权限管理）：同一套「角色 → 模块清单」在接口层再判一次。
+  // 前端隐藏菜单只是体验层，接口才是边界。
+  const need = modulesForApiPath(request.nextUrl.pathname);
+  if (need && !need.some((m) => moduleAllowed(user.modules, m))) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: `当前角色（${user.roleKey}）未开通该模块权限，请联系管理员在「权限管理」中授权` },
+        { status: 403 }
+      ),
+    };
+  }
+
+  return { ok: true, user };
 }
 
 /** 守卫：中台管理员接口（角色与平台账号管理） */

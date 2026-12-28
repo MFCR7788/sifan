@@ -8,6 +8,7 @@ import {
   type EntryStatus,
 } from '@/lib/console/content-status';
 import type { WeekView } from '@/lib/console/content-repo';
+import { EVENT_TYPE_CLASS, type CalendarEvent } from '@/lib/console/calendar-events';
 import EntryPanel from './EntryPanel';
 import BatchSchedulePanel from './BatchSchedulePanel';
 
@@ -41,6 +42,9 @@ export default function ScheduleBoard({ initialStart }: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [cloneBusy, setCloneBusy] = useState(false);
+  const [cloneMsg, setCloneMsg] = useState('');
 
   const load = useCallback(async (s?: string) => {
     setLoading(true);
@@ -61,6 +65,55 @@ export default function ScheduleBoard({ initialStart }: Props) {
   useEffect(() => {
     load(start);
   }, [start, load]);
+
+  // M1-7 节假日与营销节点（按当前周区间拉取）
+  useEffect(() => {
+    if (!data) return;
+    let alive = true;
+    fetch(`/api/console/content/calendar?from=${data.weekStart}&to=${data.weekEnd}`, {
+      cache: 'no-store',
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (alive && j?.events) setEvents(j.events as CalendarEvent[]);
+      })
+      .catch(() => {
+        /* 日历加载失败不影响排期主流程 */
+      });
+    return () => {
+      alive = false;
+    };
+  }, [data]);
+
+  const eventsByDate = useMemo(() => {
+    const m = new Map<string, CalendarEvent[]>();
+    events.forEach((e) => {
+      const arr = m.get(e.date) ?? [];
+      arr.push(e);
+      m.set(e.date, arr);
+    });
+    return m;
+  }, [events]);
+
+  async function cloneToNextWeek(entryId: string, targetWeekStart: string) {
+    setCloneBusy(true);
+    setCloneMsg('');
+    try {
+      const res = await fetch(`/api/console/content/entries/${entryId}/clone`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ weekStart: targetWeekStart }),
+      });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j?.error || '克隆失败');
+      setCloneMsg(`已克隆到 ${targetWeekStart} 这一周（草稿）`);
+      await load(start);
+    } catch (e) {
+      setCloneMsg(e instanceof Error ? `克隆失败：${e.message}` : '克隆失败');
+    } finally {
+      setCloneBusy(false);
+    }
+  }
 
   const entryMap = useMemo(() => {
     const m = new Map<string, WeekView['entries'][number]>();
@@ -232,6 +285,15 @@ export default function ScheduleBoard({ initialStart }: Props) {
                     >
                       {d.date.slice(5)}
                     </span>
+                    {(eventsByDate.get(d.date) ?? []).map((ev) => (
+                      <span
+                        key={ev.name}
+                        title={ev.tip || ev.name}
+                        className={`mt-1 inline-block rounded border px-1.5 py-0.5 text-[0.56rem] leading-tight ${EVENT_TYPE_CLASS[ev.type]}`}
+                      >
+                        {ev.name}
+                      </span>
+                    ))}
                   </th>
                 ))}
               </tr>
@@ -332,6 +394,18 @@ export default function ScheduleBoard({ initialStart }: Props) {
             >
               关闭
             </button>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => cloneToNextWeek(active.id, data.nav.next)}
+              disabled={cloneBusy}
+              className="rounded-full border border-gray-300 px-3 py-1 text-xs text-gray-700 transition-colors hover:border-gray-900 disabled:opacity-50"
+              title="沿用本条目的周内星期与时间，复制到下一周（草稿状态）"
+            >
+              {cloneBusy ? '克隆中…' : `克隆到下周（${data.nav.next.slice(5)} 起）`}
+            </button>
+            {cloneMsg && <span className="text-xs text-gray-500">{cloneMsg}</span>}
           </div>
           <dl className="mt-4 grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
             {[

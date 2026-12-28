@@ -796,3 +796,174 @@ export type ContentScheduleTemplate = typeof contentScheduleTemplates.$inferSele
 export type ConsoleNotification = typeof consoleNotifications.$inferSelect
 export type ContentMetricsDaily = typeof contentMetricsDaily.$inferSelect
 export type ImportBatch = typeof importBatches.$inferSelect
+
+/**
+ * M8 权限管理 · 角色表
+ *
+ * 内置三角色（admin / ops / member）以 isSystem=true 入库，不可删除；
+ * 自定义角色可新建 / 复制 / 改名 / 删。users.role 存的就是这里的 key。
+ *   level   1=会员 2=运营 3=管理员（决定工作台与 /admin 的门槛）
+ *   modules 可访问的中台模块 id（M1、M2…），admin 恒为全部
+ */
+export const consoleRoles = pgTable("console_roles", {
+	id: varchar({ length: 36 }).default(sql`gen_random_uuid()`).primaryKey().notNull(),
+	key: varchar({ length: 20 }).notNull(),
+	name: varchar({ length: 64 }).notNull(),
+	description: text(),
+	level: integer().default(2).notNull(),
+	modules: jsonb().$type<string[]>().notNull(),
+	isSystem: boolean("is_system").default(false).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }),
+}, (table) => [
+	unique("console_roles_key_unique").on(table.key),
+]);
+
+/** M8 权限管理 · 人员例外授权（按人临时追加模块，不动角色） */
+export const consoleRoleGrants = pgTable("console_role_grants", {
+	userId: varchar("user_id", { length: 36 }).primaryKey().notNull(),
+	extraModules: jsonb("extra_modules").$type<string[]>().notNull(),
+	note: text(),
+	updatedBy: varchar("updated_by", { length: 36 }),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+});
+
+/** M8 权限管理 · 变更审计（旧值 / 新值快照） */
+export const consoleAuditLogs = pgTable("console_audit_logs", {
+	id: varchar({ length: 36 }).default(sql`gen_random_uuid()`).primaryKey().notNull(),
+	actorId: varchar("actor_id", { length: 36 }),
+	actorName: varchar("actor_name", { length: 100 }),
+	/** role.create / role.update / role.delete / grant.set / template.update / brand.update … */
+	action: varchar({ length: 64 }).notNull(),
+	/** 被操作对象描述，如「角色：内容运营」 */
+	target: varchar({ length: 200 }),
+	before: jsonb().$type<unknown>(),
+	after: jsonb().$type<unknown>(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+}, (table) => [
+	index("console_audit_logs_created_at_idx").using("btree", table.createdAt.desc().nullsLast().op("timestamptz_ops")),
+]);
+
+/**
+ * M8 权限管理 · 平台模板配置（每个平台一份规格，M2 适配引擎读它）
+ * 空值表示沿用 platforms.ts 的默认 spec。
+ */
+export const platformTemplates = pgTable("platform_templates", {
+	platform: varchar({ length: 32 }).primaryKey().notNull(),
+	titleMax: integer("title_max"),
+	bodyMax: integer("body_max"),
+	hashtagMax: integer("hashtag_max"),
+	imageSpec: varchar("image_spec", { length: 200 }),
+	notes: text(),
+	updatedBy: varchar("updated_by", { length: 36 }),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+});
+
+/** M2-8 品牌变量库（{{key}} 在母版拼文 / 平台适配时替换） */
+export const brandVariables = pgTable("brand_variables", {
+	key: varchar({ length: 64 }).primaryKey().notNull(),
+	label: varchar({ length: 100 }).notNull(),
+	value: text().notNull(),
+	category: varchar({ length: 40 }).default('通用').notNull(),
+	sort: integer().default(0).notNull(),
+	updatedBy: varchar("updated_by", { length: 36 }),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+});
+
+/** M3 素材包（把常用素材打成一组，挂到条目时一次引用） */
+export const assetPacks = pgTable("asset_packs", {
+	id: varchar({ length: 36 }).default(sql`gen_random_uuid()`).primaryKey().notNull(),
+	name: varchar({ length: 100 }).notNull(),
+	description: text(),
+	assetIds: jsonb("asset_ids").$type<string[]>().notNull(),
+	createdBy: varchar("created_by", { length: 36 }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }),
+}, (table) => [
+	index("asset_packs_created_at_idx").using("btree", table.createdAt.desc().nullsLast().op("timestamptz_ops")),
+]);
+
+/** M10 客户裂变 · 分享短链（带渠道参数，跳 /r/<code> 记访问再 302 到目标） */
+export const referralLinks = pgTable("referral_links", {
+	id: varchar({ length: 36 }).default(sql`gen_random_uuid()`).primaryKey().notNull(),
+	code: varchar({ length: 16 }).notNull(),
+	entryId: varchar("entry_id", { length: 36 }),
+	platform: varchar({ length: 32 }),
+	/** 渠道：staff=员工转发 / customer=客户转介绍 / store=门店物料 */
+	channel: varchar({ length: 32 }).default('staff').notNull(),
+	title: varchar({ length: 200 }).notNull(),
+	targetUrl: varchar("target_url", { length: 500 }).notNull(),
+	createdBy: varchar("created_by", { length: 36 }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+}, (table) => [
+	unique("referral_links_code_unique").on(table.code),
+	index("referral_links_created_at_idx").using("btree", table.createdAt.desc().nullsLast().op("timestamptz_ops")),
+]);
+
+/** M10 客户裂变 · 访问事件（每次扫码/点击记一条，统计来源与去重访客） */
+export const referralEvents = pgTable("referral_events", {
+	id: varchar({ length: 36 }).default(sql`gen_random_uuid()`).primaryKey().notNull(),
+	linkId: varchar("link_id", { length: 36 }).notNull(),
+	/** 访客指纹（IP+UA 的 hash，不存明文 IP） */
+	visitorKey: varchar("visitor_key", { length: 64 }),
+	ua: varchar({ length: 300 }),
+	referer: varchar("referer", { length: 300 }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+}, (table) => [
+	index("referral_events_link_id_idx").using("btree", table.linkId.asc().nullsLast().op("text_ops")),
+	index("referral_events_created_at_idx").using("btree", table.createdAt.desc().nullsLast().op("timestamptz_ops")),
+	foreignKey({
+		columns: [table.linkId],
+		foreignColumns: [referralLinks.id],
+		name: "referral_events_link_id_referral_links_id_fk",
+	}).onDelete("cascade"),
+]);
+
+/** M6 GEO 监测 · 问法关键词库（每日探测的问题清单） */
+export const geoKeywords = pgTable("geo_keywords", {
+	id: varchar({ length: 36 }).default(sql`gen_random_uuid()`).primaryKey().notNull(),
+	keyword: varchar({ length: 200 }).notNull(),
+	/** 分组：品牌词 / 品类词 / 加盟词 / 竞品词 */
+	category: varchar({ length: 40 }).default('品类词').notNull(),
+	weight: integer().default(1).notNull(),
+	isActive: boolean("is_active").default(true).notNull(),
+	createdBy: varchar("created_by", { length: 36 }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }),
+}, (table) => [
+	unique("geo_keywords_keyword_unique").on(table.keyword),
+]);
+
+/** M6 GEO 监测 · 探测结果（一次 run × 问法 × 平台 = 一行） */
+export const geoProbes = pgTable("geo_probes", {
+	id: varchar({ length: 36 }).default(sql`gen_random_uuid()`).primaryKey().notNull(),
+	runId: varchar("run_id", { length: 36 }).notNull(),
+	runDate: date("run_date", { mode: "string" }).notNull(),
+	keyword: varchar({ length: 200 }).notNull(),
+	/** 被问的 AI 平台：deepseek / doubao / kimi / yuanbao / minimax … */
+	platform: varchar({ length: 32 }).notNull(),
+	model: varchar({ length: 64 }),
+	answer: text(),
+	/** 回答中是否引用/提及路耐 */
+	cited: boolean().default(false).notNull(),
+	/** 提及到的竞品/同名品牌名 */
+	competitors: jsonb().$type<string[]>(),
+	/** 是否出现同名干扰（路耐汽车科技 / Lunai Bioworks 等） */
+	confused: boolean().default(false).notNull(),
+	latencyMs: integer("latency_ms"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+}, (table) => [
+	index("geo_probes_run_date_idx").using("btree", table.runDate.desc().nullsLast().op("date_ops")),
+	index("geo_probes_keyword_idx").using("btree", table.keyword.asc().nullsLast().op("text_ops")),
+]);
+
+export type ConsoleRole = typeof consoleRoles.$inferSelect
+export type ConsoleRoleGrant = typeof consoleRoleGrants.$inferSelect
+export type ConsoleAuditLog = typeof consoleAuditLogs.$inferSelect
+export type PlatformTemplate = typeof platformTemplates.$inferSelect
+export type BrandVariable = typeof brandVariables.$inferSelect
+export type AssetPack = typeof assetPacks.$inferSelect
+export type ReferralLink = typeof referralLinks.$inferSelect
+export type ReferralEvent = typeof referralEvents.$inferSelect
+export type GeoKeyword = typeof geoKeywords.$inferSelect
+export type GeoProbe = typeof geoProbes.$inferSelect

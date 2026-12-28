@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { userManager } from '@/storage/database/userManager';
+import { resolveAccess } from '@/lib/console/permissions';
 
 /**
  * 获取当前登录用户
@@ -51,7 +52,19 @@ export async function GET(request: NextRequest) {
 			return NextResponse.json({ error: '用户不存在' }, { status: 404 });
 		}
 
-		return NextResponse.json({ user });
+		// 自定义角色（M8 权限管理）：把角色键折算成前端认识的三档角色，
+		// 同时把原始键与显示名一并返回，工作台按级别、中台按模块清单授权。
+		const access = await resolveAccess(user.role, user.isAdmin, user.id);
+		const resolvedRole = access.level >= 3 ? 'admin' : access.level >= 2 ? 'ops' : 'member';
+		return NextResponse.json({
+			user: {
+				...user,
+				role: resolvedRole,
+				roleKey: access.roleKey,
+				roleName: access.roleName,
+				modules: access.modules,
+			},
+		});
 	} catch (error: unknown) {
 		console.error('Get user error:', error);
 

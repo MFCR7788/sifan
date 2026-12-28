@@ -18,6 +18,7 @@ export type NotifyKind =
   | 'publish_failed'
   | 'import_missing'
   | 'geo_alert'
+  | 'geo_citation'
   | 'test';
 
 export const NOTIFY_KIND_META: Record<NotifyKind, { label: string; level: 'info' | 'warn' | 'danger' }> = {
@@ -25,7 +26,8 @@ export const NOTIFY_KIND_META: Record<NotifyKind, { label: string; level: 'info'
   overdue: { label: '过点未发', level: 'warn' },
   publish_failed: { label: '发布失败', level: 'danger' },
   import_missing: { label: '数据未导入', level: 'info' },
-  geo_alert: { label: 'GEO 告警', level: 'danger' },
+  geo_alert: { label: 'GEO 低分', level: 'danger' },
+  geo_citation: { label: 'GEO 引用率异常', level: 'warn' },
   test: { label: '测试', level: 'info' },
 };
 

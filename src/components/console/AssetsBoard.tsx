@@ -11,11 +11,11 @@ import { ENTRY_STATUS_META, type EntryStatus } from '@/lib/console/content-statu
  *   1. 上传文件（≤20MB，图片 / mp4 / mov / webm / pdf）→ 落盘，按 id 取文件
  *   2. 外链登记（已有图片地址，如官网 /assets 图库）
  *
- * 能力：标题 / 产品 / 颜色 / 场景 / 平台 / 标签 / 备注 多条件检索；
+ * 能力：标题 / 产品 / 颜色 / 场景 / 平台 / 标签 / 备注 多词全文检索；
+ *       智能分类预填（按文件名规则打标）、素材包（成组引用）、
  *       素材挂到内容条目（写入 content_entries.mediaIds）并做引用反查。
  *
- * 不做的事：智能分类（AI 打标）与 OCR 全文检索没有做 —— 检索范围是
- * 标题 / 备注 / 产品 / 场景 / 标签，够 5 人团队用。
+ * 智能分类为本地规则引擎（关键词表，不调用外部模型）；OCR 未做。
  */
 
 interface Asset {
@@ -52,6 +52,25 @@ interface EntryOption {
   masterTitle: string | null;
   plannedAt: string | null;
   status: string;
+}
+
+interface AssetPackItem {
+  id: string;
+  name: string;
+  description: string | null;
+  assetIds: string[];
+  createdAt: string;
+  assets: { id: string; title: string; kind: string }[];
+}
+
+interface Suggest {
+  kind: string;
+  product: string;
+  color: string;
+  scene: string;
+  platform: string;
+  tags: string[];
+  hits: string[];
 }
 
 const FIELD =
@@ -117,6 +136,14 @@ export default function AssetsBoard() {
   const [entries, setEntries] = useState<EntryOption[]>([]);
   const [attachTo, setAttachTo] = useState('');
 
+  // 智能分类预填提示
+  const [suggestNote, setSuggestNote] = useState('');
+  // 素材包
+  const [selected, setSelected] = useState<string[]>([]);
+  const [packs, setPacks] = useState<AssetPackItem[]>([]);
+  const [packName, setPackName] = useState('');
+  const [packDesc, setPackDesc] = useState('');
+
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -139,6 +166,103 @@ export default function AssetsBoard() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const loadPacks = useCallback(async () => {
+    try {
+      const res = await fetch('/api/console/content/asset-packs', { cache: 'no-store' });
+      const json = await res.json();
+      if (res.ok) setPacks(json.packs ?? []);
+    } catch {
+      /* 素材包加载失败不影响素材浏览 */
+    }
+  }, []);
+
+  useEffect(() => {
+    loadPacks();
+  }, [loadPacks]);
+
+  /** M3 智能分类（规则打标）：按文件名/标题预填产品/颜色/场景/平台/标签 */
+  async function runSuggest(filename: string, title: string) {
+    if (!filename && !title) return;
+    try {
+      const sp = new URLSearchParams();
+      if (filename) sp.set('filename', filename);
+      if (title) sp.set('title', title);
+      const res = await fetch(`/api/console/content/assets/suggest?${sp.toString()}`, {
+        cache: 'no-store',
+      });
+      const json = await res.json();
+      if (!res.ok || !json.suggestion) return;
+      const s = json.suggestion as Suggest;
+      setForm((prev) => ({
+        ...prev,
+        product: prev.product || s.product,
+        color: prev.color || s.color,
+        scene: prev.scene || s.scene,
+        platform: prev.platform || s.platform,
+        tags: prev.tags || s.tags.join(' '),
+      }));
+      setSuggestNote(
+        s.hits.length
+          ? `智能预填命中：${s.hits.join('、')}（判定为${s.kind}），字段可继续修改`
+          : '智能预填未命中关键词，请手动填写'
+      );
+    } catch {
+      /* 预填失败不影响手动填写 */
+    }
+  }
+
+  function toggleSelect(id: string) {
+    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  async function createPack() {
+    if (!packName.trim()) {
+      setNotice('素材包名称必填');
+      return;
+    }
+    if (selected.length === 0) {
+      setNotice('先勾选要打包的素材（在素材卡片顶部「加入素材包」）');
+      return;
+    }
+    setBusy('pack');
+    setNotice('');
+    try {
+      const res = await fetch('/api/console/content/asset-packs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: packName.trim(),
+          description: packDesc.trim() || null,
+          assetIds: selected,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || '创建素材包失败');
+      setNotice(`素材包「${json.pack?.name ?? packName}」已保存（${selected.length} 个素材）`);
+      setPackName('');
+      setPackDesc('');
+      setSelected([]);
+      await loadPacks();
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : '创建素材包失败');
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function removePack(id: string, name: string) {
+    if (!window.confirm(`删除素材包「${name}」？素材本身不会被删除。`)) return;
+    try {
+      const res = await fetch(`/api/console/content/asset-packs/${id}`, { method: 'DELETE' });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || '删除失败');
+      setNotice(`已删除素材包「${name}」`);
+      await loadPacks();
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : '删除失败');
+    }
+  }
 
   const loadEntries = useCallback(async () => {
     try {
@@ -380,7 +504,11 @@ export default function AssetsBoard() {
                 id="asset-file"
                 type="file"
                 accept="image/*,video/mp4,video/quicktime,video/webm,application/pdf"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                onChange={(e) => {
+                  const f = e.target.files?.[0] ?? null;
+                  setFile(f);
+                  if (f) void runSuggest(f.name, form.title);
+                }}
                 className="mt-1 block w-full rounded-lg border border-gray-200 px-3 py-1.5 text-xs file:mr-3 file:rounded-full file:border-0 file:bg-gray-900 file:px-3 file:py-1 file:text-xs file:text-white"
               />
             </label>
@@ -465,7 +593,7 @@ export default function AssetsBoard() {
             />
           </label>
         </div>
-        <div className="mt-4">
+        <div className="mt-4 flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={mode === 'upload' ? submitUpload : submitUrl}
@@ -478,7 +606,89 @@ export default function AssetsBoard() {
                 ? '上传入库'
                 : '登记外链'}
           </button>
+          <button
+            type="button"
+            onClick={() => void runSuggest(file?.name ?? '', form.title)}
+            className="rounded-full border border-gray-200 px-4 py-1.5 text-xs text-gray-700 transition-colors hover:border-gray-900"
+          >
+            智能预填分类
+          </button>
+          {suggestNote && <span className="text-[0.68rem] text-gray-500">{suggestNote}</span>}
         </div>
+      </section>
+
+      {/* M3 素材包 */}
+      <section className="rounded-xl border border-gray-200 bg-white p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h4 className="text-base font-semibold text-gray-900">素材包</h4>
+            <p className="mt-1 text-xs text-gray-500">
+              把同一组常用素材（如「星野主图 9 张」）打成包，选中 {selected.length} 个素材后填入名称保存
+            </p>
+          </div>
+          {selected.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSelected([])}
+              className="text-xs text-gray-500 underline hover:text-gray-900"
+            >
+              清空已选（{selected.length}）
+            </button>
+          )}
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <input
+            value={packName}
+            onChange={(e) => setPackName(e.target.value)}
+            placeholder="素材包名称，如 星野冲锋衣主图包"
+            aria-label="素材包名称"
+            className="min-w-[200px] flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+          />
+          <input
+            value={packDesc}
+            onChange={(e) => setPackDesc(e.target.value)}
+            placeholder="说明（可空）"
+            aria-label="素材包说明"
+            className="min-w-[160px] flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
+          />
+          <button
+            type="button"
+            onClick={createPack}
+            disabled={busy === 'pack'}
+            className="rounded-full bg-gray-900 px-5 py-2 text-sm text-white transition-opacity hover:opacity-85 disabled:opacity-40"
+          >
+            {busy === 'pack' ? '保存中…' : `存为素材包（${selected.length}）`}
+          </button>
+        </div>
+        {packs.length === 0 ? (
+          <p className="mt-4 text-xs text-gray-400">还没有素材包。在下方素材卡片勾选「加入素材包」后保存。</p>
+        ) : (
+          <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {packs.map((p) => (
+              <div key={p.id} className="rounded-lg border border-gray-100 bg-gray-50/60 p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-medium text-gray-900">{p.name}</p>
+                    <p className="text-[0.62rem] text-gray-400">
+                      {p.assets.length} 个素材 · {fmtTime(p.createdAt)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void removePack(p.id, p.name)}
+                    className="text-[0.65rem] text-gray-400 hover:text-red-600"
+                  >
+                    删除
+                  </button>
+                </div>
+                {p.description && <p className="mt-1 text-xs text-gray-600">{p.description}</p>}
+                <p className="mt-1.5 line-clamp-2 text-[0.65rem] text-gray-500">
+                  {p.assets.map((x) => x.title).join('、')}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* 检索 + 列表 */}
@@ -534,6 +744,18 @@ export default function AssetsBoard() {
                   openId === a.id ? 'border-gray-900' : 'border-gray-200 hover:border-gray-400'
                 }`}
               >
+                <label
+                  className="flex items-center gap-1.5 border-b border-gray-100 px-2.5 py-1.5 text-[0.62rem] text-gray-500"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <input
+                    type="checkbox"
+                    checked={selected.includes(a.id)}
+                    onChange={() => toggleSelect(a.id)}
+                    aria-label={`选择素材 ${a.title}`}
+                  />
+                  加入素材包
+                </label>
                 <div className="flex h-28 items-center justify-center overflow-hidden bg-gray-50">
                   {a.kind === 'image' ? (
                     // eslint-disable-next-line @next/next/no-img-element

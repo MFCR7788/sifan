@@ -11,7 +11,7 @@ import { requireConsolePage } from '@/lib/console/guard';
  * 待接：M2-2 平台适配引擎（按平台规格改写）/ M2-4 AI 生成初稿 / M2-7 素材拖拽
  */
 export default async function StudioModulePage() {
-  await requireConsolePage('ops');
+  await requireConsolePage('ops', '/console', '/studio');
   return (
     <div className="space-y-6">
       <section className="rounded-xl border border-gray-200 bg-white p-7">

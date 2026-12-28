@@ -11,7 +11,7 @@ import { requireConsolePage } from '@/lib/console/guard';
  * 待接：M1-6 内容复用 / M1-7 节假日日历
  */
 export default async function ScheduleModulePage() {
-  await requireConsolePage('ops');
+  await requireConsolePage('ops', '/console', '/schedule');
   return (
     <div className="space-y-6">
       <section className="rounded-xl border border-gray-200 bg-white p-7">

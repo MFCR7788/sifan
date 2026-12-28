@@ -8,7 +8,7 @@ import { getConsoleModule } from '@/lib/console/modules';
  * 页面级鉴权：ops 及以上；数据级鉴权由 /api/console/content/assets* 再校验一次。
  */
 export default async function AssetsModulePage() {
-  await requireConsolePage('ops');
+  await requireConsolePage('ops', '/console', '/assets');
   const mod = getConsoleModule('/assets');
 
   return (

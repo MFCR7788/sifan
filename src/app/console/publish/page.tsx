@@ -9,7 +9,7 @@ import { getConsoleModule } from '@/lib/console/modules';
  * 与 /api/console/content/accounts 再校验一次。
  */
 export default async function PublishModulePage() {
-  await requireConsolePage('ops');
+  await requireConsolePage('ops', '/console', '/publish');
   const mod = getConsoleModule('/publish');
 
   return (

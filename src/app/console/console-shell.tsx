@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { roleSatisfies, type UserRole } from '@/lib/roles';
 import { CONSOLE_GROUPS, CONSOLE_MODULES } from '@/lib/console/modules';
+import { moduleAllowed } from '@/lib/console/access';
 import type { ConsoleViewer } from '@/lib/console/guard';
 
 /**
@@ -24,17 +24,12 @@ export default function ConsoleShell({
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
-  const effectiveRole: UserRole | null = viewer.isAdmin
-    ? 'admin'
-    : viewer.role ?? (viewer ? 'member' : null);
-
-  /** 菜单按角色过滤 */
+  /** 菜单按「角色 → 模块清单」过滤（M8 权限管理；自定义角色同样生效） */
   const visibleModules = CONSOLE_MODULES.filter((m) =>
-    roleSatisfies(effectiveRole, m.requiredRole)
+    moduleAllowed(viewer.modules ?? [], m.id)
   );
 
-  const roleLabel =
-    effectiveRole === 'admin' ? '管理员' : effectiveRole === 'ops' ? '运营' : '会员';
+  const roleLabel = viewer.roleName || '成员';
 
   return (
     <div className="min-h-screen bg-gray-50">

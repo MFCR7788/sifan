@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { roleSatisfies } from '@/lib/roles';
+import { moduleAllowed } from '@/lib/console/access';
 import {
   CONSOLE_GROUPS,
   CONSOLE_MODULES,
@@ -37,11 +37,8 @@ const PHASE_META: Record<
 
 export default async function ConsoleHome() {
   const viewer = await requireConsolePage('ops');
-  const effectiveRole = viewer.isAdmin ? 'admin' : viewer.role;
 
-  const visible = CONSOLE_MODULES.filter((m) =>
-    roleSatisfies(effectiveRole, m.requiredRole)
-  );
+  const visible = CONSOLE_MODULES.filter((m) => moduleAllowed(viewer.modules, m.id));
 
   const skeletonCount = visible.filter((m) => m.phase === 'skeleton').length;
   const activeCount = visible.filter((m) => m.phase === 'active').length;
