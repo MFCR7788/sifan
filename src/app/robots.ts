@@ -25,6 +25,7 @@ export default function robots(): MetadataRoute.Robots {
           '/orders/',
           '/apps',
           '/console',
+          '/console-manual',
           '/tool/',
           '/scan',
         ],

@@ -63,8 +63,9 @@ if [ "$SKIP_BUILD" -eq 0 ]; then
   fi
 
   log "打包构建产物..."
-  # kb/ 一并打入：AI 助手的知识库（招商口径 + 操作手册全文）。
-  # 必须走 next 包而不是 public/ —— public 会被 nginx 直出，任何人都能直接下载。
+  # kb/ 一并打入：AI 助手的知识库（招商口径 + 操作手册全文）+ GEO 操作手册截图（kb/console-manual/geo）。
+  # 必须走 next 包而不是 public/ —— public 会被 nginx 直出，任何人都能直接下载；
+  # 手册截图是内部经营界面，只能经鉴权路由 /api/console/manual/shot/:file 读取。
   tar -czf /tmp/sifan-next.tar.gz --exclude='.next/cache' --exclude='.next/trace' \
       --exclude='.next/types' --exclude='.next/typescript' .next kb
 
@@ -182,6 +183,12 @@ if [ ! -f kb/knowledge.json ]; then
   exit 1
 fi
 echo "[服务器] ✓ 知识库已就位（\$(wc -c < kb/knowledge.json) 字节）"
+# 操作手册截图同样随 next 包上服务器（不经 public / nginx），缺了只告警不中止（页面仍可打开，仅截图 404）
+if [ -d kb/console-manual/geo ]; then
+  echo "[服务器] ✓ 手册截图已就位（\$(find kb/console-manual/geo -name '*.png' | wc -l | tr -d ' ') 张）"
+else
+  echo "[服务器] ⚠ 未发现 kb/console-manual/geo（操作手册页面截图将 404）"
+fi
 # public 包必须能完整解出（含 brand 目录），否则清空重来，避免新旧混合
 rm -rf public
 tar -xzf /tmp/sifan-public.tar.gz

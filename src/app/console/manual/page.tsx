@@ -9,11 +9,16 @@ import { GEO_PLATFORMS, GEO_CATEGORIES, COMPETITOR_BRANDS } from '@/lib/console/
  * 内容中台 · 操作手册（GEO 监测 M6）
  *
  * 左侧菜单「帮助 → 操作手册」进入。
- * 说明文档是静态内容（服务端渲染），不写库；截图放在 public/console-manual/geo/。
+ * 说明文档是静态内容（服务端渲染），不写库。
+ *
+ * 截图（2026-12-29 安全整改）：截图是内部经营界面（GEO 评分规则、词库权重、引用率、
+ * 探测模型配置），**不放 public/**（nginx 无鉴权直出）——文件放 kb/console-manual/geo/
+ * （不入库，随部署包上服务器），只能经鉴权路由 /api/console/manual/shot/:file 读取
+ * （requireOps：未登录 401、非运营 403）。
  * 截图取自测试数据下的真实界面（文中已注明「示例数据」）。
  */
 
-const SHOT_DIR = '/console-manual/geo';
+const SHOT_DIR = '/api/console/manual/shot';
 
 /* ----------------------------- 基础排版组件 ----------------------------- */
 
@@ -32,13 +37,14 @@ function Figure({
 }) {
   return (
     <figure className="my-4 overflow-hidden rounded-xl border border-gray-200 bg-white">
+      {/* 鉴权路由输出：next/image 优化器回源不带 cookie 会 401，故走 unoptimized 直连路由 */}
       <Image
         src={`${SHOT_DIR}/${file}`}
         width={w}
         height={h}
         alt={alt}
         className="h-auto w-full"
-        sizes="(max-width: 1024px) 100vw, 860px"
+        unoptimized
       />
       <figcaption className="border-t border-gray-100 bg-gray-50 px-4 py-2 text-xs leading-relaxed text-gray-500">
         {caption}
