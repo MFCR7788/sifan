@@ -349,40 +349,46 @@ export async function dispatchNotifications(now = new Date()): Promise<DispatchR
 
   let sent = 0;
   let failed = 0;
-  const sentIds: string[] = [];
-  // 失败文案可能不同：按 error 分组，每组一条批量 UPDATE
-  const failedGroups = new Map<string, string[]>();
 
+  // 批内并发、批间即时落库（2026-12-29 评审整改）：
+  // 之前把所有 sent/failed 的 UPDATE 放在全部批次发完之后，进程若在第 2 批中途崩溃/重启，
+  // 前几批已发出去的通知仍留在 pending —— 下次调度会重复推送（每轮最多 10 条）。
+  // 现在每批 Promise.all 结束就立刻落库该批结果：批内按成功/失败各一条批量 UPDATE，
+  // 批间即时提交，已发的通知不会因后续崩溃而重推。
   for (let i = 0; i < pendingRows.length; i += SEND_CONCURRENCY) {
     const batch = pendingRows.slice(i, i + SEND_CONCURRENCY);
     const results = await Promise.all(
       batch.map(async (n) => ({ id: n.id, res: await sendFeishuText(cfg, buildFeishuMessage(n)) }))
     );
+
+    const batchSentIds: string[] = [];
+    // 失败文案可能不同：按 error 分组，每组一条批量 UPDATE
+    const batchFailedGroups = new Map<string, string[]>();
     for (const { id, res } of results) {
       if (res.ok) {
         sent += 1;
-        sentIds.push(id);
+        batchSentIds.push(id);
       } else {
         failed += 1;
         const key = res.error || '未知错误';
-        const list = failedGroups.get(key);
+        const list = batchFailedGroups.get(key);
         if (list) list.push(id);
-        else failedGroups.set(key, [id]);
+        else batchFailedGroups.set(key, [id]);
       }
     }
-  }
 
-  if (sentIds.length > 0) {
-    await db
-      .update(consoleNotifications)
-      .set({ feishuStatus: 'sent', feishuError: null })
-      .where(inArray(consoleNotifications.id, sentIds));
-  }
-  for (const [error, ids] of failedGroups) {
-    await db
-      .update(consoleNotifications)
-      .set({ feishuStatus: 'failed', feishuError: error })
-      .where(inArray(consoleNotifications.id, ids));
+    if (batchSentIds.length > 0) {
+      await db
+        .update(consoleNotifications)
+        .set({ feishuStatus: 'sent', feishuError: null })
+        .where(inArray(consoleNotifications.id, batchSentIds));
+    }
+    for (const [error, ids] of batchFailedGroups) {
+      await db
+        .update(consoleNotifications)
+        .set({ feishuStatus: 'failed', feishuError: error })
+        .where(inArray(consoleNotifications.id, ids));
+    }
   }
 
   const [{ c: stillPending }] = await db
