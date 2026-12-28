@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
-import { db } from '@/storage/database';
+import { getDb } from '@/storage/database';
 import { knowledgeBase } from '@/storage/database/shared/schema';
-import { eq, and, or, like, desc, sql } from 'drizzle-orm';
+import { eq, and, or, like, desc, sql, inArray } from 'drizzle-orm';
 import { LLMClient, Config } from 'coze-coding-dev-sdk';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
 
@@ -41,6 +41,7 @@ async function searchKnowledgeBase(query: string): Promise<any[]> {
 	}
 
 	// 执行查询
+	const db = await getDb();
 	const results = await db
 		.select()
 		.from(knowledgeBase)
@@ -48,14 +49,19 @@ async function searchKnowledgeBase(query: string): Promise<any[]> {
 		.orderBy(desc(knowledgeBase.priority))
 		.limit(5);
 
-	// 更新查看次数
-	for (const item of results) {
-		await db
-			.update(knowledgeBase)
-			.set({
-				viewCount: sql`${knowledgeBase.viewCount} + 1`,
-			})
-			.where(eq(knowledgeBase.id, item.id));
+	// 更新查看次数：一条 UPDATE WHERE id IN (...) 代替逐条串行写
+	if (results.length > 0) {
+		try {
+			await db
+				.update(knowledgeBase)
+				.set({
+					viewCount: sql`${knowledgeBase.viewCount} + 1`,
+				})
+				.where(inArray(knowledgeBase.id, results.map((r: { id: string }) => r.id)));
+		} catch (err) {
+			// 计数失败不影响检索结果返回
+			console.error('[chat] viewCount 批量更新失败', err);
+		}
 	}
 
 	return results;
