@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { SITE } from './site';
+import { businessMetrics } from './facts';
 
 /**
  * 页面级 SEO 元数据工厂
@@ -27,7 +28,7 @@ export const PAGE_SEO = {
   about: {
     title: `关于路耐 · 品牌沿革与母公司 | 路耐 LUNAI`,
     description:
-      '路耐 LUNAI 是浙江思杋服饰有限公司旗下主品牌。2018 年思美杋校服起家，2020 年推出魔法超人，2024 年完成品牌升级，2026 年统一为「路耐 LUNAI」主品牌（自有工厂 2014 年起投产）。覆盖校服与户外双品类，8 年品牌沉淀。',
+      `路耐 LUNAI 是浙江思杋服饰有限公司旗下主品牌。2018 年思美杋校服起家，2020 年推出魔法超人，2024 年完成品牌升级，2026 年统一为「路耐 LUNAI」主品牌（自有工厂 2014 年起投产）。覆盖校服与户外双品类，${businessMetrics.brandYears} 年品牌沉淀。`,
   },
   solution: {
     title: `运营模式 · 六大模块与柔性供应链 | 路耐 LUNAI`,

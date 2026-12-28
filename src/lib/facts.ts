@@ -60,11 +60,6 @@ export const foundingDate = {
   factoryYear: 2014,
   /** 沿革主轴（对外时间线，2026-12-28 定稿） */
   timeline: '2018 思美杋 → 2020 魔法超人 → 2024 品牌升级 → 2026 路耐 LUNAI',
-  /** 对外统一表述 */
-  statement:
-    '路耐 LUNAI 创立于 2018 年（前身思美杋校服），2020 年切入户外亲子赛道（魔法超人），2024 年完成品牌升级，2026 年统一为「路耐 LUNAI」主品牌；旗下自有工厂 2014 年起投产',
-  /** 当前首页用的是哪一个 */
-  homepageYear: 2018,
 } as const;
 
 /**
@@ -146,8 +141,11 @@ export const milestones = [
 
 /** 核心经营数据（首页 StatsBar + Schema 引用同一份，避免口径漂移） */
 export const businessMetrics = {
-  /** 品牌沉淀年限（2018 创立 → 2026 共 8 年；2026-12-28 已裁定，勿按 2014 起算） */
-  brandYears: 8,
+  /**
+   * 品牌沉淀年限：统一从创立年（foundingDate.parentCompany）推导，
+   * 不再手写「8 年」。2026-12-28 已裁定，勿按 2014 起算。
+   */
+  brandYears: new Date().getFullYear() - foundingDate.parentCompany,
   /** 双赛道市场规模表述 */
   dualTrackMarket: '校服与户外两个千亿级消费市场',
   /** 中小学生家庭覆盖 */

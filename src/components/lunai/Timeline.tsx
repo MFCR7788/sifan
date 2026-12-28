@@ -2,7 +2,7 @@
 
 import Reveal from './Reveal';
 import SectionHeading from './Section';
-import { milestones } from '@/lib/facts';
+import { milestones, businessMetrics, foundingDate } from '@/lib/facts';
 
 export default function Timeline() {
   return (
@@ -13,11 +13,11 @@ export default function Timeline() {
           eyebrow="Heritage"
           title={
             <>
-              从思美杋、魔法超人到路耐
-              <span className="text-mist/85"> · 八年一条主品牌路</span>
+              从{milestones[0].brand}、{milestones[1].brand}到路耐
+              <span className="text-mist/85"> · {businessMetrics.brandYears} 年一条主品牌路</span>
             </>
           }
-          description="每一次升级都不是另起炉灶，而是把上一阶段跑通的能力沉淀进同一个主品牌。2014 年起投产的自有三门工厂，是这条主品牌路并行的供应链起点。"
+          description={`每一次升级都不是另起炉灶，而是把上一阶段跑通的能力沉淀进同一个主品牌。${foundingDate.factoryYear} 年起投产的自有三门工厂，是这条主品牌路并行的供应链起点。`}
         />
 
         <div className="mt-16">
@@ -82,7 +82,7 @@ export default function Timeline() {
               沿革 · 每一次升级都是能力的沉淀，不是另起炉灶
             </p>
             <span className="text-xs tracking-[0.22em] text-gold/90">
-              2018 → 2026
+              {milestones[0].year} → {milestones[milestones.length - 1].year}
             </span>
           </div>
         </Reveal>

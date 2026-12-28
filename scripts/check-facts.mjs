@@ -20,6 +20,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { generateLlmsTxt } from './gen-llms.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(ROOT, 'src');
@@ -63,10 +64,11 @@ const REQUIRED_FACTS = [
   ['parentCompany', /parentCompany:\s*2018/],
   ['factoryYear', /factoryYear:\s*2014/],
   ['foundingDate.timeline', /timeline:\s*'2018 思美杋 → 2020 魔法超人 → 2024 品牌升级 → 2026 路耐 LUNAI'/],
-  ['milestones.2018', /year:\s*2018[\s\S]{0,120}思美杋/],
-  ['milestones.2020', /year:\s*2020[\s\S]{0,120}魔法超人/],
-  ['milestones.2024', /year:\s*2024[\s\S]{0,120}品牌升级/],
-  ['milestones.2026', /year:\s*2026[\s\S]{0,120}路耐 LUNAI/],
+  // 2026-12-28：milestones 收紧为「同一对象内」匹配（原来 [\s\S]{0,120} 会跨到别的节点）
+  ['milestones.2018', /year:\s*2018,\s*brand:\s*'思美杋'/],
+  ['milestones.2020', /year:\s*2020,\s*brand:\s*'魔法超人'/],
+  ['milestones.2024', /year:\s*2024,\s*brand:\s*'品牌升级'/],
+  ['milestones.2026', /year:\s*2026,\s*brand:\s*'路耐 LUNAI'/],
   ['contact.hotline', /hotline:\s*SITE\.hotline/],
   ['address.full', /full:\s*SITE\.headquarters/],
   ['address.street188', /street:\s*'滨康路188号春风集团6幢1楼'/],
@@ -104,8 +106,7 @@ const CONFLICTS = [
 for (const f of files) {
   const r = rel(f);
   if (ALLOW.some((a) => r.includes(a))) continue;
-  // 历史沿革组件允许出现旧名
-  if (r.includes('Timeline') || r.includes('about-client')) continue;
+  // 2026-12-28：不再按路径跳过 Timeline / about-client —— 沿革文案已改为从 facts 读取
 
   const src = readFileSync(f, 'utf8');
   for (const c of CONFLICTS) {
@@ -118,16 +119,32 @@ for (const f of files) {
 /** ── 2b. public/llms.txt 与源码同口径（AI 引擎直接抓这个文件） ──── */
 console.log('▸ 扫描 public/llms.txt 冲突口径');
 const llmsPath = join(ROOT, 'public/llms.txt');
-const llms = readFileSync(llmsPath, 'utf8');
-if (!llms.includes('188 号春风集团 6 幢 1 楼')) {
-  fail('public/llms.txt 地址未同步为「滨康路 188 号春风集团 6 幢 1 楼」');
+let llms = '';
+try {
+  llms = readFileSync(llmsPath, 'utf8');
+} catch {
+  fail('public/llms.txt 不存在（应由 scripts/gen-llms.mjs 从 facts.ts 生成）');
 }
-if (!llms.includes('2018 思美杋 → 2020 魔法超人 → 2024 品牌升级 → 2026 路耐 LUNAI')) {
-  fail('public/llms.txt 沿革未同步为「2018 思美杋 → 2020 魔法超人 → 2024 品牌升级 → 2026 路耐 LUNAI」');
-}
-for (const c of CONFLICTS) {
-  if (c.llmsOk) continue;
-  if (c.re.test(llms)) fail(`public/llms.txt 出现冲突值：${c.desc}`);
+if (llms) {
+  if (!llms.includes('188号春风集团6幢1楼')) {
+    fail('public/llms.txt 地址未同步为「滨康路188号春风集团6幢1楼」');
+  }
+  if (!llms.includes('2018 思美杋 → 2020 魔法超人 → 2024 品牌升级 → 2026 路耐 LUNAI')) {
+    fail('public/llms.txt 沿革未同步为「2018 思美杋 → 2020 魔法超人 → 2024 品牌升级 → 2026 路耐 LUNAI」');
+  }
+  for (const c of CONFLICTS) {
+    if (c.llmsOk) continue;
+    if (c.re.test(llms)) fail(`public/llms.txt 出现冲突值：${c.desc}`);
+  }
+  // llms.txt 必须与 facts.ts 的渲染结果逐字一致（防止双份手写再次漂移）
+  try {
+    const expected = await generateLlmsTxt();
+    if (llms !== expected) {
+      fail('public/llms.txt 与 facts.ts 生成结果不一致，请运行 npm run llms:gen');
+    }
+  } catch (err) {
+    fail(`由 facts.ts 渲染 llms.txt 失败：${err instanceof Error ? err.message : String(err)}`);
+  }
 }
 
 /** ── 3. 页面 title 必须唯一 ─────────────────────────────── */
