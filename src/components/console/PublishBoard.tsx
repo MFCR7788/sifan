@@ -233,14 +233,20 @@ export default function PublishBoard() {
       {dueSoon.length > 0 && (
         <section className="rounded-xl border border-amber-300 bg-amber-50 p-5">
           <p className="text-sm font-semibold text-amber-900">
-            ⏰ 30 分钟内有 {dueSoon.length} 条待发内容
+            ⏰ 30 分钟内有 {dueSoon.length} 条内容到点
+            {dueSoon.some((it) => it.status === 'pending_review') && (
+              <span className="ml-2 font-normal text-amber-700">
+                （其中 {dueSoon.filter((it) => it.status === 'pending_review').length} 条还没审核，先到周视图审核通过）
+              </span>
+            )}
           </p>
           <ul className="mt-2 space-y-1">
             {dueSoon.map((it) => {
               const mins = minutesUntil(it.plannedAt);
               return (
                 <li key={it.id} className="text-xs text-amber-800">
-                  {fmtTime(it.plannedAt)} · {platformLabel(it.platform)} · {it.title}
+                  {fmtTime(it.plannedAt)} · {platformLabel(it.platform)} ·{' '}
+                  {ENTRY_STATUS_META[it.status as EntryStatus]?.label ?? it.status} · {it.title}
                   {mins !== null && <span className="ml-2 font-medium">还有 {Math.max(mins, 0)} 分钟</span>}
                 </li>
               );
@@ -283,7 +289,7 @@ export default function PublishBoard() {
         <div className="mt-5 grid grid-cols-2 gap-3 border-t border-gray-100 pt-5 md:grid-cols-4">
           {[
             { k: '待处理（该发未发）', v: gate.counts.actionable, danger: gate.counts.overdue > 0 },
-            { k: '30 分钟内', v: gate.counts.dueSoon, danger: gate.counts.dueSoon > 0 },
+            { k: '30 分钟内到点', v: gate.counts.dueSoon, danger: gate.counts.dueSoon > 0 },
             { k: '已过时未发', v: gate.counts.overdue, danger: gate.counts.overdue > 0 },
             { k: '今日已发布', v: gate.counts.published },
           ].map((s) => (
