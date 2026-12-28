@@ -107,7 +107,6 @@ export default function ContactClient() {
                       alt="客服微信"
                       width={558}
                       height={562}
-                      unoptimized
                       sizes="192px"
                       className="w-48 h-auto rounded-lg border border-gray-200"
                     />

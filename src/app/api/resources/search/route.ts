@@ -42,14 +42,12 @@ export async function POST(request: NextRequest) {
         )
       );
 
-    return NextResponse.json(
-      {
-        results: keywordResults,
-        message: `找到 ${keywordResults.length} 个相关资源`
-      },
-      { headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' } }
-    );
-
+    // 2026-12-29 评审整改（P2-4）：POST 响应不被 CDN / 浏览器缓存，
+    // 之前挂的 `public, s-maxage=300` 实际不生效（反而误导排查），这里去掉。
+    return NextResponse.json({
+      results: keywordResults,
+      message: `找到 ${keywordResults.length} 个相关资源`,
+    });
   } catch (error) {
     console.error('Search error:', error);
     return NextResponse.json(
