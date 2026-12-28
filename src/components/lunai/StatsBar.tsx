@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Reveal from './Reveal';
+import { businessMetrics, foundingDate } from '@/lib/facts';
 
 /**
  * 数据概览带：数字滚动 + 统计口径
@@ -87,13 +88,47 @@ export default function StatsBar() {
     return () => io.disconnect();
   }, []);
 
+  // 数字口径统一取自 src/lib/facts.ts —— Schema 与页面共用同一份，杜绝两处口径漂移
   const stats = [
-    { value: 8, suffix: '年', label: '品牌沉淀', note: '2018 思美杋起家，三个品牌阶段全部收敛于路耐主品牌' },
-    { value: 2, suffix: '个', prefix: '¥ 千亿', label: '双赛道市场', note: '校服与户外两个千亿级消费市场' },
-    { value: 2, suffix: '亿+', label: '中小学生家庭', note: '路耐少年覆盖人群，采购决策链回到家长手里' },
-    { value: 300, suffix: '+', label: '社区联营网点', note: '头部物业体系联营加盟，已成规模' },
-    { value: 50, suffix: '㎡', label: '双品类单店模型', note: '2 人编制 · 错峰主推 · 积分闭环' },
-    { value: 8, suffix: '个月', label: '常规档回本周期', note: '月销 13 万 · 毛利率 42% · 月净利 1.89 万' },
+    {
+      value: businessMetrics.brandYears,
+      suffix: '年',
+      label: '品牌沉淀',
+      note: `${foundingDate.parentCompany} 母体成立，三个品牌阶段全部收敛于路耐主品牌`,
+    },
+    {
+      value: 2,
+      suffix: '个',
+      prefix: '¥ 千亿',
+      label: '双赛道市场',
+      note: businessMetrics.dualTrackMarket,
+    },
+    {
+      value: 2,
+      suffix: '亿+',
+      label: '中小学生家庭',
+      note: '路耐少年覆盖人群，采购决策链回到家长手里',
+    },
+    {
+      value: Number.parseInt(businessMetrics.communityStores, 10),
+      suffix: '+',
+      label: '社区联营网点',
+      note: '头部物业体系联营加盟，已成规模',
+    },
+    {
+      value: businessMetrics.storeAreaSqm,
+      suffix: '㎡',
+      label: '双品类单店模型',
+      note: `${businessMetrics.storeStaff} 人编制 · 错峰主推 · 积分闭环`,
+    },
+    {
+      value: businessMetrics.paybackMonths,
+      suffix: '个月',
+      label: '常规档回本周期',
+      note: `月销 ${businessMetrics.monthlySalesWan} 万 · 毛利率 ${Math.round(
+        businessMetrics.grossMargin * 100
+      )}% · 月净利 ${businessMetrics.monthlyProfitWan} 万`,
+    },
   ];
 
   return (
