@@ -68,3 +68,6 @@ assets/apiclient_cert.pem
 # 不入库：仓库为 public，入库等于把整份手册公开在 GitHub。
 # 部署时由 scripts/deploy-sifan.sh 随 next 包同步到服务器 /opt/sifan-prod/kb/
 kb/
+
+# 生产数据备份（含手机号/邮箱等 PII，仓库为 public，禁止提交）
+scripts/backup/
