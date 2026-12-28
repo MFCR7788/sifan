@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyToken } from './auth';
 import { userManager } from '@/storage/database/userManager';
+import { normalizeRole } from './roles';
 
 /**
  * 管理端鉴权
@@ -9,12 +10,17 @@ import { userManager } from '@/storage/database/userManager';
  *   旧实现无论是否携带凭据都返回 `isAdmin: true`，导致所有 /api/admin/*
  *   接口对未登录访客开放（可读取用户手机号、订单、会员、交易等数据）。
  *   现改为：必须携带有效身份 → 查库确认 isAdmin → 否则一律 401/403。
+ *
+ * 2026-12-28：新增 role 字段（admin / ops / member）。
+ *   放行条件为 role === 'admin'；老数据 role 缺失时回落到 isAdmin 布尔，
+ *   保证升级期间管理员不会突然掉线。
  */
 
 export interface AuthedAdmin {
   id: string;
   name: string;
   isAdmin: true;
+  role: 'admin';
 }
 
 /**
@@ -45,7 +51,14 @@ export async function verifyAdmin(
 
     // 3) 查库确认身份与管理员标记
     const user = await userManager.getUserById(userId);
-    if (!user || !user.isAdmin || user.isActive === false) {
+    if (!user || user.isActive === false) {
+      return null;
+    }
+
+    // 角色优先；老数据 role 未回填时回落到 isAdmin 布尔
+    const role = normalizeRole(user.role);
+    const isAdmin = role === 'admin' || (!user.role && !!user.isAdmin);
+    if (!isAdmin) {
       return null;
     }
 
@@ -53,6 +66,7 @@ export async function verifyAdmin(
       id: user.id,
       name: user.name,
       isAdmin: true,
+      role: 'admin',
     };
   } catch (error) {
     // 鉴权失败一律拒绝，绝不因异常而放行

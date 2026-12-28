@@ -319,7 +319,13 @@ const fetchItems = useCallback(async () => {
 	return (
 		<div>
 			<div className="flex items-center justify-between mb-8">
-				<h1 className="text-3xl font-bold text-gray-900">知识库管理</h1>
+				<div>
+					<h1 className="text-3xl font-bold text-gray-900">AI 问答库</h1>
+					<p className="mt-1.5 text-sm text-gray-500">
+						供 AI 助手与客服调用的话术与产品资料（结构化问答），
+						与对外发布的「资源中心」文章库相互独立。
+					</p>
+				</div>
 				<div className="flex gap-3">
 					<button
 						onClick={() => setIsUploadModalOpen(true)}

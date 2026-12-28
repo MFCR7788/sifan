@@ -464,7 +464,10 @@ export default function ResourcesPage() {
                   欢迎来到资源中心
                 </h2>
                 <p className="text-lg text-gray-600 mb-8">
-                  从左侧选择一个分类开始探索，或使用搜索功能查找资源
+                  行业动态、升级日志与前沿资讯，对外公开发布的内容库
+                  <span className="block mt-1.5 text-sm text-gray-500">
+                    从左侧选择一个分类开始探索，或使用搜索功能查找内容
+                  </span>
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-left">
                   {categories.map((category) => (

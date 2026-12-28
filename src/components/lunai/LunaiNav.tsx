@@ -4,24 +4,38 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import BrandMark from './BrandMark';
 import { SITE } from '@/lib/site';
+import { useAuth } from '@/contexts/AuthContext';
 
-const navItems = [
+/**
+ * 导航分层（2026-12-28）
+ *
+ * 此前品牌导航里混着「应用中心」——那是工具平台入口，访客点进去看到
+ * 22 张卡片只有 5 张能点，17 张是灰的「需授权」，漏斗断在第一屏。
+ * 现在拆成两组：
+ *   品牌导航  —— 只有品牌页，游客与登录用户都看得到
+ *   工作台    —— 登录后追加，指向 /apps 与内部系统
+ */
+
+type NavItem = { name: string; href: string; external?: boolean };
+
+/** L1 品牌导航：不含任何工具入口 */
+const BRAND_NAV: NavItem[] = [
   { name: '关于路耐', href: '/about' },
   { name: '运营模式', href: '/solution' },
   { name: '资质背书', href: '/qualifications' },
   { name: '加盟合作', href: '/franchise' },
-  { name: '应用中心', href: '/apps' },
   { name: '操作手册', href: '/manual' },
   { name: '联系我们', href: '/contact' },
 ];
 
 /**
- * 内部业务系统入口（员工用，登录后使用）
- * 辅料收发管理系统部署在主站子路径 /aux/，独立 Flask 服务 + 独立会话，
- * 故用普通 <a> 而非 Next Link —— 避免 SPA 路由拦截外部路径跳转。
+ * L2 工作台入口：仅登录后出现。
+ * 辅料收发管理系统是独立部署的站点（独立服务 + 独立会话），
+ * 故 external 走普通 <a>，避免 Next Link 拦截外链跳转。
  */
-const systemLinks = [
-  { name: '辅料管理', href: 'https://aux.zjsifan.com/' },
+const WORKBENCH_NAV: NavItem[] = [
+  { name: '工作台', href: '/apps' },
+  { name: '辅料管理', href: 'https://aux.zjsifan.com/', external: true },
 ];
 
 /**
@@ -32,13 +46,13 @@ const systemLinks = [
  *  - CTA hover 时文字左移让位、箭头从右侧补位
  *  - 移动端 MENU / CLOSE 双层文字翻滚 + 圆点旋转 270°
  *  - 全屏菜单逐项错位进场（--open-delay 递增）
- *
- * 与原 Navigation（SaaS 业务系统导航）并存，互不影响：
- * 官网层用本组件，SaaS 页面继续用原组件，登录态与充值等逻辑零风险。
  */
 export default function LunaiNav() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const { isAuthenticated } = useAuth();
+
+  const navItems = isAuthenticated ? [...BRAND_NAV, ...WORKBENCH_NAV] : BRAND_NAV;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -53,6 +67,34 @@ export default function LunaiNav() {
       document.body.style.overflow = '';
     };
   }, [open]);
+
+  /** 渲染单个导航项（外链用 <a>，站内用 Link） */
+  const renderItem = (
+    item: NavItem,
+    className: string,
+    onNavigate?: () => void
+  ) => {
+    const inner = (
+      <>
+        <b>{item.name}</b>
+        <b className="text-gold-dim" aria-hidden="true">
+          {item.name}
+        </b>
+      </>
+    );
+    if (item.external) {
+      return (
+        <a key={item.href} href={item.href} className={className} onClick={onNavigate}>
+          {inner}
+        </a>
+      );
+    }
+    return (
+      <Link key={item.href} href={item.href} className={className} onClick={onNavigate}>
+        {inner}
+      </Link>
+    );
+  };
 
   return (
     <>
@@ -70,38 +112,22 @@ export default function LunaiNav() {
           </Link>
 
           <nav className="hidden items-center gap-9 md:flex">
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="lunai-roll text-[0.82rem] tracking-wide text-mist transition-colors duration-300 hover:text-snow"
-              >
-                <b>{item.name}</b>
-                <b className="text-gold-dim" aria-hidden="true">
-                  {item.name}
-                </b>
-              </Link>
-            ))}
-            {systemLinks.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="lunai-roll text-[0.82rem] tracking-wide text-mist transition-colors duration-300 hover:text-snow"
-              >
-                <b>{item.name}</b>
-                <b className="text-gold-dim" aria-hidden="true">
-                  {item.name}
-                </b>
-              </a>
-            ))}
+            {navItems.map((item) =>
+              renderItem(
+                item,
+                'lunai-roll text-[0.82rem] tracking-wide text-mist transition-colors duration-300 hover:text-snow'
+              )
+            )}
           </nav>
 
           <div className="hidden items-center gap-2.5 md:flex">
             <Link
-              href="/login"
+              href={isAuthenticated ? '/apps' : '/login'}
               className="lunai-cta group inline-flex items-center justify-center gap-2 rounded-full bg-snow px-5 py-2.5 text-[0.82rem] font-medium tracking-wide text-white transition-opacity hover:opacity-85"
             >
-              <span className="lunai-cta-text">系统登录</span>
+              <span className="lunai-cta-text">
+                {isAuthenticated ? '进入工作台' : '系统登录'}
+              </span>
               <span className="lunai-cta-arrow text-[0.7rem]" aria-hidden="true">
                 ↗
               </span>
@@ -153,47 +179,52 @@ export default function LunaiNav() {
       >
         <div className="flex h-full flex-col px-6 pb-10 pt-[92px]">
           <nav className="flex flex-col gap-1 border-t border-black/[0.07] pt-6">
-            {navItems.map((item, i) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setOpen(false)}
-                className={`lunai-menu-item lunai-display break-keep border-b border-black/[0.07] py-5 text-[1.75rem] text-snow ${
-                  open ? 'lunai-menu-item--in' : ''
-                }`}
-                style={{ '--open-delay': `${120 + i * 55}ms` } as React.CSSProperties}
-              >
-                <span className="lunai-num mr-4 align-super text-[0.6rem] tracking-[0.2em] text-mute">
-                  {String(i + 1).padStart(2, '0')}
-                </span>
-                {item.name}
-              </Link>
-            ))}
-            {systemLinks.map((item, i) => (
-              <a
-                key={item.href}
-                href={item.href}
-                onClick={() => setOpen(false)}
-                className={`lunai-menu-item lunai-display break-keep border-b border-black/[0.07] py-5 text-[1.75rem] text-snow ${
-                  open ? 'lunai-menu-item--in' : ''
-                }`}
-                style={{ '--open-delay': `${120 + (navItems.length + i) * 55}ms` } as React.CSSProperties}
-              >
-                <span className="lunai-num mr-4 align-super text-[0.6rem] tracking-[0.2em] text-mute">
-                  {String(navItems.length + i + 1).padStart(2, '0')}
-                </span>
-                {item.name}
-              </a>
-            ))}
+            {navItems.map((item, i) => {
+              const cls = `lunai-menu-item lunai-display break-keep border-b border-black/[0.07] py-5 text-[1.75rem] text-snow ${
+                open ? 'lunai-menu-item--in' : ''
+              }`;
+              const style = { '--open-delay': `${120 + i * 55}ms` } as React.CSSProperties;
+              const inner = (
+                <>
+                  <span className="lunai-num mr-4 align-super text-[0.6rem] tracking-[0.2em] text-mute">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  {item.name}
+                </>
+              );
+              return item.external ? (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  className={cls}
+                  style={style}
+                >
+                  {inner}
+                </a>
+              ) : (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  className={cls}
+                  style={style}
+                >
+                  {inner}
+                </Link>
+              );
+            })}
           </nav>
 
           <div className="mt-auto space-y-3">
             <Link
-              href="/login"
+              href={isAuthenticated ? '/apps' : '/login'}
               onClick={() => setOpen(false)}
               className="lunai-cta group block rounded-full bg-snow px-6 py-3.5 text-center text-sm font-medium text-white"
             >
-              <span className="lunai-cta-text">系统登录</span>
+              <span className="lunai-cta-text">
+                {isAuthenticated ? '进入工作台' : '系统登录'}
+              </span>
               <span className="lunai-cta-arrow" aria-hidden="true">
                 ↗
               </span>

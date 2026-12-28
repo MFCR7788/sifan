@@ -50,6 +50,20 @@ function assertNoDebugRoutes() {
 assertNoDebugRoutes();
 
 const nextConfig: NextConfig = {
+  /**
+   * 路由归并（2026-12-28）：AI 能力统一收进 /tool/*，扫码页独立成 /scan，
+   * 订单详情改复数。旧路径全部 301 保外链与老书签。
+   */
+  async redirects() {
+    // 用 statusCode 显式给 301（permanent: true 在 Next 16 下产出的是 308）
+    return [
+      { source: "/mobile-admin", destination: "/scan", statusCode: 301 },
+      { source: "/magic-ai", destination: "/tool/ai-assistant", statusCode: 301 },
+      { source: "/video-gen", destination: "/tool/video-generation", statusCode: 301 },
+      { source: "/general-web", destination: "/tool/general-web", statusCode: 301 },
+      { source: "/order/:orderNumber", destination: "/orders/:orderNumber", statusCode: 301 },
+    ];
+  },
   images: {
     remotePatterns: [
       {

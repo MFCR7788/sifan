@@ -39,6 +39,7 @@ export async function GET(request: NextRequest) {
 					email: ADMIN_EMAIL,
 					name: 'Admin',
 					isAdmin: true,
+					role: 'admin',
 					isActive: true,
 					createdAt: '2024-01-01T00:00:00.000Z',
 				},

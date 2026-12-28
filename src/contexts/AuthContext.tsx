@@ -2,12 +2,15 @@
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import type { User } from '@/storage/database/shared/schema';
+import { normalizeRole, type UserRole } from '@/lib/roles';
 
 interface AuthContextType {
 	user: User | null;
 	isLoading: boolean;
 	isAuthenticated: boolean;
 	isAdmin: boolean;
+	/** 角色：admin / ops / member（未登录为 null） */
+	role: UserRole | null;
 	login: (phone: string, password: string) => Promise<void>;
 	register: (data: {
 		phone: string;
@@ -28,6 +31,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 	const isAuthenticated = !!user;
 	const isAdmin = user?.isAdmin || false;
+	// 角色：库里 role 优先，老数据缺失时由 isAdmin 兜底推导
+	const role: UserRole | null = user
+		? user.role
+			? normalizeRole(user.role)
+			: user.isAdmin
+				? 'admin'
+				: 'member'
+		: null;
 
 	// 获取请求头配置（包含自定义 userId header）
 	const getAuthHeaders = () => {
@@ -157,6 +168,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 				isLoading,
 				isAuthenticated,
 				isAdmin,
+				role,
 				login,
 				register,
 				logout,

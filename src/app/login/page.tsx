@@ -20,6 +20,30 @@ export default function LoginPage() {
   const { login, isAdmin } = useAuth();
   const router = useRouter();
 
+  /**
+   * 登录回跳（2026-12-28）
+   * 从 /apps 等入口进来会带 ?next=/apps，登录后直接回到工作台，
+   * 否则按角色回管理后台或首页。只接受站内相对路径，防开放重定向。
+   */
+  const getNextPath = (): string | null => {
+    if (typeof window === 'undefined') return null;
+    const raw = new URLSearchParams(window.location.search).get('next');
+    if (!raw) return null;
+    if (!raw.startsWith('/') || raw.startsWith('//')) return null;
+    return raw;
+  };
+
+  const goAfterLogin = () => {
+    const next = getNextPath();
+    if (next) {
+      router.push(next);
+    } else if (isAdmin) {
+      router.push('/admin/members');
+    } else {
+      router.push('/apps');
+    }
+  };
+
   useEffect(() => {
     const savedPhone = localStorage.getItem('savedLoginPhone');
     const savedPassword = localStorage.getItem('savedLoginPassword');
@@ -96,7 +120,7 @@ export default function LoginPage() {
             setQrCodeStatus('confirmed');
             sessionStorage.setItem('userId', data.userId);
             setTimeout(() => {
-              router.push(isAdmin ? '/admin/members' : '/');
+              goAfterLogin();
             }, 1000);
           } else {
             setQrCodeStatus('scanned');
@@ -198,11 +222,7 @@ export default function LoginPage() {
 
       sessionStorage.setItem('userId', data.user.id);
 
-      if (isAdmin) {
-        router.push('/admin/members');
-      } else {
-        router.push('/');
-      }
+      goAfterLogin();
     } catch (err: any) {
       setError(err.message || '登录失败');
     } finally {

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
+import { USER_ROLES, ROLE_META, normalizeRole, type UserRole } from '@/lib/roles';
 
 // 用户信息接口
 interface User {
@@ -10,6 +11,7 @@ interface User {
 	phone: string;
 	email: string | null;
 	isAdmin: boolean;
+	role?: string;
 	isActive: boolean;
 	createdAt: string;
 }
@@ -46,6 +48,7 @@ export default function AdminUsersPage() {
 		name: '',
 		email: '',
 		isAdmin: false,
+		role: 'member' as UserRole,
 		isActive: true,
 	});
 	
@@ -128,6 +131,7 @@ export default function AdminUsersPage() {
 			name: user.name,
 			email: user.email || '',
 			isAdmin: user.isAdmin || false,
+			role: user.role ? normalizeRole(user.role) : user.isAdmin ? 'admin' : 'member',
 			isActive: user.isActive !== false,
 		});
 		setIsUserEditModalOpen(true);
@@ -316,15 +320,20 @@ export default function AdminUsersPage() {
 											<td className="px-6 py-4 text-sm text-gray-600">{user.phone}</td>
 											<td className="px-6 py-4 text-sm text-gray-600">{user.email || '-'}</td>
 											<td className="px-6 py-4">
-												{user.isAdmin ? (
-													<span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
-														管理员
-													</span>
-												) : (
-													<span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
-														用户
-													</span>
-												)}
+												{(() => {
+													const r = user.role ? normalizeRole(user.role) : user.isAdmin ? 'admin' : 'member';
+													const cls =
+														r === 'admin'
+															? 'bg-purple-100 text-purple-800'
+															: r === 'ops'
+																? 'bg-blue-100 text-blue-800'
+																: 'bg-gray-100 text-gray-800';
+													return (
+														<span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${cls}`}>
+															{ROLE_META[r].label}
+														</span>
+													);
+												})()}
 											</td>
 											<td className="px-6 py-4">
 												<span
@@ -348,14 +357,12 @@ export default function AdminUsersPage() {
 													>
 														查看
 													</button>
-													{!user.isAdmin && (
-														<button
-															onClick={() => handleEditUser(user)}
-															className="text-green-600 hover:text-green-700 font-medium text-sm"
-														>
-															编辑
-														</button>
-													)}
+													<button
+														onClick={() => handleEditUser(user)}
+														className="text-green-600 hover:text-green-700 font-medium text-sm"
+													>
+														编辑
+													</button>
 													<button
 														onClick={() => handleToggleUserActive(user.id, user.isActive)}
 														className="text-red-600 hover:text-red-700 font-medium text-sm"
@@ -527,7 +534,13 @@ export default function AdminUsersPage() {
 									<div>
 										<div className="text-sm text-gray-600">角色</div>
 										<div>
-											{selectedUser.isAdmin ? '管理员' : '用户'}
+											{ROLE_META[
+												selectedUser.role
+													? normalizeRole(selectedUser.role)
+													: selectedUser.isAdmin
+														? 'admin'
+														: 'member'
+											].label}
 										</div>
 									</div>
 									<div>
@@ -592,16 +605,42 @@ export default function AdminUsersPage() {
 									/>
 								</div>
 
+								<div>
+									<label className="block text-sm font-medium text-gray-700 mb-2">
+										角色
+									</label>
+									<select
+										value={userEditForm.role}
+										onChange={(e) =>
+											setUserEditForm({
+												...userEditForm,
+												role: e.target.value as UserRole,
+												isAdmin: e.target.value === 'admin',
+											})
+										}
+										className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-900"
+									>
+										{USER_ROLES.map((r) => (
+											<option key={r} value={r}>
+												{ROLE_META[r].label}
+											</option>
+										))}
+									</select>
+									<p className="mt-1.5 text-xs text-gray-500">
+										{ROLE_META[userEditForm.role].desc}
+									</p>
+								</div>
+
 								<div className="flex items-center">
 									<input
 										type="checkbox"
 										id="isAdmin"
 										checked={userEditForm.isAdmin}
-										onChange={(e) => setUserEditForm({ ...userEditForm, isAdmin: e.target.checked })}
+										readOnly
 										className="w-4 h-4 text-gray-900 border-gray-300 rounded"
 									/>
 									<label htmlFor="isAdmin" className="ml-2 text-sm text-gray-700">
-										设为管理员
+										管理员权限（由角色自动判定）
 									</label>
 								</div>
 

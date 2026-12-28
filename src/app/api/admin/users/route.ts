@@ -17,6 +17,7 @@ export async function GET(request: NextRequest) {
 				phone: users.phone,
 				email: users.email,
 				isAdmin: users.isAdmin,
+				role: users.role,
 				isActive: users.isActive,
 				createdAt: users.createdAt,
 			})

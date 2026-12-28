@@ -136,10 +136,19 @@ export const users = pgTable("users", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }),
 	isAdmin: boolean("is_admin").default(false).notNull(),
+	/**
+	 * 角色（2026-12-28 引入，权限模型最小可用版）
+	 *   admin  —— 管理员，全量访问
+	 *   ops    —— 运营，内容与资源运营 + 工作台
+	 *   member —— 普通会员，工作台工具 + 个人中心
+	 * isAdmin 布尔字段保留兼容，role === 'admin' 时为 true。
+	 */
+	role: varchar({ length: 20 }).default('member').notNull(),
 }, (table) => [
 	index("users_email_idx").using("btree", table.email.asc().nullsLast().op("text_ops")),
 	unique("users_email_unique").on(table.email),
 	unique("users_phone_unique").on(table.phone),
+	index("users_role_idx").using("btree", table.role.asc().nullsLast().op("text_ops")),
 ]);
 
 // 知识库表

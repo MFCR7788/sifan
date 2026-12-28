@@ -43,6 +43,7 @@ export async function POST(request: NextRequest) {
           email: ADMIN_EMAIL,
           name: 'Admin',
           isAdmin: true,
+          role: 'admin',
           isActive: true,
           createdAt: new Date().toISOString(),
         };

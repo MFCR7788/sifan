@@ -110,7 +110,7 @@ export default function SummaryPanel({ config, onStepChange, onNext, onPrev }: S
       if (result.success) {
         // 跳转到订单详情页面
         const orderNumber = result.data.orderNumber;
-        router.push(`/order/${orderNumber}`);
+        router.push(`/orders/${orderNumber}`);
 
         // 重置表单
         setShowCustomerForm(false);

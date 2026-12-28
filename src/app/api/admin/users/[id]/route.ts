@@ -3,11 +3,13 @@ import { getDb } from 'coze-coding-dev-sdk';
 import { users } from '@/storage/database/shared/schema';
 import { eq } from 'drizzle-orm';
 import { requireAdmin } from '@/lib/admin-auth';
+import { USER_ROLES, type UserRole } from '@/lib/roles';
 
 type UserUpdateData = {
 	name?: string;
 	email?: string | null;
 	isAdmin?: boolean;
+	role?: UserRole;
 	isActive?: boolean;
 	updatedAt: string;
 };
@@ -23,12 +25,28 @@ export async function PATCH(
 
 		const body = await request.json();
 
-		// 防止修改自己的管理员权限
-		if (id === guard.admin.id && body.isAdmin === false) {
+		// 角色校验（2026-12-28 引入）：只接受合法枚举
+		if (body.role !== undefined && !USER_ROLES.includes(body.role)) {
 			return NextResponse.json(
-				{ success: false, error: '不能修改自己的管理员权限' },
+				{ success: false, error: `无效的角色：${body.role}` },
 				{ status: 400 }
 			);
+		}
+
+		// 防止把自己降级（管理员自锁）
+		if (id === guard.admin.id) {
+			if (body.isAdmin === false) {
+				return NextResponse.json(
+					{ success: false, error: '不能修改自己的管理员权限' },
+					{ status: 400 }
+				);
+			}
+			if (body.role !== undefined && body.role !== 'admin') {
+				return NextResponse.json(
+					{ success: false, error: '不能修改自己的角色' },
+					{ status: 400 }
+				);
+			}
 		}
 
 		const updateData: UserUpdateData = { updatedAt: new Date().toISOString() };
@@ -38,6 +56,14 @@ export async function PATCH(
 		if (body.email !== undefined) updateData.email = body.email.trim() || null;
 		if (body.isAdmin !== undefined) updateData.isAdmin = body.isAdmin;
 		if (body.isActive !== undefined) updateData.isActive = body.isActive;
+
+		// role 与 isAdmin 保持同步：role === 'admin' 时 isAdmin 必为 true
+		if (body.role !== undefined) {
+			updateData.role = body.role;
+			updateData.isAdmin = body.role === 'admin';
+		} else if (body.isAdmin !== undefined) {
+			updateData.role = body.isAdmin ? 'admin' : 'member';
+		}
 
 		const db = await getDb();
 

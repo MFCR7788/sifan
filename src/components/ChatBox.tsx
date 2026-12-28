@@ -10,7 +10,7 @@ const BRAND_PAGES = [
 	'/',
 	'/about',
 	'/solution',
-	'/general-web',
+	'/tool/general-web',
 	'/franchise',
 	'/qualifications',
 	'/contact',

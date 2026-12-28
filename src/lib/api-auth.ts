@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyToken } from './auth';
 import { userManager } from '@/storage/database/userManager';
+import { normalizeRole, type UserRole } from './roles';
 
 /**
  * 通用接口鉴权
@@ -12,6 +13,9 @@ import { userManager } from '@/storage/database/userManager';
  *   此前多个接口未做任何鉴权校验，导致订单、客户留言、图片归属等信息
  *   可被任意访客读取；/api/init-admin 甚至允许任意人自助创建管理员。
  *   现统一由本模块把关。
+ *
+ * 2026-12-28：随角色模型引入 role 字段（admin / ops / member），
+ *   isAdmin 布尔保留兼容。
  */
 
 export interface AuthedUser {
@@ -20,6 +24,8 @@ export interface AuthedUser {
   phone: string;
   email?: string | null;
   isAdmin: boolean;
+  /** 角色（admin / ops / member） */
+  role: UserRole;
 }
 
 /** 从请求中解析当前登录用户（不校验是否存在，仅解析身份标识） */
@@ -43,12 +49,15 @@ export async function resolveUser(
     const user = await userManager.getUserById(userId);
     if (!user) return null;
 
+    const role = normalizeRole(user.role);
+
     return {
       id: user.id,
       name: user.name,
       phone: user.phone,
       email: user.email,
-      isAdmin: !!user.isAdmin,
+      isAdmin: !!user.isAdmin || role === 'admin',
+      role,
     };
   } catch (error) {
     console.error('[api-auth] 解析用户异常:', error);

@@ -11,7 +11,7 @@ const columns = [
       { name: '关于路耐', href: '/about' },
       { name: '运营模式', href: '/solution' },
       { name: '资质背书', href: '/qualifications' },
-      { name: '企业简介', href: '/general-web' },
+      { name: '数字化方案', href: '/tool/general-web' },
     ],
   },
   {

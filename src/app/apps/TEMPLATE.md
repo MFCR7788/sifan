@@ -18,7 +18,8 @@ export const APP_MODULES: AppModule[] = [
     shortDesc: '一句话说明，展示在卡片上',
     icon: '🚀',                     // 图标
     href: '/my-new-app',            // 入口路由
-    category: '工具',               // 经营 | 营销 | 内容 | 工具 | 系统
+    layer: 'workbench',             // brand(游客可见) | workbench(登录后可见)
+    category: '营销工具',            // 经营 | 营销工具 | 系统（品牌层可不填）
     requiredRole: 'member',         // public | member | admin
     status: 'beta',                 // live | beta | coming
     version: '1.0',
