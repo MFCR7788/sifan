@@ -1,4 +1,4 @@
-import { pgTable, varchar, text, timestamp, index, unique, jsonb, integer, foreignKey, boolean } from "drizzle-orm/pg-core"
+import { pgTable, varchar, text, timestamp, date, index, unique, jsonb, integer, foreignKey, boolean } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 import { createSchemaFactory } from "drizzle-zod"
 import { z } from "zod"
@@ -402,3 +402,178 @@ export const updateAiImageSchema = createCoercedInsertSchema(aiImages).partial()
 export type InsertAiImage = z.infer<typeof insertAiImageSchema>
 export type UpdateAiImage = z.infer<typeof updateAiImageSchema>
 export type AiImage = typeof aiImages.$inferSelect
+
+// ============================================================================
+// 内容中台（M1 内容排期 / M2 内容工坊）—— 2026-12-28
+//
+// 三张表的关系：
+//   content_topics（周主题）
+//        └─ content_masters（母版：一个选题的核心内容，结构化字段）
+//               └─ content_entries（内容条目：1 母版 × N 平台，含排期时间与状态）
+//
+// 为什么母版与条目拆两张表：
+//   一个母版要适配 9 个平台，钩子 / 参数 / FAQ 是共用资产。若合成一张表，
+//   同一段核心文案会复制 9 份，改一处要改 9 处；拆开后改母版即全局生效，
+//   平台差异只落在 entry 的 title / body / hashtags 上。
+//
+// 多品牌预留：content_masters.brand 默认 'lunai'，本期只用单一品牌。
+// ============================================================================
+
+/** 母版结构化字段：可验证参数 */
+export interface ContentKeyDataItem {
+	label: string
+	value: string
+}
+
+/** 母版结构化字段：FAQ */
+export interface ContentFaqItem {
+	q: string
+	a: string
+}
+
+export const contentTopics = pgTable("content_topics", {
+	id: varchar({ length: 36 }).default(sql`gen_random_uuid()`).primaryKey().notNull(),
+	/** 周主题归属周的周一（YYYY-MM-DD）；NULL = 通用主题，不绑定具体周 */
+	weekStart: date("week_start", { mode: "string" }),
+	title: varchar({ length: 128 }).notNull(),
+	/** 本周内容角度 / 主推理由 */
+	angle: text(),
+	/** 主推产品（型号或系列名） */
+	mainProduct: varchar("main_product", { length: 128 }),
+	/** 默认团购档位（4 档键值） */
+	couponTier: varchar("coupon_tier", { length: 32 }),
+	isActive: boolean("is_active").default(true).notNull(),
+	createdBy: varchar("created_by", { length: 36 }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }),
+}, (table) => [
+	index("content_topics_week_start_idx").using("btree", table.weekStart.asc().nullsLast().op("date_ops")),
+	unique("content_topics_week_start_unique").on(table.weekStart),
+	foreignKey({
+		columns: [table.createdBy],
+		foreignColumns: [users.id],
+		name: "content_topics_created_by_users_id_fk",
+	}).onDelete("set null"),
+]);
+
+export const contentMasters = pgTable("content_masters", {
+	id: varchar({ length: 36 }).default(sql`gen_random_uuid()`).primaryKey().notNull(),
+	/** 多品牌预留，本期固定 'lunai' */
+	brand: varchar({ length: 32 }).default('lunai').notNull(),
+	title: varchar({ length: 200 }).notNull(),
+	/** 核心钩子（≤80 中文字，1-2 句直答） */
+	hook: text(),
+	/** 关键数据：3-5 条可验证参数 [{label,value}] */
+	keyData: jsonb("key_data").$type<ContentKeyDataItem[]>(),
+	/** 使用场景：3-5 个 */
+	scenarios: jsonb().$type<string[]>(),
+	/** FAQ：≥3 条决策疑虑 [{q,a}] */
+	faqs: jsonb().$type<ContentFaqItem[]>(),
+	/** 品牌锚点：3 必带（+ 3 必避约束由适配引擎校验） */
+	brandAnchors: jsonb("brand_anchors").$type<string[]>(),
+	/** 母版正文（Markdown），GEO 巡检以此为准 */
+	body: text(),
+	topicId: varchar("topic_id", { length: 36 }),
+	/** 关联产品 SKU（可选，来自 src/lib/products.ts） */
+	productSku: varchar("product_sku", { length: 64 }),
+	/** draft 草稿 / ready 可适配 / archived 归档 */
+	status: varchar({ length: 20 }).default('draft').notNull(),
+	/** 最近一次 GEO 巡检得分（0-100） */
+	geoScore: integer("geo_score"),
+	/** 最近一次 GEO 巡检 8 项明细快照 */
+	geoDetail: jsonb("geo_detail"),
+	geoCheckedAt: timestamp("geo_checked_at", { withTimezone: true, mode: "string" }),
+	createdBy: varchar("created_by", { length: 36 }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }),
+}, (table) => [
+	index("content_masters_status_idx").using("btree", table.status.asc().nullsLast().op("text_ops")),
+	index("content_masters_topic_id_idx").using("btree", table.topicId.asc().nullsLast().op("text_ops")),
+	index("content_masters_created_at_idx").using("btree", table.createdAt.desc().nullsLast().op("timestamptz_ops")),
+	foreignKey({
+		columns: [table.topicId],
+		foreignColumns: [contentTopics.id],
+		name: "content_masters_topic_id_content_topics_id_fk",
+	}).onDelete("set null"),
+	foreignKey({
+		columns: [table.createdBy],
+		foreignColumns: [users.id],
+		name: "content_masters_created_by_users_id_fk",
+	}).onDelete("set null"),
+]);
+
+export const contentEntries = pgTable("content_entries", {
+	id: varchar({ length: 36 }).default(sql`gen_random_uuid()`).primaryKey().notNull(),
+	masterId: varchar("master_id", { length: 36 }).notNull(),
+	/** 平台键（见 src/lib/console/platforms.ts） */
+	platform: varchar({ length: 32 }).notNull(),
+	/** 平台适配后的标题 */
+	title: varchar({ length: 200 }),
+	/** 平台适配后的正文 */
+	body: text(),
+	/** 话题标签（不含 # 号） */
+	hashtags: jsonb().$type<string[]>(),
+	/** 引用素材 id（M3 素材库未建，先留空数组） */
+	mediaIds: jsonb("media_ids").$type<string[]>(),
+	/** 团购档位（4 档键值） */
+	couponTier: varchar("coupon_tier", { length: 32 }),
+	/**
+	 * 发布状态机（与 M4 发布闸门共用）：
+	 *   draft 草稿 → pending_review 待审 → approved 已审 → notified 已提醒
+	 *   → publishing 发布中 → published 已发布 | failed 失败；cancelled 已取消
+	 */
+	status: varchar({ length: 24 }).default('draft').notNull(),
+	/** 计划发布时间（M1 周排期网格的定位坐标） */
+	plannedAt: timestamp("planned_at", { withTimezone: true, mode: "string" }),
+	publishedAt: timestamp("published_at", { withTimezone: true, mode: "string" }),
+	publishedUrl: varchar("published_url", { length: 500 }),
+	/** 该平台稿的 GEO 得分（平台适配会改变文本，须单独评） */
+	geoScore: integer("geo_score"),
+	geoDetail: jsonb("geo_detail"),
+	geoCheckedAt: timestamp("geo_checked_at", { withTimezone: true, mode: "string" }),
+	/** 负责人（排期看板按人筛选） */
+	ownerId: varchar("owner_id", { length: 36 }),
+	notes: text(),
+	createdBy: varchar("created_by", { length: 36 }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "string" }),
+}, (table) => [
+	index("content_entries_master_id_idx").using("btree", table.masterId.asc().nullsLast().op("text_ops")),
+	index("content_entries_platform_planned_at_idx").using("btree", table.platform.asc().nullsLast().op("text_ops"), table.plannedAt.asc().nullsLast().op("timestamptz_ops")),
+	index("content_entries_planned_at_idx").using("btree", table.plannedAt.asc().nullsLast().op("timestamptz_ops")),
+	index("content_entries_status_idx").using("btree", table.status.asc().nullsLast().op("text_ops")),
+	foreignKey({
+		columns: [table.masterId],
+		foreignColumns: [contentMasters.id],
+		name: "content_entries_master_id_content_masters_id_fk",
+	}).onDelete("cascade"),
+	foreignKey({
+		columns: [table.ownerId],
+		foreignColumns: [users.id],
+		name: "content_entries_owner_id_users_id_fk",
+	}).onDelete("set null"),
+	foreignKey({
+		columns: [table.createdBy],
+		foreignColumns: [users.id],
+		name: "content_entries_created_by_users_id_fk",
+	}).onDelete("set null"),
+]);
+
+// 内容中台 Zod / 类型导出
+export const insertContentTopicSchema = createCoercedInsertSchema(contentTopics)
+export const updateContentTopicSchema = createCoercedInsertSchema(contentTopics).partial()
+export type InsertContentTopic = z.infer<typeof insertContentTopicSchema>
+export type UpdateContentTopic = z.infer<typeof updateContentTopicSchema>
+export type ContentTopic = typeof contentTopics.$inferSelect
+
+export const insertContentMasterSchema = createCoercedInsertSchema(contentMasters)
+export const updateContentMasterSchema = createCoercedInsertSchema(contentMasters).partial()
+export type InsertContentMaster = z.infer<typeof insertContentMasterSchema>
+export type UpdateContentMaster = z.infer<typeof updateContentMasterSchema>
+export type ContentMaster = typeof contentMasters.$inferSelect
+
+export const insertContentEntrySchema = createCoercedInsertSchema(contentEntries)
+export const updateContentEntrySchema = createCoercedInsertSchema(contentEntries).partial()
+export type InsertContentEntry = z.infer<typeof insertContentEntrySchema>
+export type UpdateContentEntry = z.infer<typeof updateContentEntrySchema>
+export type ContentEntry = typeof contentEntries.$inferSelect
