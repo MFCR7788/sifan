@@ -4,7 +4,7 @@ import { userManager } from '@/storage/database/userManager';
 import { memberManager } from '@/storage/database/memberManager';
 import { generateToken } from '@/lib/auth';
 import { setSessionCookie } from '@/lib/session';
-import { db } from '@/storage/database';
+import { getDb } from '@/storage/database';
 import { users } from '@/storage/database/shared/schema';
 import { eq } from 'drizzle-orm';
 import { logger } from '@/utils/logger';
@@ -68,6 +68,7 @@ export async function GET(request: NextRequest) {
 		// 3. 查找或创建用户
 		let user;
 		let isNewUser = false;
+		const db = await getDb();
 
 		// 先尝试通过openid查找用户（需要在users表添加openid字段）
 		// 这里暂时使用其他方式查找，或者直接创建新用户

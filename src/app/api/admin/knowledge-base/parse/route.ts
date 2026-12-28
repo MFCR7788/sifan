@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { S3Storage } from 'coze-coding-dev-sdk';
 import { LLMClient, Config } from 'coze-coding-dev-sdk';
 import { requireAdmin } from '@/lib/admin-auth';
-import { db } from '@/storage/database';
+import { getDb } from '@/storage/database';
 import { knowledgeBase } from '@/storage/database/shared/schema';
 import mammoth from 'mammoth';
 
@@ -133,6 +133,7 @@ export async function POST(request: NextRequest) {
 		}
 
 		// 将问答对保存到知识库
+		const db = await getDb();
 		const insertedItems = [];
 		for (const qa of qaPairs) {
 			if (!qa.question || !qa.answer) {
