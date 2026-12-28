@@ -157,9 +157,13 @@ for status, path in changed:
         print(f"  - 删除 {path}")
         continue
 
-    full = os.path.join(REPO_DIR, path)
-    with open(full, "rb") as f:
-        content = f.read()
+    # 内容必须取自该 commit 自身（TARGET:path），不能读工作区文件：
+    # 工作区是 HEAD 的状态，推历史 commit 时会把后续提交的改动混进来，导致远端 SHA 与本地不一致。
+    content = subprocess.run(
+        ["git", "-C", REPO_DIR, "show", f"{TARGET}:{path}"],
+        capture_output=True,
+        check=True,
+    ).stdout
     blob = api(
         "POST",
         "/git/blobs",
