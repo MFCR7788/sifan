@@ -294,7 +294,7 @@ export default function OrderDetailPage() {
           <div className="p-8">
             {/* 公司信息 */}
             <div className="text-center mb-8 pb-8 border-b-2 border-gray-100">
-              <h1 className="text-3xl font-bold text-gray-900 mb-2">魔法超人 3.0</h1>
+              <h1 className="text-3xl font-bold text-gray-900 mb-2">路耐 3.0</h1>
               <p className="text-lg text-gray-600">定制方案订单表单</p>
             </div>
 
@@ -438,9 +438,9 @@ export default function OrderDetailPage() {
 
             {/* 公司信息 */}
             <div className="pt-8 border-t-2 border-gray-100 text-center text-sm text-gray-600">
-              <p className="font-semibold text-gray-900 mb-2">浙江思杋服饰有限公司 魔法超人团队</p>
+              <p className="font-semibold text-gray-900 mb-2">浙江思杋服饰有限公司 路耐团队</p>
               <p>如有疑问，请联系客服 {SITE.hotline}</p>
-              <p className="mt-2 text-xs text-gray-500">本表单由魔法超人系统自动生成</p>
+              <p className="mt-2 text-xs text-gray-500">本表单由路耐系统自动生成</p>
             </div>
           </div>
         </div>

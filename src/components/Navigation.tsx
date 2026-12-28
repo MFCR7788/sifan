@@ -36,15 +36,20 @@ function Logo() {
       <div className="flex items-center gap-2">
         <div className="relative w-7 h-7">
           <Image
-            src="/小超人.webp"
-            alt="魔法超人AIGC"
+            src="/brand/favicon-dark.png"
+            alt="路耐 LUNAI"
             fill
             className="object-contain"
             priority
           />
         </div>
         <span className="text-lg font-semibold text-gray-900">
-          魔法超人AIGC
+          路耐 LUNAI
+        </span>
+        {/* 路耐品牌下的两条产品系列：路耐少年（魔法超人与思美杋的前身）与路耐户外 */}
+        <span className="hidden h-4 w-px bg-gray-300 sm:block" aria-hidden="true" />
+        <span className="hidden text-[0.66rem] tracking-[0.14em] text-gray-500 sm:block">
+          路耐少年 · 路耐户外
         </span>
       </div>
     </Link>

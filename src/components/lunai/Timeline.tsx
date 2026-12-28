@@ -7,6 +7,7 @@ const milestones = [
   {
     year: '2018',
     brand: '思美杋',
+    now: '路耐少年 前身',
     theme: '校服标准化起家',
     detail:
       '以标准化校服与招投标服务切入校园市场，通过 ISO9001 质量管理体系认证，长期对接全国公办与民办院校，沉淀下院校准入与招投标准入能力。',
@@ -14,6 +15,7 @@ const milestones = [
   {
     year: '2020',
     brand: '魔法超人',
+    now: '路耐少年 前身',
     theme: '切入户外亲子赛道',
     detail:
       '把「耐」字品牌资产延伸到儿童冲锋衣、防晒衣与亲子户外套装，以线下实体体验店解决家长校服试穿、尺码调换与售后退换三大难题。',
@@ -21,6 +23,7 @@ const milestones = [
   {
     year: '2024',
     brand: '品牌升级',
+    now: '路耐 LUNAI 主品牌',
     theme: '「路耐」主品牌确立',
     detail:
       '完成「路耐」商标布局与主品牌升级，把校服与户外两段积累合并到同一品牌资产之下，对外统一识别。',
@@ -28,6 +31,7 @@ const milestones = [
   {
     year: '2026',
     brand: '路耐 LUNAI',
+    now: '路耐少年 + 路耐户外 双系列',
     theme: '一个主品牌，两条产品系列',
     detail:
       '统一为「路耐 LUNAI」主品牌，下设路耐少年与路耐户外两条产品系列。三个历史品牌是同一支团队在不同阶段打下的资产，现已全部收敛于路耐主品牌。',
@@ -69,6 +73,13 @@ export default function Timeline() {
                       {m.brand}
                     </div>
                     <div className="mt-1 text-xs text-mist/78">{m.theme}</div>
+                    {m.now && (
+                      <div className="mt-2.5 inline-flex items-center rounded-full border border-gold/45 px-2.5 py-1">
+                        <span className="lunai-caps text-[0.56rem] leading-none text-gold-dim">
+                          现属 · {m.now}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   {/* 节点轴线：竖向贯穿全部节点 */}

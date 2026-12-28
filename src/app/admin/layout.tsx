@@ -3,6 +3,7 @@
 import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 
 export default function AdminLayout({
@@ -43,7 +44,21 @@ export default function AdminLayout({
 				}`}
 			>
 				<div className="p-6">
-					<h1 className="text-xl font-bold mb-8">管理后台</h1>
+					{/* 品牌区：路耐 LUNAI 主品牌 + 两条产品系列 */}
+					<Link href="/" className="group mb-8 block">
+						<div className="relative h-7 w-[74px]">
+							<Image
+								src="/brand/lunai-logo-white.png"
+								alt="路耐 LUNAI"
+								fill
+								className="object-contain object-left"
+								priority
+							/>
+						</div>
+						<p className="mt-2.5 text-[0.62rem] tracking-[0.16em] text-gray-400">
+							管理后台 · 路耐少年 / 路耐户外
+						</p>
+					</Link>
 					<nav className="space-y-2">
 						<Link
 							href="/admin"

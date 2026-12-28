@@ -3,12 +3,23 @@ import { getDb } from 'coze-coding-dev-sdk';
 import { resources } from '@/storage/database/shared/schema';
 import { eq, sql } from 'drizzle-orm';
 
+/**
+ * 品牌升级前的旧 slug 兼容
+ *
+ * 魔法超人 → 路耐 品牌升级后，资源 slug 改为 lunai-* 前缀。
+ * 历史分享出去的旧链接不能死，这里保留一次别名映射。
+ */
+const LEGACY_SLUG_ALIAS: Record<string, string> = {
+  'magic-superman-agi-user-guide': 'lunai-agi-user-guide',
+};
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
-    const { slug } = await params;
+    const { slug: rawSlug } = await params;
+    const slug = LEGACY_SLUG_ALIAS[rawSlug] ?? rawSlug;
 
     const db = await getDb();
 

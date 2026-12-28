@@ -72,7 +72,7 @@ export default function Footer() {
         {/* Copyright */}
         <div className="border-t border-gray-200 pt-8">
           <p className="text-sm text-gray-500">
-            Copyright © 2025 浙江思杋服饰有限公司 魔法超人团队. All rights reserved.
+            Copyright © 2025 浙江思杋服饰有限公司 路耐团队. All rights reserved.
           </p>
         </div>
       </div>

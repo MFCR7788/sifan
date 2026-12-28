@@ -273,7 +273,7 @@ function PaymentContent() {
 											</div>
 											<div className="flex justify-between items-start">
 												<span className="text-gray-600">开户名称</span>
-												<span className="font-medium text-gray-900">魔法超人科技有限公司</span>
+												<span className="font-medium text-gray-900">浙江思杋服饰有限公司</span>
 											</div>
 											<div className="flex justify-between items-start">
 												<span className="text-gray-600">银行账号</span>
