@@ -9,7 +9,8 @@ export const maxDuration = 120;
  *
  *   POST /api/console/geo/run { platforms?: string[], keywordIds?: string[], maxKeywords?: number }
  *        → { runId, runDate, total, succeeded, failed, cited, errors }
- *   未配置 MINIMAX_API_KEY 时返回 503（不编造回答），改用 POST /probes 手工录入。
+ *   探测模型：MiniMax 主 + DeepSeek 备（平台 deepseek 时 DeepSeek 优先），均未配置时返回 503
+ *   （不编造回答），改用 POST /probes 手工录入。
  */
 export async function POST(request: NextRequest) {
   const guard = await requireOps(request);

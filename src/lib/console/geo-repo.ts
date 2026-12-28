@@ -216,7 +216,7 @@ export async function runAutoProbes(opts: {
       ok: false as const,
       status: 503,
       message:
-        '未配置探测模型密钥（MINIMAX_API_KEY），自动探测不可用。可改为手工录入各平台回答，或先在服务器 .env.production 配置密钥。',
+        '未配置探测模型密钥（MINIMAX_API_KEY / DEEPSEEK_API_KEY），自动探测不可用。可改为手工录入各平台回答，或先在服务器 .env.production 配置密钥。',
     };
   }
   const db = await getDb();
@@ -257,7 +257,7 @@ export async function runAutoProbes(opts: {
   async function worker() {
     while (cursor < jobs.length) {
       const job = jobs[cursor++];
-      const res = await askProbeModel(job.keyword);
+      const res = await askProbeModel(job.keyword, { platform: job.platform });
       if (!res.ok) {
         results.push({ keyword: job.keyword, platform: job.platform, ok: false, error: res.error });
         continue;
@@ -312,7 +312,9 @@ export async function probeQuestion(question: string) {
     judgement: j,
     latencyMs: res.latencyMs,
     model: res.model,
-    platform: 'minimax' as const,
+    /** 实际应答模型提供方（minimax / deepseek） */
+    platform: res.provider,
+    fallback: res.fallback,
   };
 }
 

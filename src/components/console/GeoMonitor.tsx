@@ -8,13 +8,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
  * 数据来自现场化探测（geo_probes）：
  *   · 每日/手动 run × 问法 × AI 平台 → 判定 cited / confused / competitors
  *   · 引用率矩阵（最近一次 run）、引用率趋势、未命中问法、同名干扰
- * 自动探测需 MINIMAX_API_KEY；未配置时用「手工录入」贴各平台真实回答，判定逻辑完全一致。
+ * 自动探测 / 实时探针走探测模型（MiniMax 主 + DeepSeek 备，任一可用即可）；
+ * 两个密钥都没配时改用「手工录入」贴各平台真实回答，判定逻辑完全一致。
  */
 
 interface ProviderStatus {
   configured: boolean;
   model: string;
   note: string;
+  providers?: { key: string; label: string; model: string; configured: boolean }[];
 }
 
 interface KeywordRow {
@@ -134,6 +136,7 @@ export default function GeoMonitor() {
     judgement: Judgement;
     latencyMs: number;
     model: string;
+    fallback?: boolean;
   } | null>(null);
 
   const load = useCallback(async () => {
@@ -622,7 +625,8 @@ export default function GeoMonitor() {
           <div className={cardCls}>
             <h3 className="text-sm font-semibold text-gray-900">自动探测（模型密钥驱动）</h3>
             <p className="mt-0.5 text-xs text-gray-500">
-              用探测模型对启用问法批量提问并判定；单次最多 {maxKeywords} 条问法 · 3 并发
+              用探测模型对启用问法批量提问并判定；单次最多 {maxKeywords} 条问法 · 3 并发。
+              平台分列记录问法分组，实际应答模型（MiniMax 主 / DeepSeek 备，deepseek 列优先问 DeepSeek）写在每条探测记录里。
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               {data.platforms.map((p) => {
@@ -664,7 +668,11 @@ export default function GeoMonitor() {
                 className={btnCls}
                 onClick={() => void runAuto()}
                 disabled={busy === 'run' || !data.provider.configured}
-                title={data.provider.configured ? '' : '未配置 MINIMAX_API_KEY，请改用左侧手工录入'}
+                title={
+                  data.provider.configured
+                    ? ''
+                    : '未配置探测模型密钥（MINIMAX_API_KEY / DEEPSEEK_API_KEY），请改用左侧手工录入'
+                }
               >
                 {busy === 'run' ? '探测中（可能需 1 分钟）…' : '立即自动探测'}
               </button>
@@ -690,7 +698,9 @@ export default function GeoMonitor() {
               <div className="mt-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs leading-relaxed text-gray-700">
                 <p>
                   <span className="text-gray-500">模型：</span>
-                  {probeRes.model} · {probeRes.latencyMs}ms ·{' '}
+                  {probeRes.model}
+                  {probeRes.fallback && <span className="ml-1 text-amber-700">（主模型不可用，已切换备用）</span>} ·{' '}
+                  {probeRes.latencyMs}ms ·{' '}
                   <span className={probeRes.judgement.cited ? 'text-emerald-600' : 'text-red-600'}>
                     {probeRes.judgement.cited ? '引用到路耐 ✓' : '未引用 ✗'}
                   </span>
