@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { getClientIp, rateLimit } from '@/lib/rate-limit';
-import { readFile } from 'fs/promises';
+import { readFile, stat } from 'fs/promises';
 import { existsSync } from 'fs';
 import path from 'path';
 
@@ -51,16 +51,23 @@ const KB_CANDIDATES = [
   path.join(process.cwd(), 'public', 'kb', 'knowledge.json'),
 ];
 
-let kbCache: { franchise: string; manual: string } | null = null;
+type KBContent = { franchise: string; manual: string };
 
-async function loadKB() {
-  if (kbCache) return kbCache;
+/**
+ * 知识库缓存：按文件 mtime 失效（此前只缓存不失效，重建 kb 后要重启进程才生效）。
+ */
+let kbCache: { mtimeMs: number; content: KBContent } | null = null;
+
+async function loadKB(): Promise<{ mtimeMs: number; content: KBContent }> {
   let lastErr: unknown = null;
   for (const p of KB_CANDIDATES) {
     try {
+      const st = await stat(p);
+      if (kbCache && kbCache.mtimeMs === st.mtimeMs) return kbCache;
       const raw = await readFile(p, 'utf-8');
-      kbCache = JSON.parse(raw);
-      return kbCache!;
+      const content = JSON.parse(raw) as KBContent;
+      kbCache = { mtimeMs: st.mtimeMs, content };
+      return kbCache;
     } catch (e) {
       lastErr = e;
     }
@@ -68,16 +75,46 @@ async function loadKB() {
   throw new Error(`知识库加载失败: ${String(lastErr)}`);
 }
 
-const SYSTEM_PROMPT = `你是「路耐 LUNAI」官网的 AI 助手，服务于两类访客：想加盟的合作方，以及已购买系统的客户。
+/**
+ * 手册章节切分结果（模块级缓存，随知识库 mtime 失效）：
+ * 110 章全文切分 + 全量目录骨架只做一次，后续请求只做打分与预算截取。
+ */
+interface ManualIndex {
+  raw: string;
+  chapters: string[];
+  /** 每章标题行（"# …"），用于目录骨架与标题命中加权 */
+  heads: string[];
+  outline: string;
+}
+
+let manualIndexCache: { mtimeMs: number; index: ManualIndex } | null = null;
+
+function getManualIndex(manual: string, mtimeMs: number): ManualIndex {
+  if (manualIndexCache && manualIndexCache.mtimeMs === mtimeMs) return manualIndexCache.index;
+  const chapters = manual.split(/\n(?=# )/);
+  const heads = chapters.map((c) => {
+    const nl = c.indexOf('\n');
+    return nl > 0 ? c.slice(0, nl) : c.slice(0, 30);
+  });
+  const index: ManualIndex = { raw: manual, chapters, heads, outline: heads.join(' | ') };
+  manualIndexCache = { mtimeMs, index };
+  return index;
+}
+
+/**
+ * 系统提示分两块：
+ *   block 1（静态）：角色 + 招商口径 + 回答规则 —— 每次请求完全相同，
+ *                    标 cache_control 走 provider 的 prompt cache（Anthropic 兼容）。
+ *   block 2（动态）：本次检索出的手册章节 —— 随问题变化，不缓存。
+ */
+const SYSTEM_STATIC = `你是「路耐 LUNAI」官网的 AI 助手，服务于两类访客：想加盟的合作方，以及已购买系统的客户。
 
 ## 你的知识来源
 <franchise_knowledge>
 {{FRANCHISE}}
 </franchise_knowledge>
 
-<manual_knowledge>
-{{MANUAL}}
-</manual_knowledge>
+下面的第二条系统消息是 <manual_knowledge>（《新零售V3操作手册》相关章节 + 全量目录骨架）。
 
 ## 回答规则
 1. 只依据上述知识库回答。手册里写了什么就说什么，招商口径以 franchise 部分为准。
@@ -96,8 +133,16 @@ const SYSTEM_PROMPT = `你是「路耐 LUNAI」官网的 AI 助手，服务于�
 
 现在开始回答访客的问题。`;
 
-function buildSystemPrompt(franchise: string, manual: string) {
-  return SYSTEM_PROMPT.replace('{{FRANCHISE}}', franchise).replace('{{MANUAL}}', manual);
+function buildStaticSystem(franchise: string) {
+  return SYSTEM_STATIC.replace('{{FRANCHISE}}', franchise);
+}
+
+function buildManualBlock(manual: string) {
+  return `<manual_knowledge>
+${manual}
+</manual_knowledge>
+
+以上 <manual_knowledge> 是本次问题相关的操作手册内容（含全量目录骨架），回答依据以此为准。`;
 }
 
 /**
@@ -121,17 +166,24 @@ function tokenize(q: string): string[] {
   return [...tokens];
 }
 
-function sliceManual(manual: string, question: string): string {
-  const chapters = manual.split(/\n(?=# )/);
-  if (chapters.length < 2) return manual;
+/**
+ * 注入手册的字符预算（≈ 8–12k tokens）。
+ * 之前固定取 20 章 + 全量目录，实测单次 prompt 约 2 万字；
+ * 改为按预算顺序装入：高分章节优先，装不下就停（至少装 1 章）。
+ * 同一功能的多个入口章节通常在打分上都靠前，预算内基本都能保留。
+ */
+const MANUAL_CHAR_BUDGET = 12000;
+
+function sliceManual(index: ManualIndex, question: string): string {
+  const { chapters, heads, outline, raw } = index;
+  if (chapters.length < 2) return raw;
 
   const tokens = tokenize(question);
-  if (!tokens.length) return manual;
+  if (!tokens.length) return raw;
 
   const scored = chapters
-    .map((c) => {
-      const nl = c.indexOf('\n');
-      const head = nl > 0 ? c.slice(0, nl) : c.slice(0, 30);
+    .map((c, i) => {
+      const head = heads[i];
       let s = 0;
       for (const t of tokens) {
         if (head.includes(t)) s += 8;       // 命中章节标题
@@ -140,23 +192,20 @@ function sliceManual(manual: string, question: string): string {
       return { c, s };
     })
     .filter((x) => x.s > 0)
-    .sort((a, b) => b.s - a.s)
-    // 取 20 章：手册同一功能常有两个入口（如「分账设置」在【门店】下、
-    // 「分账中台」在【财务】下），切少了会让用户只拿到其中一条路径。
-    .slice(0, 20)
-    .map((x) => x.c);
+    .sort((a, b) => b.s - a.s);
 
-  if (!scored.length) return manual;
+  if (!scored.length) return raw;
 
-  // 相关章节正文 + 全量目录骨架（保证模型仍知道整体结构）
-  const outline = chapters
-    .map((c) => {
-      const nl = c.indexOf('\n');
-      return nl > 0 ? c.slice(0, nl) : c.slice(0, 30);
-    })
-    .join(' | ');
+  // 相关章节正文（按字符预算截断）+ 全量目录骨架（保证模型仍知道整体结构）
+  const picked: string[] = [];
+  let used = outline.length + 64;
+  for (const x of scored) {
+    if (picked.length > 0 && used + x.c.length > MANUAL_CHAR_BUDGET) break;
+    picked.push(x.c);
+    used += x.c.length;
+  }
 
-  return `# 手册目录\n${outline}\n\n# 相关章节内容\n${scored.join('\n\n')}`;
+  return `# 手册目录\n${outline}\n\n# 相关章节内容\n${picked.join('\n\n')}`;
 }
 
 // 输入上限（2026-12-28 安全整改）：防止超长提示词 / 海量历史撑爆上下文与成本
@@ -232,8 +281,10 @@ export async function POST(request: NextRequest) {
     ).replace(/\/$/, '');
     const model = process.env.MINIMAX_MODEL || 'MiniMax-M3';
 
-    const kb = await loadKB();
-    const system = buildSystemPrompt(kb.franchise, sliceManual(kb.manual, message));
+    const { mtimeMs, content: kb } = await loadKB();
+    const manualIndex = getManualIndex(kb.manual, mtimeMs);
+    const staticSystem = buildStaticSystem(kb.franchise);
+    const manualBlock = buildManualBlock(sliceManual(manualIndex, message));
 
     // 只保留最近若干轮，避免上下文无限增长
     const history: Message[] = conversationHistory
@@ -249,22 +300,38 @@ export async function POST(request: NextRequest) {
     const stream = new ReadableStream({
       async start(controller) {
         try {
-          const res = await fetch(`${baseUrl}/v1/messages`, {
-            method: 'POST',
-            headers: {
-              'content-type': 'application/json',
-              'x-api-key': apiKey,
-              'anthropic-version': '2023-06-01',
-            },
-            body: JSON.stringify({
-              model,
-              max_tokens: 2048,
-              system,
-              messages,
-              stream: true,
-              thinking: { type: 'disabled' },
-            }),
-          });
+          const callMessages = (useCacheControl: boolean) =>
+            fetch(`${baseUrl}/v1/messages`, {
+              method: 'POST',
+              headers: {
+                'content-type': 'application/json',
+                'x-api-key': apiKey,
+                'anthropic-version': '2023-06-01',
+              },
+              body: JSON.stringify({
+                model,
+                max_tokens: 2048,
+                // Anthropic 兼容 prompt cache：静态块（角色 + 招商口径 + 规则）标 cache_control，
+                // 动态的手册章节块不缓存
+                system: useCacheControl
+                  ? [
+                      { type: 'text', text: staticSystem, cache_control: { type: 'ephemeral' } },
+                      { type: 'text', text: manualBlock },
+                    ]
+                  : `${staticSystem}\n\n${manualBlock}`,
+                messages,
+                stream: true,
+                thinking: { type: 'disabled' },
+              }),
+            });
+
+          let res = await callMessages(true);
+          // provider 不认 system 数组 / cache_control 时（400/422）退回纯字符串重试一次
+          if (res.status === 400 || res.status === 422) {
+            const errText = await res.text().catch(() => '');
+            console.warn('[assistant] prompt cache 形式被拒绝，退回纯字符串 system:', res.status, errText.slice(0, 200));
+            res = await callMessages(false);
+          }
 
           if (!res.ok || !res.body) {
             const err = await res.text().catch(() => '');
