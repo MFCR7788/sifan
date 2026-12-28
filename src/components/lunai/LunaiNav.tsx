@@ -21,12 +21,18 @@ import { useAuth } from '@/contexts/AuthContext';
 
 type NavItem = { name: string; href: string };
 
-/** 顶栏导航：只有品牌页，不含任何工具 / 系统入口 */
+/**
+ * 顶栏导航：只有品牌页，不含任何工具 / 系统入口
+ *
+ * 「品牌内容」是公开聚合页 /content（资源中心 / 商学院 / 应用配置器 /
+ * 数字化方案），访客无需登录即可浏览；工作台与经营模块不占导航位。
+ */
 const BRAND_NAV: NavItem[] = [
   { name: '关于路耐', href: '/about' },
   { name: '运营模式', href: '/solution' },
   { name: '资质背书', href: '/qualifications' },
   { name: '加盟合作', href: '/franchise' },
+  { name: '品牌内容', href: '/content' },
   { name: '操作手册', href: '/manual' },
   { name: '联系我们', href: '/contact' },
 ];
@@ -77,7 +83,7 @@ export default function LunaiNav() {
             <BrandMark size="md" variant="dark" priority />
           </Link>
 
-          <nav className="hidden items-center gap-9 md:flex">
+          <nav className="hidden items-center gap-5 lg:flex xl:gap-8">
             {BRAND_NAV.map((item) => (
               <Link
                 key={item.href}
@@ -92,7 +98,7 @@ export default function LunaiNav() {
             ))}
           </nav>
 
-          <div className="hidden items-center gap-2.5 md:flex">
+          <div className="hidden items-center gap-2.5 lg:flex">
             <Link
               href={workbenchHref}
               className="lunai-cta group inline-flex items-center justify-center gap-2 rounded-full bg-snow px-5 py-2.5 text-[0.82rem] font-medium tracking-wide text-white transition-opacity hover:opacity-85"
@@ -114,7 +120,7 @@ export default function LunaiNav() {
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
-            className="flex items-center gap-2.5 py-2 text-snow md:hidden"
+            className="flex items-center gap-2.5 py-2 text-snow lg:hidden"
             aria-label={open ? '关闭菜单' : '打开菜单'}
             aria-expanded={open}
           >
@@ -142,7 +148,7 @@ export default function LunaiNav() {
 
       {/* 移动端全屏菜单 —— 逐项错位进场 */}
       <div
-        className={`fixed inset-0 z-40 bg-white transition-opacity duration-300 md:hidden ${
+        className={`fixed inset-0 z-40 bg-white transition-opacity duration-300 lg:hidden ${
           open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
         }`}
         aria-hidden={!open}

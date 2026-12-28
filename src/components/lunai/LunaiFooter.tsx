@@ -11,6 +11,15 @@ const columns = [
       { name: '关于路耐', href: '/about' },
       { name: '运营模式', href: '/solution' },
       { name: '资质背书', href: '/qualifications' },
+      { name: '品牌内容', href: '/content' },
+    ],
+  },
+  {
+    title: '内容',
+    links: [
+      { name: '资源中心', href: '/resources' },
+      { name: '商学院', href: '/business-school' },
+      { name: '应用配置器', href: '/configurator' },
       { name: '数字化方案', href: '/tool/general-web' },
     ],
   },
@@ -26,11 +35,10 @@ const columns = [
   {
     title: '系统',
     links: [
-      { name: '应用中心', href: '/apps' },
+      { name: '工作台', href: '/apps' },
       { name: '操作手册', href: '/manual' },
       { name: '智慧零售系统', href: '/login' },
       { name: '注册账号', href: '/register' },
-      { name: '行业洞察', href: '/business-school' },
     ],
   },
 ];
@@ -72,7 +80,7 @@ export default function LunaiFooter() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-10 sm:grid-cols-3 md:col-span-7">
+          <div className="grid grid-cols-2 gap-10 md:col-span-7 lg:grid-cols-4">
             {columns.map((col) => (
               <div key={col.title}>
                 <h3 className="lunai-caps text-[0.62rem] text-snow/70">{col.title}</h3>

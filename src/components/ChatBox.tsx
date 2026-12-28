@@ -15,6 +15,7 @@ const BRAND_PAGES = [
 	'/qualifications',
 	'/contact',
 	'/apps',
+	'/content',
 	'/partner',
 ];
 
