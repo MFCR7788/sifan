@@ -32,7 +32,7 @@ export type AppLayer = 'brand' | 'workbench';
  * 服务端已升级为 users.role 三档（admin / ops / member），此处的三档只是
  * 前端展示用的「门槛」声明，实际放行由服务端鉴权决定。
  */
-export type AppRole = 'admin' | 'member' | 'public';
+export type AppRole = 'admin' | 'ops' | 'member' | 'public';
 
 export interface AppModule {
   /** 唯一标识（英文短横线），用于路由与埋点 */
@@ -82,6 +82,7 @@ export const APP_ROLE_META: Record<
 > = {
   public: { label: '公开', hint: '无需登录' },
   member: { label: '登录可用', hint: '需登录后访问' },
+  ops: { label: '运营', hint: '需运营及以上角色' },
   admin: { label: '管理员', hint: '需管理员权限' },
 };
 

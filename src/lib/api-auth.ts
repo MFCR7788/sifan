@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyToken } from './auth';
 import { userManager } from '@/storage/database/userManager';
-import { normalizeRole, type UserRole } from './roles';
+import { normalizeRole, roleSatisfies, type UserRole } from './roles';
 
 /**
  * 通用接口鉴权
@@ -104,5 +104,62 @@ export async function requireSelfOrAdmin(
   return {
     ok: false,
     response: NextResponse.json({ error: '无权访问他人数据' }, { status: 403 }),
+  };
+}
+
+/**
+ * 守卫：中台接口（/api/console/*）
+ *
+ * 内容中台是员工视图 —— 会员（member）不应看到排期、工坊与看板。
+ * 这里做 API 层的强制校验：**前端隐藏菜单不等于权限控制**。
+ *
+ * 角色门槛：
+ *   ops    —— 大部分中台模块（排期/工坊/素材/发布/看板/GEO/导入/通知）
+ *   admin  —— 权限管理（角色与平台账号）
+ */
+export async function requireOps(
+  request: NextRequest
+): Promise<
+  | { ok: true; user: AuthedUser }
+  | { ok: false; response: NextResponse }
+> {
+  const guard = await requireUser(request);
+  if (!guard.ok) return guard;
+
+  const { user } = guard;
+  if (roleSatisfies(user.role, 'ops')) {
+    return { ok: true, user };
+  }
+
+  return {
+    ok: false,
+    response: NextResponse.json(
+      { error: '需要运营及以上角色' },
+      { status: 403 }
+    ),
+  };
+}
+
+/** 守卫：中台管理员接口（角色与平台账号管理） */
+export async function requireConsoleAdmin(
+  request: NextRequest
+): Promise<
+  | { ok: true; user: AuthedUser }
+  | { ok: false; response: NextResponse }
+> {
+  const guard = await requireUser(request);
+  if (!guard.ok) return guard;
+
+  const { user } = guard;
+  if (user.role === 'admin' || user.isAdmin) {
+    return { ok: true, user };
+  }
+
+  return {
+    ok: false,
+    response: NextResponse.json(
+      { error: '仅管理员可访问' },
+      { status: 403 }
+    ),
   };
 }

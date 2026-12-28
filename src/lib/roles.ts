@@ -39,8 +39,16 @@ const ROLE_LEVEL: Record<UserRole, number> = {
   admin: 3,
 };
 
-/** 应用注册表的访问门槛 */
-export type RequiredRole = 'admin' | 'member' | 'public';
+/**
+ * 应用注册表的访问门槛
+ *
+ * 与 UserRole（用户角色）同名但含义不同 —— 这里是「访问某模块的最低角色」：
+ *   public  —— 所有人（含未登录）
+ *   member  —— member / ops / admin
+ *   ops     —— ops / admin（内容中台等员工侧模块）
+ *   admin   —— 仅 admin
+ */
+export type RequiredRole = 'admin' | 'ops' | 'member' | 'public';
 
 /** 把库里可能出现的脏值收敛成合法角色 */
 export function normalizeRole(raw: unknown): UserRole {
@@ -48,9 +56,13 @@ export function normalizeRole(raw: unknown): UserRole {
 }
 
 /** 该角色是否达到门槛 */
-export function roleSatisfies(role: UserRole | null | undefined, required: RequiredRole): boolean {
+export function roleSatisfies(
+  role: UserRole | null | undefined,
+  required: RequiredRole
+): boolean {
   if (required === 'public') return true;
   if (!role) return false;
   if (required === 'admin') return role === 'admin';
+  if (required === 'ops') return ROLE_LEVEL[role] >= ROLE_LEVEL.ops;
   return ROLE_LEVEL[role] >= ROLE_LEVEL.member;
 }

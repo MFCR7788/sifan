@@ -26,7 +26,9 @@ export function RoleBadge({ role }: { role: AppModule['requiredRole'] }) {
       className={`shrink-0 rounded-full border px-2.5 py-1 text-[0.62rem] tracking-[0.14em] ${
         role === 'admin'
           ? 'border-black/[0.09] bg-black/[0.04] text-mist/85'
-          : 'border-gold/30 bg-gold/[0.07] text-gold-dim'
+          : role === 'ops'
+            ? 'border-black/[0.09] bg-black/[0.04] text-mist/85'
+            : 'border-gold/30 bg-gold/[0.07] text-gold-dim'
       }`}
       title={meta.hint}
     >
