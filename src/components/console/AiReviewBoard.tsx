@@ -111,6 +111,8 @@ export default function AiReviewBoard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
+  /** 每条待审项独立的错误提示：写在卡片里，不放页面顶部（顶部提示在卡片下方时看不见，等于没反应） */
+  const [rowErr, setRowErr] = useState<Record<string, string>>({});
   const [note, setNote] = useState<Record<string, string>>({});
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
@@ -135,7 +137,7 @@ export default function AiReviewBoard() {
     load();
   }, [load]);
 
-  async function decide(id: string, action: 'approve' | 'reject') {
+  async function decide(id: string, action: 'approve' | 'reject' | 'reopen') {
     if (action === 'approve') {
       const target = items.find((i) => i.id === id);
       const issues = target?.factIssues?.length ?? 0;
@@ -147,17 +149,20 @@ export default function AiReviewBoard() {
     }
     setBusy(id + action);
     setError('');
+    setRowErr((s) => ({ ...s, [id]: '' }));
     try {
       const res = await fetch(`/api/console/ai/review/${id}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action, note: note[id] ?? '' }),
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || json.message || '操作失败');
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || json.message || `操作失败（HTTP ${res.status}）`);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : '操作失败');
+      const msg = e instanceof Error ? e.message : '操作失败';
+      setRowErr((s) => ({ ...s, [id]: msg }));
+      setError(msg);
     } finally {
       setBusy('');
     }
@@ -203,7 +208,7 @@ export default function AiReviewBoard() {
             onClick={load}
             className="ml-3 rounded-full border border-red-300 px-3 py-1 text-xs"
           >
-            重试
+            刷新列表
           </button>
         </div>
       )}
@@ -376,11 +381,37 @@ export default function AiReviewBoard() {
                       {busy === item.id + 'reject' ? '处理中…' : '驳回'}
                     </button>
                   </div>
+                  {rowErr[item.id] && (
+                    <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                      {rowErr[item.id]}
+                      {/已驳回|已落库|不存在|尚未/.test(rowErr[item.id]) && (
+                        <span className="mt-1 block text-xs text-red-600">
+                          这一条可能已被其他操作处理过，点「刷新」看最新状态
+                        </span>
+                      )}
+                    </p>
+                  )}
                 </div>
               )}
 
               {item.reviewNote && item.status !== 'pending' && (
                 <p className="mt-4 text-sm text-gray-500">审核意见：{item.reviewNote}</p>
+              )}
+
+              {item.status === 'rejected' && (
+                <div className="mt-4 border-t border-gray-100 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => decide(item.id, 'reopen')}
+                    disabled={busy !== ''}
+                    className="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 disabled:opacity-50"
+                  >
+                    {busy === item.id + 'reopen' ? '处理中…' : '重新提交审核'}
+                  </button>
+                  {rowErr[item.id] && (
+                    <p className="mt-2 text-sm text-red-700">{rowErr[item.id]}</p>
+                  )}
+                </div>
               )}
             </article>
           );

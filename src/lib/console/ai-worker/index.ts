@@ -582,6 +582,35 @@ export async function applyApprovedReview(
 }
 
 /** 审核驳回 */
+/**
+ * 把已驳回的待审项重新放回待审（BOSS 改主意时用）
+ *
+ * 与「重新跑一遍 AI」的区别：这是把同一篇稿子放回去继续审；
+ * 若想让它按新角度重写，走「驳回」即可 —— rejected 不算已覆盖，AI 下轮会重新选它。
+ */
+export async function reopenReview(
+  itemId: string,
+  actor: { id: string; name: string },
+  note?: string
+): Promise<{ ok: boolean; message: string }> {
+  const db = await getDb();
+  const [item] = await db.select().from(aiReviewItems).where(eq(aiReviewItems.id, itemId)).limit(1);
+  if (!item) return { ok: false, message: '待审项不存在' };
+  if (item.status === 'applied') return { ok: false, message: '已落库的待审项不能重新提交' };
+  if (item.status === 'pending') return { ok: false, message: '该待审项已在待审队列中' };
+
+  await db
+    .update(aiReviewItems)
+    .set({
+      status: 'pending',
+      reviewedBy: actor.id,
+      reviewedAt: new Date().toISOString(),
+      reviewNote: note ?? '重新提交审核',
+    })
+    .where(eq(aiReviewItems.id, itemId));
+  return { ok: true, message: '已重新放回待审队列' };
+}
+
 export async function rejectReview(
   itemId: string,
   actor: { id: string; name: string },
