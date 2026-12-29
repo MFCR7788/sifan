@@ -55,6 +55,14 @@ export async function getFeishuConfig(): Promise<FeishuConfig | null> {
   return parseFeishuConfig(row?.value ?? null);
 }
 
+/**
+ * 保存飞书机器人配置
+ *
+ * ⚠️ 2026-12-29 修复：webhook 未配置期间产生的通知会被标成 'skipped'（仅站内），
+ *    而 'skipped' 原本是终态 —— 配置恢复后这些历史通知**永远不会补推**。
+ *    现在每次保存配置（新增或修改）时，把 skipped 的通知重置回 'pending'，
+ *    由下一轮 dispatch 统一补推。清除配置（cfg=null）时不做这件事。
+ */
 export async function saveFeishuConfig(cfg: FeishuConfig | null, userId: string) {
   const db = await getDb();
   if (cfg === null) {
@@ -69,6 +77,16 @@ export async function saveFeishuConfig(cfg: FeishuConfig | null, userId: string)
       target: consoleSettings.key,
       set: { value, updatedBy: userId, updatedAt: sql`now()` },
     });
+
+  // 配置恢复 → skipped 的历史通知重新排队（下一轮 dispatch 会推）
+  const reset = await db
+    .update(consoleNotifications)
+    .set({ feishuStatus: 'pending', feishuError: null })
+    .where(eq(consoleNotifications.feishuStatus, 'skipped'));
+  const resetCount = reset.rowCount ?? 0;
+  if (resetCount > 0) {
+    console.log(`[notify] webhook 已配置，${resetCount} 条历史站内通知重新排队待推`);
+  }
 }
 
 export async function getFeishuStatus(): Promise<{
