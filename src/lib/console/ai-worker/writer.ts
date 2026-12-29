@@ -29,6 +29,13 @@ const WRITER_SYSTEM = `你是「路耐 LUNAI」官网的内容策略师，负责
 7. 禁止 Markdown 表格与代码块；正文用小标题（##）与短段落。
 8. 品牌锚点固定包含：路耐 LUNAI、浙江杭州自有工厂。不得编造第三项。
 
+## 重写模式（当提示里给了【审核驳回意见】时）
+你是在**改一版被退回的稿子**，不是另写一篇：
+1. 逐条对照【审核驳回意见】，把意见里提到的每一处都改掉；
+2. 意见没提到的部分保持原样（不要顺手重写整个结构）；
+3. 如果意见本身有误（比如要求写事实卡里没有的信息），以事实卡为准 —— 事实卡的优先级高于驳回意见；
+4. 仍然遵守上面 8 条规则，尤其不能用驳回意见里暗示的、但事实卡里没有的数字。
+
 ## 输出格式
 只输出一个 JSON 对象，不要任何解释文字、不要 markdown 包裹（若必须包裹，只用 \`\`\`json）：
 
@@ -49,6 +56,15 @@ export interface WriteRequest {
   targetQuestion: string;
   /** 选题理由（写给模型，帮助它判断该写什么） */
   angle: string;
+  /**
+   * 审核驳回意见（重写时才有）
+   *
+   * 重写时把「审核人明确说的不满」直接喂给模型，比让它自己猜要准得多。
+   * 例：「把星野全改成路耐」→ 模型就知道是要统一品牌指称，不是换选题。
+   */
+  reviewFeedback?: string;
+  /** 上一版原稿（Markdown，重写时才有）—— 让模型知道要改什么，而不是从头另写一篇 */
+  previousDraft?: string;
   /** 事实卡全文 */
   factCard: string;
   /** 关联产品 SKU（可选） */
@@ -164,12 +180,18 @@ export function validateMaster(master: AiReviewMaster): { ok: boolean; warnings:
 
 /** 生成一篇母版（失败自动重试一次） */
 export async function writeMaster(req: WriteRequest): Promise<WriteResult> {
+  const isRewrite = !!req.reviewFeedback?.trim();
   const prompt = [
     `## 写作任务`,
+    isRewrite ? '这是一次**重写**：请按下面的审核驳回意见修改上一版稿子。' : '',
     `目标标题方向：${req.titleHint}`,
     `必须回答的目标问法：${req.targetQuestion}`,
     `这篇稿子的角度与用途：${req.angle}`,
     req.productSku ? `关联产品 SKU：${req.productSku}` : '',
+    isRewrite ? `\n## 审核驳回意见（必须逐条落实）\n${req.reviewFeedback!.trim()}` : '',
+    isRewrite && req.previousDraft?.trim()
+      ? `\n## 上一版原稿（在此基础上修改，未被意见提到的部分保持原样）\n${req.previousDraft.trim()}`
+      : '',
     '',
     '## 事实卡（唯一可用的事实来源）',
     req.factCard,

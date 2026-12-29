@@ -611,6 +611,175 @@ export async function reopenReview(
   return { ok: true, message: '已重新放回待审队列' };
 }
 
+/**
+ * 按驳回意见重写（2026-12-29 BOSS 要求）
+ *
+ * 闭环：驳回（带意见）→ AI 按意见重写同一篇 → 重新进待审 → 再审。
+ *
+ * 与「reopen」的区别：
+ *   reopen  —— 把原稿放回待审，改的活由人来做；
+ *   rewrite —— AI 拿「驳回意见 + 上一版原稿」重新写一版，产出新稿再送审。
+ *
+ * 关键约束：
+ *   - 重写必须过与首次生成同一套闸门：事实越界检查 + GEO 巡检 75 分门槛，
+ *     不达标就不提交（避免「AI 重写得更差」还占审核位）；
+ *   - 重写失败时**不动原记录**（仍保持 rejected），审核人可以再试或手动改；
+ *   - 驳回意见为空时直接拒绝并提示 —— 没有方向让模型改，等于随机重写。
+ */
+export async function rewriteRejected(
+  itemId: string,
+  actor: { id: string; name: string }
+): Promise<{ ok: boolean; message: string; geoScore?: number }> {
+  const db = await getDb();
+  const [item] = await db.select().from(aiReviewItems).where(eq(aiReviewItems.id, itemId)).limit(1);
+  if (!item) return { ok: false, message: '待审项不存在' };
+  if (item.status === 'applied') return { ok: false, message: '已落库的内容不能重写' };
+  if (item.status === 'pending') {
+    return { ok: false, message: '该待审项正在待审队列中，无需重写' };
+  }
+
+  const feedback = (item.reviewNote ?? '').trim();
+  if (!feedback) {
+    return {
+      ok: false,
+      message: '这条驳回没有填意见 —— AI 不知道该改什么。请先在审核意见里写清要求，再点重写',
+    };
+  }
+
+  const oldPayload = item.payload as AiReviewPayload | null;
+  if (!oldPayload?.master) return { ok: false, message: '原稿数据缺失，无法重写' };
+
+  const vars = await brandVarsMap();
+  const factCard = buildFactCard(vars);
+  const templates = await getPlatformTemplates();
+  const oldMaster = oldPayload.master;
+
+  // 上一版原稿（Markdown）—— 让模型在原稿基础上改，而不是从头写
+  const previousDraft = composeMasterText({
+    hook: oldMaster.hook,
+    productSku: oldMaster.productSku,
+    keyData: oldMaster.keyData,
+    scenarios: oldMaster.scenarios,
+    faqs: oldMaster.faqs,
+    brandAnchors: oldMaster.brandAnchors,
+    body: oldMaster.body,
+  });
+
+  const written = await writeMaster({
+    titleHint: oldMaster.title,
+    targetQuestion: item.sourceRef ?? oldMaster.title,
+    angle: item.sourceNote ?? '',
+    factCard,
+    productSku: oldMaster.productSku,
+    reviewFeedback: feedback,
+    previousDraft,
+  });
+  if (!written.ok || !written.master) {
+    return { ok: false, message: `重写失败：${written.error ?? '模型未返回可用内容'}` };
+  }
+
+  const master: AiReviewMaster = written.master;
+  const masterText = composeMasterText({
+    hook: master.hook,
+    productSku: master.productSku,
+    keyData: master.keyData,
+    scenarios: master.scenarios,
+    faqs: master.faqs,
+    brandAnchors: master.brandAnchors,
+    body: master.body,
+  });
+
+  const factIssues = findFactIssues(masterText, vars);
+  const scan = scanAndSummarize(masterText);
+  if (scan.score < GEO_SCORE_FLOOR) {
+    return {
+      ok: false,
+      message: `重写后 GEO 巡检只有 ${scan.score} 分（低于 ${GEO_SCORE_FLOOR} 分门槛），未提交，请调整驳回意见或人工改写`,
+    };
+  }
+
+  // 平台适配：沿用原稿的平台组合（内容定位不变，只改写法）
+  const platforms = (oldPayload.entries ?? []).map((e) => e.platform);
+  const adapted = adaptForPlatforms(
+    master,
+    platforms.length ? platforms : ['xiaohongshu'],
+    templates,
+    vars
+  );
+
+  // 排期：重写稿沿用原稿的 plannedAt（已被审核否决的时段不必再改），
+  // 若原稿没有排期信息，则补一个本周空位
+  const oldSlots = new Map((oldPayload.entries ?? []).map((e) => [e.platform, e.plannedAt]));
+  const weekStart = weekStartOf(todayShanghai());
+  const fallbackSlots = platforms.length
+    ? await planSlots(platforms, weekStart, new Set<string>(), todayShanghai())
+    : [];
+
+  const entries: AiReviewEntry[] = [];
+  const skippedPlatforms: string[] = [];
+  for (const a of adapted) {
+    const plannedAt = oldSlots.get(a.platform) ?? fallbackSlots.find((s) => s.platform === a.platform)?.plannedAt;
+    if (!plannedAt) {
+      skippedPlatforms.push(a.label);
+      continue;
+    }
+    const bad = scanForbiddenWords(
+      `${a.title}\n${a.body}\n${(a.hashtags ?? []).join(' ')}`,
+      a.platform
+    );
+    const warnings = [...a.warnings];
+    if (bad.length > 0) warnings.push(`违禁词（${a.label}）：${bad.join('、')}`);
+    entries.push({
+      platform: a.platform,
+      label: a.label,
+      title: a.title,
+      body: a.body,
+      hashtags: a.hashtags,
+      plannedAt,
+      warnings,
+    });
+  }
+
+  if (entries.length === 0) {
+    return { ok: false, message: '重写成功但没有可用平台排期，未提交' };
+  }
+
+  const payload: AiReviewPayload = {
+    master,
+    entries,
+    model: written.model,
+    factCard: factCard.slice(0, 4000),
+    warnings: [
+      ...written.warnings,
+      ...entries.flatMap((e) => e.warnings),
+      ...(skippedPlatforms.length > 0 ? [`排期已满，未铺平台：${skippedPlatforms.join('、')}`] : []),
+      `本稿由 AI 按驳回意见重写（原意见：${feedback.slice(0, 200)}）`,
+    ],
+  };
+
+  // 覆盖 payload 与状态 → 回到待审，等待再次审核
+  await db
+    .update(aiReviewItems)
+    .set({
+      title: master.title,
+      payload,
+      geoScore: scan.score,
+      geoDetail: { results: scan.results, scannedAt: new Date().toISOString() },
+      factIssues,
+      status: 'pending',
+      reviewedBy: actor.id,
+      reviewedAt: new Date().toISOString(),
+      reviewNote: `已按意见重写（${feedback.slice(0, 200)}）`,
+    })
+    .where(eq(aiReviewItems.id, itemId));
+
+  return {
+    ok: true,
+    message: `已按驳回意见重写并重新送审（GEO ${scan.score} 分${factIssues.length ? `，事实越界 ${factIssues.length} 处` : ''}）`,
+    geoScore: scan.score,
+  };
+}
+
 export async function rejectReview(
   itemId: string,
   actor: { id: string; name: string },

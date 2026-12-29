@@ -137,7 +137,7 @@ export default function AiReviewBoard() {
     load();
   }, [load]);
 
-  async function decide(id: string, action: 'approve' | 'reject' | 'reopen') {
+  async function decide(id: string, action: 'approve' | 'reject' | 'reopen' | 'rewrite') {
     if (action === 'approve') {
       const target = items.find((i) => i.id === id);
       const issues = target?.factIssues?.length ?? 0;
@@ -395,21 +395,45 @@ export default function AiReviewBoard() {
               )}
 
               {item.reviewNote && item.status !== 'pending' && (
-                <p className="mt-4 text-sm text-gray-500">审核意见：{item.reviewNote}</p>
+                <p className="mt-4 text-sm text-gray-500">
+                  审核意见：{item.reviewNote}
+                  {item.status === 'rejected' && (
+                    <span className="mt-1 block text-xs text-gray-400">
+                      填了意见就能让 AI 按意见重写这一篇
+                    </span>
+                  )}
+                </p>
               )}
 
               {item.status === 'rejected' && (
                 <div className="mt-4 border-t border-gray-100 pt-4">
-                  <button
-                    type="button"
-                    onClick={() => decide(item.id, 'reopen')}
-                    disabled={busy !== ''}
-                    className="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 disabled:opacity-50"
-                  >
-                    {busy === item.id + 'reopen' ? '处理中…' : '重新提交审核'}
-                  </button>
+                  <p className="text-xs text-gray-500">
+                    {item.reviewNote
+                      ? 'AI 会按上面的驳回意见重写这一篇，再送回来给你审。'
+                      : '没填驳回意见的话，AI 不知道该改什么 —— 请先在上面填一句要求。'}
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => decide(item.id, 'rewrite')}
+                      disabled={busy !== '' || !item.reviewNote}
+                      className="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {busy === item.id + 'rewrite' ? 'AI 重写中…' : '按意见让 AI 重写'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => decide(item.id, 'reopen')}
+                      disabled={busy !== ''}
+                      className="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 disabled:opacity-50"
+                    >
+                      {busy === item.id + 'reopen' ? '处理中…' : '我自己改（放回待审）'}
+                    </button>
+                  </div>
                   {rowErr[item.id] && (
-                    <p className="mt-2 text-sm text-red-700">{rowErr[item.id]}</p>
+                    <p className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                      {rowErr[item.id]}
+                    </p>
                   )}
                 </div>
               )}
