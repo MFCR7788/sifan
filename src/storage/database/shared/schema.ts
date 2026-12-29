@@ -957,6 +957,105 @@ export const geoProbes = pgTable("geo_probes", {
 	index("geo_probes_keyword_idx").using("btree", table.keyword.asc().nullsLast().op("text_ops")),
 ]);
 
+/** AI 员工产出的母版结构（与 content_masters 字段同形，落库时直接映射） */
+export interface AiReviewMaster {
+  title: string;
+  hook: string;
+  keyData: { label: string; value: string }[];
+  scenarios: string[];
+  faqs: { q: string; a: string }[];
+  brandAnchors: string[];
+  body: string;
+  productSku: string | null;
+}
+
+/** 单个平台的适配稿 */
+export interface AiReviewEntry {
+  platform: string;
+  label: string;
+  title: string;
+  body: string;
+  hashtags: string[];
+  /** 计划发布时间（ISO，北京时间语义） */
+  plannedAt: string;
+  warnings: string[];
+}
+
+/** 待审产物快照 */
+export interface AiReviewPayload {
+  master: AiReviewMaster;
+  entries: AiReviewEntry[];
+  /** 生成时使用的模型名（可审计：谁写的、用的什么） */
+  model: string;
+  /** 事实卡摘要（喂给模型的原文，便于审核人核对依据） */
+  factCard: string;
+  /** 适配告警汇总 */
+  warnings: string[];
+}
+
+/**
+ * AI 员工 · 待审队列（2026-12-29）
+ *
+ * AI 员工每天自动产出内容（选题 → 写稿 → GEO 巡检 → 平台适配 → 排期），
+ * 但**不直接进正式内容库**：一律先落这张表，等 BOSS 在 /console/review 审核通过后，
+ * 才由 applyApprovedReview 写入 content_masters / content_entries。
+ *
+ * 这样做的理由：
+ *   1) AI 产错不会污染正式内容与既有排期；
+ *   2) 审核是唯一的质量闸门，且审核动作本身有审计痕迹；
+ *   3) 事实越界（生成文里出现事实源之外的数字）可以被机器标出，人工只需看标红项。
+ */
+export const aiReviewItems = pgTable("ai_review_items", {
+  id: varchar({ length: 36 }).default(sql`gen_random_uuid()`).primaryKey().notNull(),
+  /** 产出日期（北京时间日） */
+  runDate: date("run_date", { mode: "string" }).notNull(),
+  /** 选题来源类型：geo_miss 未命中问法 / geo_audit 官网低分页 / product 产品轮换 */
+  sourceType: varchar("source_type", { length: 32 }).notNull(),
+  /** 来源引用（问法文本 / 页面路径 / 产品名） */
+  sourceRef: varchar("source_ref", { length: 200 }),
+  /** 选题理由（人话，写给审核人看） */
+  sourceNote: text("source_note"),
+  /** 待审标题 */
+  title: varchar({ length: 200 }).notNull(),
+  /** 待审产物快照：母版结构 + 各平台适配稿 + 巡检明细 */
+  payload: jsonb("payload").$type<AiReviewPayload>(),
+  /** 母版 GEO 巡检得分（0-100） */
+  geoScore: integer("geo_score"),
+  /** GEO 8 项明细 */
+  geoDetail: jsonb("geo_detail"),
+  /** 事实越界检查：生成文里出现、但不在事实源白名单中的量纲数字 */
+  factIssues: jsonb("fact_issues").$type<string[]>(),
+  /** pending 待审 / approved 已通过 / rejected 已驳回 / applied 已落库 */
+  status: varchar({ length: 16 }).default('pending').notNull(),
+  reviewedBy: varchar("reviewed_by", { length: 36 }),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true, mode: "string" }),
+  reviewNote: text("review_note"),
+  /** 落库后回填的母版/条目 id */
+  appliedRefs: jsonb("applied_refs"),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+}, (table) => [
+  index("ai_review_items_run_date_idx").using("btree", table.runDate.desc().nullsLast().op("date_ops")),
+  index("ai_review_items_status_idx").using("btree", table.status.asc().nullsLast().op("text_ops")),
+  index("ai_review_items_created_at_idx").using("btree", table.createdAt.desc().nullsLast().op("timestamptz_ops")),
+]);
+
+/** AI 员工 · 每日汇报（每天一行，唯一键 report_date） */
+export const aiDailyReports = pgTable("ai_daily_reports", {
+  id: varchar({ length: 36 }).default(sql`gen_random_uuid()`).primaryKey().notNull(),
+  reportDate: date("report_date", { mode: "string" }).notNull(),
+  /** 一句话结论（推送给 BOSS 的首行） */
+  summary: text(),
+  /** 关键指标（选题数/成稿数/巡检均分/待审数/引用率） */
+  metrics: jsonb("metrics"),
+  /** 汇报正文明细（分节：今日产出 / 待你审 / 风险提示 / GEO 现状） */
+  detail: jsonb("detail"),
+  /** 是否已推送（站内/飞书） */
+  notified: boolean("notified").default(false).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true, mode: "string" }).defaultNow().notNull(),
+}, (table) => [
+  unique("ai_daily_reports_report_date_unique").on(table.reportDate),
+]);
+
 export type ConsoleRole = typeof consoleRoles.$inferSelect
 export type ConsoleRoleGrant = typeof consoleRoleGrants.$inferSelect
 export type ConsoleAuditLog = typeof consoleAuditLogs.$inferSelect
@@ -967,3 +1066,5 @@ export type ReferralLink = typeof referralLinks.$inferSelect
 export type ReferralEvent = typeof referralEvents.$inferSelect
 export type GeoKeyword = typeof geoKeywords.$inferSelect
 export type GeoProbe = typeof geoProbes.$inferSelect
+export type AiReviewItem = typeof aiReviewItems.$inferSelect
+export type AiDailyReport = typeof aiDailyReports.$inferSelect

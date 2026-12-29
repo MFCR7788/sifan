@@ -151,7 +151,11 @@ function failMessage(info: GeoProviderInfo, status: number, msg: string): string
 }
 
 /** MiniMax · Anthropic 兼容协议：POST {baseUrl}/v1/messages */
-async function askMinimax(info: GeoProviderInfo, q: string): Promise<SingleResult> {
+async function askMinimax(
+  info: GeoProviderInfo,
+  q: string,
+  opts: { system?: string; maxTokens?: number } = {}
+): Promise<SingleResult> {
   const apiKey = process.env.MINIMAX_API_KEY;
   if (!apiKey) return { ok: false, status: 503, error: '未配置 MINIMAX_API_KEY' };
   const started = Date.now();
@@ -165,8 +169,8 @@ async function askMinimax(info: GeoProviderInfo, q: string): Promise<SingleResul
       },
       body: JSON.stringify({
         model: info.model,
-        max_tokens: 1024,
-        system: SYSTEM_PROMPT,
+        max_tokens: opts.maxTokens ?? 1024,
+        system: opts.system ?? SYSTEM_PROMPT,
         messages: [{ role: 'user', content: q }],
         thinking: { type: 'disabled' },
       }),
@@ -197,7 +201,11 @@ async function askMinimax(info: GeoProviderInfo, q: string): Promise<SingleResul
 }
 
 /** DeepSeek · OpenAI 兼容协议：POST {baseUrl}/chat/completions */
-async function askDeepSeek(info: GeoProviderInfo, q: string): Promise<SingleResult> {
+async function askDeepSeek(
+  info: GeoProviderInfo,
+  q: string,
+  opts: { system?: string; maxTokens?: number } = {}
+): Promise<SingleResult> {
   const apiKey = process.env.DEEPSEEK_API_KEY;
   if (!apiKey) return { ok: false, status: 503, error: '未配置 DEEPSEEK_API_KEY' };
   const started = Date.now();
@@ -210,11 +218,11 @@ async function askDeepSeek(info: GeoProviderInfo, q: string): Promise<SingleResu
       },
       body: JSON.stringify({
         model: info.model,
-        max_tokens: 1024,
+        max_tokens: opts.maxTokens ?? 1024,
         temperature: 0.3,
         stream: false,
         messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'system', content: opts.system ?? SYSTEM_PROMPT },
           { role: 'user', content: q },
         ],
       }),
@@ -249,7 +257,10 @@ async function askDeepSeek(info: GeoProviderInfo, q: string): Promise<SingleResu
   }
 }
 
-const CALLERS: Record<GeoProviderKey, (info: GeoProviderInfo, q: string) => Promise<SingleResult>> = {
+const CALLERS: Record<
+  GeoProviderKey,
+  (info: GeoProviderInfo, q: string, opts?: { system?: string; maxTokens?: number }) => Promise<SingleResult>
+> = {
   minimax: askMinimax,
   deepseek: askDeepSeek,
 };
@@ -264,6 +275,64 @@ function tryOrder(platform?: string): GeoProviderKey[] {
  *
  * @param opts.platform 目标平台（多平台探测时的列）；影响「谁先答」
  */
+/**
+ * 通用模型调用（供 AI 员工写稿等非「探测问答」场景使用）
+ *
+ * 与 askProbeModel 的区别：
+ *   - 可自定义 system prompt（探测用的是固定的中立助手提示）
+ *   - 可自定义 max_tokens（写一篇母版需要 2k+，探测 1024 足够）
+ *   - 主备顺序固定为 MiniMax → DeepSeek（不按目标平台区分）
+ *   - 失败时把两边的错误都带回来，便于日志定位是配额还是密钥
+ *
+ * ⚠️ 调用方要自己处理「模型编造数字」的风险 —— 模型层不做事实校验，
+ *    校验由 ai-worker/facts.ts 的白名单负责。
+ */
+export async function askModel(
+  prompt: string,
+  opts: { system?: string; maxTokens?: number; prefer?: GeoProviderKey[] } = {}
+): Promise<AskResult> {
+  const q = prompt.trim().slice(0, 8000);
+  if (!q) return { ok: false, status: 400, error: '提示词不能为空' };
+
+  const infos = geoProviderList();
+  const configured = infos.filter((i) => i.configured);
+  if (configured.length === 0) {
+    return {
+      ok: false,
+      status: 503,
+      error:
+        '未配置模型密钥（MINIMAX_API_KEY / DEEPSEEK_API_KEY）：AI 员工无法写稿，请先在服务器 .env.production 配置。',
+    };
+  }
+
+  const byKey = new Map(infos.map((i) => [i.key, i]));
+  const order = (opts.prefer ?? ['minimax', 'deepseek']).filter((k) => byKey.get(k)?.configured);
+  const attempts = order.map((k, idx) => ({ key: k, info: byKey.get(k)!, primary: idx === 0 }));
+
+  const errors: string[] = [];
+  for (const a of attempts) {
+    const res = await CALLERS[a.key](a.info, q, { system: opts.system, maxTokens: opts.maxTokens });
+    if (res.ok) {
+      const isFallback = !a.primary;
+      return {
+        ok: true,
+        answer: res.answer,
+        latencyMs: res.latencyMs,
+        model: isFallback ? `${res.model}（备）` : res.model,
+        provider: a.key,
+        fallback: isFallback,
+      };
+    }
+    errors.push(res.error);
+  }
+
+  return {
+    ok: false,
+    status: attempts.length > 0 ? 502 : 503,
+    error: errors.length > 1 ? `模型全部失败 —— ${errors.join('；')}` : errors[0] ?? '模型不可用',
+  };
+}
+
 export async function askProbeModel(question: string, opts: { platform?: string } = {}): Promise<AskResult> {
   const q = question.trim().slice(0, 300);
   if (!q) return { ok: false, status: 400, error: '问题不能为空' };

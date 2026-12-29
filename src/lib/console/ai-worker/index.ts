@@ -1,0 +1,552 @@
+/**
+ * AI 员工 · 主循环
+ *
+ * 每天跑一次（服务器 crontab → GET /api/cron/ai-worker）：
+ *
+ *   选题（真实数据驱动）
+ *     → 写稿（模型 + 事实卡约束）
+ *     → 事实越界检查（数字白名单）
+ *     → GEO 巡检（8 项 checklist，低于 75 分不提交）
+ *     → 平台适配（复用 M2 适配引擎）
+ *     → 排期（铺到本周剩余空位）
+ *     → 落 ai_review_items（待审队列）★ 停在这里，不进正式内容库
+ *     → 生成日报 ai_daily_reports + 站内通知
+ *
+ * 铁律（写在这里也写在审核页）：
+ *   - AI **不发布**。所有产物停在待审队列，等 BOSS 点「通过」才由 applyApproved 落库。
+ *   - AI **不改事实源**。事实只读（products.ts / facts.ts / brand_variables）。
+ *   - AI **不删数据**。全部 INSERT，不 UPDATE / DELETE 既有内容。
+ */
+
+import { getDb } from '@/storage/database';
+import { and, asc, desc, eq, gte, sql } from 'drizzle-orm';
+import {
+  aiDailyReports,
+  aiReviewItems,
+  contentEntries,
+  contentMasters,
+  geoProbes,
+  type AiReviewEntry,
+  type AiReviewMaster,
+  type AiReviewPayload,
+} from '@/storage/database/shared/schema';
+import { adaptForPlatforms } from '../adapt';
+import { brandVarsMap } from '../brand-vars';
+import { getPlatformTemplates } from '../permissions';
+import { composeMasterText } from '../content-compose';
+import { scanAndSummarize } from '@/lib/geo/checklist';
+import { addDays, todayShanghai, weekStartOf, dayStart } from '../content-dates';
+import { buildFactCard, findFactIssues } from './facts';
+import { pickTopics, type Topic } from './topics';
+import { writeMaster } from './writer';
+
+/** 一天最多产出几篇（避免刷屏，审核人一天能处理 3-5 条） */
+const DAILY_MASTER_LIMIT = 3;
+/** GEO 巡检低于此分不提交待审（写得太差不如不写） */
+const GEO_SCORE_FLOOR = 75;
+/** 单篇最多铺几个平台 */
+const MAX_PLATFORMS_PER_MASTER = 3;
+/** 每周排期每天最多几条（避免单平台刷屏） */
+const MAX_PER_PLATFORM_PER_DAY = 1;
+
+export interface AiRunOptions {
+  /** 覆盖产出条数（测试用） */
+  limit?: number;
+  /** 只跑不落库（演练） */
+  dryRun?: boolean;
+  /** 指定日期（默认今天） */
+  date?: string;
+}
+
+export interface AiRunResult {
+  ok: boolean;
+  date: string;
+  /** 本次提交到待审队列的条数 */
+  submitted: number;
+  /** 各阶段明细 */
+  details: {
+    topic: string;
+    sourceType: string;
+    title: string;
+    geoScore: number | null;
+    factIssues: string[];
+    platforms: string[];
+    ok: boolean;
+    error?: string;
+  }[];
+  /** 日报摘要 */
+  summary: string;
+  metrics: Record<string, number>;
+  /** 是否已推站内通知 */
+  notified: boolean;
+  error?: string;
+}
+
+/** 依据选题内容挑平台（品类词偏图文、加盟词偏长文、品牌词偏短视频） */
+function choosePlatforms(topic: Topic, keywords: { keyword: string; category: string }[]): string[] {
+  const cat = keywords.find((k) => k.keyword === topic.targetQuestion)?.category ?? '';
+  if (cat === '加盟词') return ['wechat_mp', 'weibo', 'moments'];
+  if (cat === '竞品词') return ['xiaohongshu', 'weibo', 'douyin'];
+  if (cat === '品牌词') return ['douyin', 'xiaohongshu', 'shipinhao'];
+  return ['xiaohongshu', 'douyin', 'moments'];
+}
+
+/** 本周剩余可用空位（同平台当天已排则跳过） */
+async function planSlots(platforms: string[], weekStart: string) {
+  const db = await getDb();
+  const from = dayStart(weekStart).toISOString();
+  const to = dayStart(addDays(weekStart, 7)).toISOString();
+  const existing = await db
+    .select({
+      platform: contentEntries.platform,
+      plannedAt: contentEntries.plannedAt,
+      status: contentEntries.status,
+    })
+    .from(contentEntries)
+    .where(
+      and(
+        gte(contentEntries.plannedAt, from),
+        sql`${contentEntries.plannedAt} < ${to}`,
+        sql`${contentEntries.status} <> 'cancelled'`
+      )
+    );
+
+  const taken = new Set<string>();
+  for (const e of existing) {
+    if (!e.plannedAt) continue;
+    const d = new Date(new Date(e.plannedAt).getTime() + 8 * 3600_000).toISOString().slice(0, 10);
+    taken.add(`${d}|${e.platform}`);
+  }
+
+  // 每天每平台一条；时间点按平台习惯错开
+  const timeByPlatform: Record<string, string[]> = {
+    douyin: ['12:00', '19:30'],
+    xiaohongshu: ['12:00', '20:30'],
+    shipinhao: ['19:30'],
+    weibo: ['09:00', '18:00'],
+    moments: ['12:30'],
+    wechat_mp: ['20:00'],
+    meituan: ['10:00'],
+    dianping: ['10:00'],
+    poi: ['10:00'],
+  };
+
+  const slots: { platform: string; plannedAt: string }[] = [];
+  for (let day = 0; day < 7; day += 1) {
+    const date = addDays(weekStart, day);
+    for (const p of platforms) {
+      if (slots.filter((s) => s.platform === p).length >= MAX_PER_PLATFORM_PER_DAY) continue;
+      if (taken.has(`${date}|${p}`)) continue;
+      const times = timeByPlatform[p] ?? ['12:00'];
+      const used = slots.some(
+        (s) => s.plannedAt === new Date(`${date}T${times[0]}:00+08:00`).toISOString()
+      );
+      const t = used ? times[times.length - 1] : times[0];
+      slots.push({ platform: p, plannedAt: new Date(`${date}T${t}:00+08:00`).toISOString() });
+      taken.add(`${date}|${p}`);
+    }
+  }
+  return slots;
+}
+
+/** 跑一轮 AI 员工 */
+export async function runAiWorker(opts: AiRunOptions = {}): Promise<AiRunResult> {
+  const date = opts.date || todayShanghai();
+  const limit = Math.min(Math.max(opts.limit ?? DAILY_MASTER_LIMIT, 1), 6);
+  const details: AiRunResult['details'] = [];
+  let submitted = 0;
+
+  try {
+    const vars = await brandVarsMap();
+    const factCard = buildFactCard(vars);
+    const templates = await getPlatformTemplates();
+
+    const db = await getDb();
+    const keywords = await db
+      .select({ keyword: geoKeywordsRow.keyword, category: geoKeywordsRow.category })
+      .from(geoKeywordsRow)
+      .where(eq(geoKeywordsRow.isActive, true));
+
+    const topics = await pickTopics(limit);
+    if (topics.length === 0) {
+      const summary = '今日无选题：GEO 未命中问法、弱内容页与产品轮换都没有可写项（可能是数据还没跑起来）';
+      await writeDailyReport(date, { summary, metrics: { topics: 0, submitted: 0 }, detail: { details: [] } });
+      return { ok: true, date, submitted: 0, details, summary, metrics: { topics: 0, submitted: 0 }, notified: false };
+    }
+
+    const weekStart = weekStartOf(date);
+
+    for (const topic of topics) {
+      const platforms = choosePlatforms(topic, keywords);
+      const slots = await planSlots(platforms, weekStart);
+      if (slots.length === 0) {
+        details.push({
+          topic: topic.targetQuestion,
+          sourceType: topic.sourceType,
+          title: topic.titleHint,
+          geoScore: null,
+          factIssues: [],
+          platforms: [],
+          ok: false,
+          error: '本周排期已满，没有空位',
+        });
+        continue;
+      }
+
+      const written = await writeMaster({
+        titleHint: topic.titleHint,
+        targetQuestion: topic.targetQuestion,
+        angle: topic.sourceNote,
+        factCard,
+        productSku: topic.productSku,
+      });
+
+      if (!written.ok || !written.master) {
+        details.push({
+          topic: topic.targetQuestion,
+          sourceType: topic.sourceType,
+          title: topic.titleHint,
+          geoScore: null,
+          factIssues: [],
+          platforms: [],
+          ok: false,
+          error: written.error ?? '写稿失败',
+        });
+        continue;
+      }
+
+      const master: AiReviewMaster = written.master;
+
+      // 事实越界检查
+      const masterText = composeMasterText({
+        hook: master.hook,
+        productSku: master.productSku,
+        keyData: master.keyData,
+        scenarios: master.scenarios,
+        faqs: master.faqs,
+        brandAnchors: master.brandAnchors,
+        body: master.body,
+      });
+      const factIssues = findFactIssues(masterText, vars);
+
+      // GEO 巡检
+      const scan = scanAndSummarize(masterText);
+      if (scan.score < GEO_SCORE_FLOOR) {
+        details.push({
+          topic: topic.targetQuestion,
+          sourceType: topic.sourceType,
+          title: master.title,
+          geoScore: scan.score,
+          factIssues,
+          platforms: [],
+          ok: false,
+          error: `GEO 巡检 ${scan.score} 分，低于 ${GEO_SCORE_FLOOR} 分门槛，不提交`,
+        });
+        continue;
+      }
+
+      // 平台适配
+      const adapted = adaptForPlatforms(master, platforms, templates, vars);
+      const entries: AiReviewEntry[] = adapted.map((a, i) => {
+        const slot = slots[i] ?? slots[slots.length - 1];
+        return {
+          platform: a.platform,
+          label: a.label,
+          title: a.title,
+          body: a.body,
+          hashtags: a.hashtags,
+          plannedAt: slot.plannedAt,
+          warnings: a.warnings,
+        };
+      });
+
+      const payload: AiReviewPayload = {
+        master,
+        entries,
+        model: written.model,
+        factCard: factCard.slice(0, 4000),
+        warnings: [...written.warnings, ...adapted.flatMap((a) => a.warnings)],
+      };
+
+      if (!opts.dryRun) {
+        await db.insert(aiReviewItems).values({
+          runDate: date,
+          sourceType: topic.sourceType,
+          sourceRef: topic.sourceRef,
+          sourceNote: topic.sourceNote,
+          title: master.title,
+          payload,
+          geoScore: scan.score,
+          geoDetail: { results: scan.results, scannedAt: new Date().toISOString() },
+          factIssues,
+          status: 'pending',
+        });
+        submitted += 1;
+      }
+
+      details.push({
+        topic: topic.targetQuestion,
+        sourceType: topic.sourceType,
+        title: master.title,
+        geoScore: scan.score,
+        factIssues,
+        platforms: entries.map((e) => e.label),
+        ok: true,
+      });
+    }
+
+    const metrics = {
+      topics: topics.length,
+      submitted,
+      rejected: details.filter((d) => !d.ok).length,
+      factIssues: details.reduce((n, d) => n + d.factIssues.length, 0),
+      geoAvg:
+        details.filter((d) => d.geoScore !== null).length > 0
+          ? Math.round(
+              details.filter((d) => d.geoScore !== null).reduce((n, d) => n + (d.geoScore ?? 0), 0) /
+                details.filter((d) => d.geoScore !== null).length
+            )
+          : 0,
+    };
+
+    const summary = buildSummary(date, metrics, details);
+    let notified = false;
+    if (!opts.dryRun) {
+      await writeDailyReport(date, { summary, metrics, detail: { details } });
+      notified = await notifyBoss(date, summary, submitted);
+    }
+
+    return { ok: true, date, submitted, details, summary, metrics, notified };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return {
+      ok: false,
+      date,
+      submitted,
+      details,
+      summary: `AI 员工运行失败：${message}`,
+      metrics: { topics: 0, submitted },
+      notified: false,
+      error: message,
+    };
+  }
+}
+
+// geoKeywords 单独 import 一次，避免顶部与循环内重复
+import { geoKeywords as geoKeywordsRow } from '@/storage/database/shared/schema';
+
+function buildSummary(
+  date: string,
+  metrics: Record<string, number>,
+  details: AiRunResult['details']
+): string {
+  const okList = details.filter((d) => d.ok);
+  const badList = details.filter((d) => !d.ok);
+  const parts = [
+    `AI 员工 ${date}：选题 ${metrics.topics} 个，成稿提交 ${metrics.submitted} 条待审`,
+    `GEO 巡检均分 ${metrics.geoAvg}`,
+  ];
+  if (metrics.factIssues > 0) parts.push(`事实越界 ${metrics.factIssues} 处需你确认`);
+  if (badList.length) parts.push(`${badList.length} 条未提交（${badList[0].error ?? '质量不达标'}）`);
+  if (okList.length) parts.push(`今日待审：${okList.map((d) => d.title).join('、')}`);
+  return parts.join('；') + '。';
+}
+
+/** 写日报（幂等：同日覆盖） */
+async function writeDailyReport(
+  date: string,
+  payload: { summary: string; metrics: Record<string, number>; detail: unknown }
+): Promise<void> {
+  const db = await getDb();
+  await db
+    .insert(aiDailyReports)
+    .values({
+      reportDate: date,
+      summary: payload.summary,
+      metrics: payload.metrics,
+      detail: payload.detail,
+      notified: false,
+    })
+    .onConflictDoUpdate({
+      target: aiDailyReports.reportDate,
+      set: {
+        summary: payload.summary,
+        metrics: payload.metrics,
+        detail: payload.detail,
+        notified: false,
+        createdAt: new Date().toISOString(),
+      },
+    });
+}
+
+/** 推站内通知（复用 M9 通知中心；webhook 未配时只落站内） */
+async function notifyBoss(date: string, summary: string, submitted: number): Promise<boolean> {
+  try {
+    const { createNotification } = await import('../notifications-repo');
+    const res = await createNotification({
+      kind: 'ai_daily',
+      level: submitted > 0 ? 'info' : 'warn',
+      title: `AI 员工日报 · ${date}`,
+      body: summary,
+      link: '/console/review',
+      dedupeKey: `ai_daily:${date}`,
+    });
+    return !!res;
+  } catch (err) {
+    console.error('[ai-worker] 站内通知失败', err);
+    return false;
+  }
+}
+
+/**
+ * 审核通过 → 落正式内容库（母版 + 平台条目 + 排期）
+ *
+ * 只有 BOSS 在审核台点「通过」才走这里。AI 自己绝不调用。
+ */
+export async function applyApprovedReview(
+  itemId: string,
+  actor: { id: string; name: string },
+  note?: string
+): Promise<{ ok: boolean; message: string; masterId?: string; entryIds?: string[] }> {
+  const db = await getDb();
+  const [item] = await db.select().from(aiReviewItems).where(eq(aiReviewItems.id, itemId)).limit(1);
+  if (!item) return { ok: false, message: '待审项不存在' };
+  if (item.status === 'applied') return { ok: false, message: '该待审项已落库' };
+  // rejected / 其他状态一律拒绝落库
+  if (item.status === 'rejected') return { ok: false, message: '该待审项已驳回' };
+
+  const payload = item.payload as AiReviewPayload | null;
+  if (!payload?.master) return { ok: false, message: '待审项内容缺失' };
+
+  // 支持两种路径：
+  //   pending  → applied（审核页直接点「通过并落库」）
+  //   approved → applied（先通过、后落库）
+  if (item.status !== 'approved') {
+    await db
+      .update(aiReviewItems)
+      .set({
+        status: 'approved',
+        reviewedBy: actor.id,
+        reviewedAt: new Date().toISOString(),
+        reviewNote: note ?? null,
+      })
+      .where(eq(aiReviewItems.id, itemId));
+  }
+
+  const m = payload.master;
+  const [master] = await db
+    .insert(contentMasters)
+    .values({
+      brand: 'lunai',
+      title: m.title,
+      hook: m.hook,
+      keyData: m.keyData,
+      scenarios: m.scenarios,
+      faqs: m.faqs,
+      brandAnchors: m.brandAnchors,
+      body: m.body,
+      productSku: m.productSku,
+      status: 'ready',
+      geoScore: item.geoScore,
+      geoDetail: item.geoDetail,
+      geoCheckedAt: new Date().toISOString(),
+      createdBy: actor.id,
+    })
+    .returning();
+
+  const entryIds: string[] = [];
+  for (const e of payload.entries) {
+    const [row] = await db
+      .insert(contentEntries)
+      .values({
+        masterId: master.id,
+        platform: e.platform,
+        title: e.title,
+        body: e.body,
+        hashtags: e.hashtags,
+        mediaIds: [],
+        couponTier: 'none',
+        status: 'draft',
+        plannedAt: e.plannedAt,
+        notes: `AI 员工产出 · 待审通过 · ${item.sourceNote ?? ''}`.slice(0, 500),
+        ownerId: actor.id,
+      })
+      .returning();
+    entryIds.push(row.id);
+  }
+
+  await db
+    .update(aiReviewItems)
+    .set({
+      status: 'applied',
+      reviewedBy: actor.id,
+      reviewedAt: new Date().toISOString(),
+      reviewNote: note ?? null,
+      appliedRefs: { masterId: master.id, entryIds },
+    })
+    .where(eq(aiReviewItems.id, itemId));
+
+  return { ok: true, message: `已落库：1 个母版 + ${entryIds.length} 个平台条目`, masterId: master.id, entryIds };
+}
+
+/** 审核驳回 */
+export async function rejectReview(
+  itemId: string,
+  actor: { id: string; name: string },
+  note?: string
+): Promise<{ ok: boolean; message: string }> {
+  const db = await getDb();
+  const [item] = await db.select().from(aiReviewItems).where(eq(aiReviewItems.id, itemId)).limit(1);
+  if (!item) return { ok: false, message: '待审项不存在' };
+  if (item.status === 'applied') return { ok: false, message: '已落库的待审项不能驳回' };
+
+  await db
+    .update(aiReviewItems)
+    .set({
+      status: 'rejected',
+      reviewedBy: actor.id,
+      reviewedAt: new Date().toISOString(),
+      reviewNote: note ?? null,
+    })
+    .where(eq(aiReviewItems.id, itemId));
+  return { ok: true, message: '已驳回' };
+}
+
+/** 待审列表 */
+export async function listReviews(opts: { status?: string; limit?: number } = {}) {
+  const db = await getDb();
+  const limit = Math.min(Math.max(opts.limit ?? 50, 1), 200);
+  const rows = opts.status
+    ? await db
+        .select()
+        .from(aiReviewItems)
+        .where(eq(aiReviewItems.status, opts.status))
+        .orderBy(descCreatedAt())
+        .limit(limit)
+    : await db.select().from(aiReviewItems).orderBy(descCreatedAt()).limit(limit);
+  return rows;
+}
+
+function descCreatedAt() {
+  return desc(aiReviewItems.createdAt);
+}
+
+/** 最近日报 */
+export async function listDailyReports(limit = 14) {
+  const db = await getDb();
+  return db
+    .select()
+    .from(aiDailyReports)
+    .orderBy(desc(aiDailyReports.reportDate))
+    .limit(Math.min(Math.max(limit, 1), 60));
+}
+
+/** 待审计数（审核台角标） */
+export async function countPendingReviews(): Promise<number> {
+  const db = await getDb();
+  const [r] = await db
+    .select({ c: sql<number>`count(*)::int` })
+    .from(aiReviewItems)
+    .where(eq(aiReviewItems.status, 'pending'));
+  return Number(r?.c ?? 0);
+}

@@ -125,6 +125,7 @@ export function modulesForApiPath(pathname: string): string[] | null {
   if (p.startsWith('/api/console/notifications')) return ['M9'];
   if (p.startsWith('/api/console/referral')) return ['M10'];
   if (p.startsWith('/api/console/geo')) return ['M6'];
+  if (p.startsWith('/api/console/ai')) return ['M12'];
   if (p.startsWith('/api/console/content/metrics')) return ['M11'];
   if (p.startsWith('/api/console/content/assets') || p.startsWith('/api/console/content/asset-packs'))
     return ['M3'];

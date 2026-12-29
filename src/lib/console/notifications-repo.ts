@@ -86,6 +86,44 @@ export async function getFeishuStatus(): Promise<{
 
 /** ── 查询 / 已读 ──────────────────────────────────────── */
 
+/**
+ * 直接创建一条通知（2026-12-29 AI 员工日报用）
+ *
+ * 与 dispatchNotifications 的区别：后者是「调度器」—— 从排期/指标/GEO 状态派生事件，
+ * 批量落库再推飞书。本函数是「生产者」—— 由外部程序（AI 员工）直接投递一条既定内容。
+ * 两者共用同一张表与同一条飞书推送链路（M9 通知中心的 dispatch 会把 pending 的推出去）。
+ *
+ * dedupeKey 唯一：同日重复调用不会产生重复通知。
+ */
+export async function createNotification(input: {
+  kind: string;
+  level?: 'info' | 'warn' | 'danger';
+  title: string;
+  body?: string;
+  link?: string;
+  entryId?: string | null;
+  dedupeKey: string;
+}): Promise<{ ok: boolean; id?: string; created: boolean }> {
+  const db = await getDb();
+  const cfg = await getFeishuConfig();
+  const inserted = await db
+    .insert(consoleNotifications)
+    .values({
+      kind: input.kind,
+      level: input.level ?? 'info',
+      title: input.title.slice(0, 200),
+      body: input.body ?? null,
+      link: input.link ?? null,
+      entryId: input.entryId ?? null,
+      dedupeKey: input.dedupeKey.slice(0, 160),
+      feishuStatus: cfg ? 'pending' : 'skipped',
+    })
+    .onConflictDoNothing({ target: consoleNotifications.dedupeKey })
+    .returning({ id: consoleNotifications.id });
+  const row = inserted[0];
+  return { ok: true, id: row?.id, created: !!row };
+}
+
 export async function listNotifications(limit = 50): Promise<ConsoleNotification[]> {
   const db = await getDb();
   const rows = await db
