@@ -79,10 +79,17 @@ export async function saveFeishuConfig(cfg: FeishuConfig | null, userId: string)
     });
 
   // 配置恢复 → skipped 的历史通知重新排队（下一轮 dispatch 会推）
+  // 2026-12-29（P2-7）：只重排最近 7 天的，避免把很久以前的通知成批翻出来重推
+  const since = new Date(Date.now() - 7 * 24 * 3600_000).toISOString();
   const reset = await db
     .update(consoleNotifications)
     .set({ feishuStatus: 'pending', feishuError: null })
-    .where(eq(consoleNotifications.feishuStatus, 'skipped'));
+    .where(
+      and(
+        eq(consoleNotifications.feishuStatus, 'skipped'),
+        gte(consoleNotifications.createdAt, since)
+      )
+    );
   const resetCount = reset.rowCount ?? 0;
   if (resetCount > 0) {
     console.log(`[notify] webhook 已配置，${resetCount} 条历史站内通知重新排队待推`);

@@ -17,7 +17,7 @@
 
 import { getDb } from '@/storage/database';
 import { and, desc, eq, gte, sql } from 'drizzle-orm';
-import { geoKeywords, geoProbes } from '@/storage/database/shared/schema';
+import { aiReviewItems, contentMasters, geoKeywords, geoProbes } from '@/storage/database/shared/schema';
 import { PRODUCTS } from '@/lib/products';
 import { addDays, todayShanghai } from '../content-dates';
 
@@ -105,9 +105,9 @@ export async function pickProductRotation(limit = 2): Promise<Topic[]> {
   const db = await getDb();
   // 取最近创建的母版，轮换排在它们后面的产品
   const recent = await db
-    .select({ sku: sql<string | null>`${sql`coalesce(product_sku,'')`}` })
-    .from(sql`content_masters`)
-    .orderBy(desc(sql`created_at`))
+    .select({ sku: contentMasters.productSku })
+    .from(contentMasters)
+    .orderBy(desc(contentMasters.createdAt))
     .limit(6);
   const used = new Set(recent.map((r) => r.sku).filter(Boolean));
 
@@ -162,6 +162,28 @@ export async function pickUntestedKeywords(limit = 2): Promise<Topic[]> {
   return topics;
 }
 
+/**
+ * 近 N 天已经写过 / 还在待审的来源引用（避免同一问法被反复重写）
+ *
+ * 2026-12-29 评审整改（P1-3）：geo_miss 只看探测数据里「近 30 天未命中」，
+ * 稿子落库后该问法在探测数据里依然是未命中 → 不排除的话明天还会被选中，
+ * 反复产出几乎相同的稿。驳回（rejected）的不算覆盖，允许重写。
+ */
+export async function getRecentlyCoveredRefs(days = 30): Promise<Set<string>> {
+  const db = await getDb();
+  const since = addDays(todayShanghai(), -days);
+  const rows = await db
+    .select({ sourceRef: aiReviewItems.sourceRef, status: aiReviewItems.status })
+    .from(aiReviewItems)
+    .where(gte(aiReviewItems.runDate, since));
+  const covered = new Set<string>();
+  for (const r of rows) {
+    if (r.status === 'rejected') continue;
+    if (r.sourceRef) covered.add(r.sourceRef.trim());
+  }
+  return covered;
+}
+
 /** 汇总选题（去重 + 排序） */
 export async function pickTopics(limit = 3): Promise<Topic[]> {
   const groups = await Promise.all([
@@ -170,12 +192,14 @@ export async function pickTopics(limit = 3): Promise<Topic[]> {
     pickWeakContent(2),
     pickProductRotation(2),
   ]);
+  const covered = await getRecentlyCoveredRefs(30);
   const all = groups.flat();
   const seen = new Set<string>();
   const out: Topic[] = [];
   for (const t of all.sort((a, b) => a.priority - b.priority)) {
     const key = t.targetQuestion.trim();
     if (seen.has(key)) continue;
+    if (covered.has(t.sourceRef.trim())) continue;
     seen.add(key);
     out.push(t);
     if (out.length >= limit) break;

@@ -5,14 +5,13 @@ import { applyApprovedReview, rejectReview } from '@/lib/console/ai-worker';
 /**
  * AI 员工 · 单条待审项的审核动作
  *
- *   POST /api/console/ai/review/:id { action: 'approve' | 'reject' | 'apply', note?: string }
+ *   POST /api/console/ai/review/:id { action: 'approve' | 'reject', note?: string }
  *
  * 动作语义：
- *   approve —— 审核通过（标记 approved，尚未落库）
+ *   approve —— 通过并落库（写 content_masters + content_entries + 排期）
  *   reject  —— 驳回（标记 rejected，附意见）
- *   apply   —— 通过并落库（写 content_masters + content_entries + 排期）
  *
- * ⚠️ AI 员工自身绝不会调用 apply —— 它只产生待审项，落库必须由人在审核台点。
+ * ⚠️ AI 员工自己绝不落库 —— 它只产生待审项，落库必须由人在审核台点「通过并落库」。
  */
 export async function POST(
   request: NextRequest,

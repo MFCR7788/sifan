@@ -19,12 +19,13 @@
  */
 
 import { getDb } from '@/storage/database';
-import { and, asc, desc, eq, gte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, sql } from 'drizzle-orm';
 import {
   aiDailyReports,
   aiReviewItems,
   contentEntries,
   contentMasters,
+  geoKeywords as geoKeywordsRow,
   geoProbes,
   type AiReviewEntry,
   type AiReviewMaster,
@@ -39,6 +40,7 @@ import { addDays, todayShanghai, weekStartOf, dayStart } from '../content-dates'
 import { buildFactCard, findFactIssues } from './facts';
 import { pickTopics, type Topic } from './topics';
 import { writeMaster } from './writer';
+import { scanForbiddenWords } from '@/lib/forbidden-words';
 
 /** 一天最多产出几篇（避免刷屏，审核人一天能处理 3-5 条） */
 const DAILY_MASTER_LIMIT = 3;
@@ -111,14 +113,16 @@ async function planSlots(platforms: string[], weekStart: string) {
       )
     );
 
-  const taken = new Set<string>();
+  // 已占用计数：key = 日期|平台（库里已有的 + 本次运行新增的）
+  const occupied = new Map<string, number>();
   for (const e of existing) {
     if (!e.plannedAt) continue;
     const d = new Date(new Date(e.plannedAt).getTime() + 8 * 3600_000).toISOString().slice(0, 10);
-    taken.add(`${d}|${e.platform}`);
+    const key = `${d}|${e.platform}`;
+    occupied.set(key, (occupied.get(key) ?? 0) + 1);
   }
 
-  // 每天每平台一条；时间点按平台习惯错开
+  // 时间点按平台习惯错开
   const timeByPlatform: Record<string, string[]> = {
     douyin: ['12:00', '19:30'],
     xiaohongshu: ['12:00', '20:30'],
@@ -131,19 +135,23 @@ async function planSlots(platforms: string[], weekStart: string) {
     poi: ['10:00'],
   };
 
+  // 每个平台取本周最早的一个空位（每天每平台最多 MAX_PER_PLATFORM_PER_DAY 条）
+  //
+  // 2026-12-29 评审整改（P2-4）：原实现用 slots.filter(同平台).length >= 上限 判重，
+  // 统计的是本次运行所有日期而不是当天 → 每个平台每次只排 1 条，第二时间点成了死代码；
+  // 且槽位按下标分配，某平台拿不到槽位时会落到别的平台的时间槽上。
   const slots: { platform: string; plannedAt: string }[] = [];
-  for (let day = 0; day < 7; day += 1) {
-    const date = addDays(weekStart, day);
-    for (const p of platforms) {
-      if (slots.filter((s) => s.platform === p).length >= MAX_PER_PLATFORM_PER_DAY) continue;
-      if (taken.has(`${date}|${p}`)) continue;
-      const times = timeByPlatform[p] ?? ['12:00'];
-      const used = slots.some(
-        (s) => s.plannedAt === new Date(`${date}T${times[0]}:00+08:00`).toISOString()
-      );
-      const t = used ? times[times.length - 1] : times[0];
+  for (const p of platforms) {
+    const times = timeByPlatform[p] ?? ['12:00'];
+    for (let day = 0; day < 7; day += 1) {
+      const date = addDays(weekStart, day);
+      const key = `${date}|${p}`;
+      const used = occupied.get(key) ?? 0;
+      if (used >= MAX_PER_PLATFORM_PER_DAY) continue;
+      const t = times[Math.min(used, times.length - 1)];
       slots.push({ platform: p, plannedAt: new Date(`${date}T${t}:00+08:00`).toISOString() });
-      taken.add(`${date}|${p}`);
+      occupied.set(key, used + 1);
+      break;
     }
   }
   return slots;
@@ -247,25 +255,57 @@ export async function runAiWorker(opts: AiRunOptions = {}): Promise<AiRunResult>
 
       // 平台适配
       const adapted = adaptForPlatforms(master, platforms, templates, vars);
-      const entries: AiReviewEntry[] = adapted.map((a, i) => {
-        const slot = slots[i] ?? slots[slots.length - 1];
-        return {
+      const slotByPlatform = new Map(slots.map((s) => [s.platform, s]));
+      const entries: AiReviewEntry[] = [];
+      const skippedPlatforms: string[] = [];
+      for (const a of adapted) {
+        const slot = slotByPlatform.get(a.platform);
+        if (!slot) {
+          skippedPlatforms.push(a.label);
+          continue;
+        }
+        // 平台违禁词检测（2026-12-29 P2-5）：命中只标红不阻断，由审核人决定
+        const bad = scanForbiddenWords(
+          `${a.title}\n${a.body}\n${(a.hashtags ?? []).join(' ')}`,
+          a.platform
+        );
+        const warnings = [...a.warnings];
+        if (bad.length > 0) warnings.push(`违禁词（${a.label}）：${bad.join('、')}`);
+        entries.push({
           platform: a.platform,
           label: a.label,
           title: a.title,
           body: a.body,
           hashtags: a.hashtags,
           plannedAt: slot.plannedAt,
-          warnings: a.warnings,
-        };
-      });
+          warnings,
+        });
+      }
+
+      if (entries.length === 0) {
+        details.push({
+          topic: topic.targetQuestion,
+          sourceType: topic.sourceType,
+          title: master.title,
+          geoScore: scan.score,
+          factIssues,
+          platforms: [],
+          ok: false,
+          error: '本周排期已满，所选平台都没有空位',
+        });
+        continue;
+      }
 
       const payload: AiReviewPayload = {
         master,
         entries,
         model: written.model,
         factCard: factCard.slice(0, 4000),
-        warnings: [...written.warnings, ...adapted.flatMap((a) => a.warnings)],
+        warnings: [
+          ...written.warnings,
+          ...entries.flatMap((e) => e.warnings),
+          ...(skippedPlatforms.length > 0 ? [`排期已满，未铺平台：${skippedPlatforms.join('、')}`] : []),
+        ],
       };
 
       if (!opts.dryRun) {
@@ -314,6 +354,13 @@ export async function runAiWorker(opts: AiRunOptions = {}): Promise<AiRunResult>
     if (!opts.dryRun) {
       await writeDailyReport(date, { summary, metrics, detail: { details } });
       notified = await notifyBoss(date, summary, submitted);
+      if (notified) {
+        // 2026-12-29（P2-6）：回写推送状态，避免该字段永远是 false
+        await db
+          .update(aiDailyReports)
+          .set({ notified: true })
+          .where(eq(aiDailyReports.reportDate, date));
+      }
     }
 
     return { ok: true, date, submitted, details, summary, metrics, notified };
@@ -332,8 +379,6 @@ export async function runAiWorker(opts: AiRunOptions = {}): Promise<AiRunResult>
   }
 }
 
-// geoKeywords 单独 import 一次，避免顶部与循环内重复
-import { geoKeywords as geoKeywordsRow } from '@/storage/database/shared/schema';
 
 function buildSummary(
   date: string,
@@ -409,20 +454,13 @@ export async function applyApprovedReview(
   note?: string
 ): Promise<{ ok: boolean; message: string; masterId?: string; entryIds?: string[] }> {
   const db = await getDb();
-  const [item] = await db.select().from(aiReviewItems).where(eq(aiReviewItems.id, itemId)).limit(1);
-  if (!item) return { ok: false, message: '待审项不存在' };
-  if (item.status === 'applied') return { ok: false, message: '该待审项已落库' };
-  // rejected / 其他状态一律拒绝落库
-  if (item.status === 'rejected') return { ok: false, message: '该待审项已驳回' };
 
-  const payload = item.payload as AiReviewPayload | null;
-  if (!payload?.master) return { ok: false, message: '待审项内容缺失' };
-
-  // 支持两种路径：
-  //   pending  → applied（审核页直接点「通过并落库」）
-  //   approved → applied（先通过、后落库）
-  if (item.status !== 'approved') {
-    await db
+  // 2026-12-29 评审整改（P1-2）：整个「抢占 → 落库 → 回填」放进一个事务，
+  // 抢占用条件更新（status 必须是 pending / approved）。并发、重复点击、跨标签页
+  // 同时点通过时，只有第一个请求能拿到行，其余直接返回「已处理」，
+  // 不会插出第二份母版与排期。
+  return db.transaction(async (tx) => {
+    const claimed = await tx
       .update(aiReviewItems)
       .set({
         status: 'approved',
@@ -430,63 +468,91 @@ export async function applyApprovedReview(
         reviewedAt: new Date().toISOString(),
         reviewNote: note ?? null,
       })
-      .where(eq(aiReviewItems.id, itemId));
-  }
+      .where(
+        and(
+          eq(aiReviewItems.id, itemId),
+          inArray(aiReviewItems.status, ['pending', 'approved'])
+        )
+      )
+      .returning();
 
-  const m = payload.master;
-  const [master] = await db
-    .insert(contentMasters)
-    .values({
-      brand: 'lunai',
-      title: m.title,
-      hook: m.hook,
-      keyData: m.keyData,
-      scenarios: m.scenarios,
-      faqs: m.faqs,
-      brandAnchors: m.brandAnchors,
-      body: m.body,
-      productSku: m.productSku,
-      status: 'ready',
-      geoScore: item.geoScore,
-      geoDetail: item.geoDetail,
-      geoCheckedAt: new Date().toISOString(),
-      createdBy: actor.id,
-    })
-    .returning();
+    const item = claimed[0];
+    if (!item) {
+      const [existing] = await tx
+        .select({ status: aiReviewItems.status })
+        .from(aiReviewItems)
+        .where(eq(aiReviewItems.id, itemId))
+        .limit(1);
+      if (!existing) return { ok: false, message: '待审项不存在' };
+      return {
+        ok: false,
+        message: existing.status === 'applied' ? '该待审项已落库' : '该待审项已驳回',
+      };
+    }
 
-  const entryIds: string[] = [];
-  for (const e of payload.entries) {
-    const [row] = await db
-      .insert(contentEntries)
+    const payload = item.payload as AiReviewPayload | null;
+    if (!payload?.master) return { ok: false, message: '待审项内容缺失' };
+
+    const m = payload.master;
+    const [master] = await tx
+      .insert(contentMasters)
       .values({
-        masterId: master.id,
-        platform: e.platform,
-        title: e.title,
-        body: e.body,
-        hashtags: e.hashtags,
-        mediaIds: [],
-        couponTier: 'none',
-        status: 'draft',
-        plannedAt: e.plannedAt,
-        notes: `AI 员工产出 · 待审通过 · ${item.sourceNote ?? ''}`.slice(0, 500),
-        ownerId: actor.id,
+        brand: 'lunai',
+        title: m.title,
+        hook: m.hook,
+        keyData: m.keyData,
+        scenarios: m.scenarios,
+        faqs: m.faqs,
+        brandAnchors: m.brandAnchors,
+        body: m.body,
+        productSku: m.productSku,
+        status: 'ready',
+        geoScore: item.geoScore,
+        geoDetail: item.geoDetail,
+        geoCheckedAt: new Date().toISOString(),
+        createdBy: actor.id,
       })
       .returning();
-    entryIds.push(row.id);
-  }
 
-  await db
-    .update(aiReviewItems)
-    .set({
-      status: 'applied',
-      reviewedBy: actor.id,
-      reviewedAt: new Date().toISOString(),
-      reviewNote: note ?? null,
-      appliedRefs: { masterId: master.id, entryIds },
-    })
-    .where(eq(aiReviewItems.id, itemId));
+    const entryIds: string[] = [];
+    for (const e of payload.entries) {
+      const [row] = await tx
+        .insert(contentEntries)
+        .values({
+          masterId: master.id,
+          platform: e.platform,
+          title: e.title,
+          body: e.body,
+          hashtags: e.hashtags,
+          mediaIds: [],
+          couponTier: 'none',
+          status: 'draft',
+          plannedAt: e.plannedAt,
+          notes: `AI 员工产出 · 待审通过 · ${item.sourceNote ?? ''}`.slice(0, 500),
+          ownerId: actor.id,
+        })
+        .returning();
+      entryIds.push(row.id);
+    }
 
-  return { ok: true, message: `已落库：1 个母版 + ${entryIds.length} 个平台条目`, masterId: master.id, entryIds };
+    await tx
+      .update(aiReviewItems)
+      .set({
+        status: 'applied',
+        reviewedBy: actor.id,
+        reviewedAt: new Date().toISOString(),
+        reviewNote: note ?? null,
+        appliedRefs: { masterId: master.id, entryIds },
+      })
+      .where(eq(aiReviewItems.id, itemId));
+
+    return {
+      ok: true,
+      message: `已落库：1 个母版 + ${entryIds.length} 个平台条目`,
+      masterId: master.id,
+      entryIds,
+    };
+  });
 }
 
 /** 审核驳回 */
@@ -496,11 +562,8 @@ export async function rejectReview(
   note?: string
 ): Promise<{ ok: boolean; message: string }> {
   const db = await getDb();
-  const [item] = await db.select().from(aiReviewItems).where(eq(aiReviewItems.id, itemId)).limit(1);
-  if (!item) return { ok: false, message: '待审项不存在' };
-  if (item.status === 'applied') return { ok: false, message: '已落库的待审项不能驳回' };
-
-  await db
+  // 条件更新：只有 pending / approved 能被驳回，避免与「通过并落库」竞态
+  const updated = await db
     .update(aiReviewItems)
     .set({
       status: 'rejected',
@@ -508,7 +571,26 @@ export async function rejectReview(
       reviewedAt: new Date().toISOString(),
       reviewNote: note ?? null,
     })
-    .where(eq(aiReviewItems.id, itemId));
+    .where(
+      and(
+        eq(aiReviewItems.id, itemId),
+        inArray(aiReviewItems.status, ['pending', 'approved'])
+      )
+    )
+    .returning({ id: aiReviewItems.id });
+
+  if (updated.length === 0) {
+    const [existing] = await db
+      .select({ status: aiReviewItems.status })
+      .from(aiReviewItems)
+      .where(eq(aiReviewItems.id, itemId))
+      .limit(1);
+    if (!existing) return { ok: false, message: '待审项不存在' };
+    return {
+      ok: false,
+      message: existing.status === 'applied' ? '已落库的待审项不能驳回' : '该待审项已驳回',
+    };
+  }
   return { ok: true, message: '已驳回' };
 }
 

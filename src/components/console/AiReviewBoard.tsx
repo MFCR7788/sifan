@@ -80,7 +80,7 @@ const SOURCE_LABEL: Record<string, { text: string; cls: string }> = {
 
 const STATUS_LABEL: Record<string, { text: string; cls: string }> = {
   pending: { text: '待审', cls: 'border-amber-200 bg-amber-50 text-amber-700' },
-  approved: { text: '已通过', cls: 'border-emerald-200 bg-ememerald-50 text-emerald-700' },
+  approved: { text: '已通过', cls: 'border-emerald-200 bg-emerald-50 text-emerald-700' },
   rejected: { text: '已驳回', cls: 'border-red-200 bg-red-50 text-red-700' },
   applied: { text: '已落库', cls: 'border-emerald-200 bg-emerald-50 text-emerald-700' },
 };
@@ -136,6 +136,15 @@ export default function AiReviewBoard() {
   }, [load]);
 
   async function decide(id: string, action: 'approve' | 'reject') {
+    if (action === 'approve') {
+      const target = items.find((i) => i.id === id);
+      const issues = target?.factIssues?.length ?? 0;
+      const msg =
+        issues > 0
+          ? `该稿有 ${issues} 处事实越界（AI 写了事实源之外的数字）。仍要通过并落库吗？`
+          : '确认通过并落库？落库后会写入正式内容库与排期。';
+      if (!window.confirm(msg)) return;
+    }
     setBusy(id + action);
     setError('');
     try {
