@@ -612,6 +612,51 @@ export async function reopenReview(
 }
 
 /**
+ * 从驳回意见里识别「要把 X 换成 Y」这类措辞替换要求，检查重写稿里 X 是否已基本消失。
+ *
+ * 只识别明确的替换句式，避免误判：
+ *   「把星野全改成路耐」→ old=星野 new=路耐
+ *   「星野统一叫路耐」→ old=星野 new=路耐
+ *   「别再用星野」→ old=星野
+ *   「不要提星野」→ old=星野
+ *
+ * 判定：若 old 词在重写稿里出现次数 ≥ 3（且占比明显），视为没替换到位。
+ * 命中不了句式就返回空数组 —— 宁可漏检，不要误伤正常的重写。
+ */
+function checkWordingFeedback(feedback: string, draft: string): string[] {
+  const fb = (feedback || '').trim();
+  if (!fb) return [];
+
+  // ⚠️ 旧词组必须用非贪婪 + 后置可选「全部/全」，否则「把星野全改成路耐」会捕获成「星野全」
+  const patterns: { re: RegExp; old: string }[] = [
+    { re: /把\s*([\u4e00-\u9fa5A-Za-z0-9]{2,12}?)(?:全部|全都|全)?\s*(?:改|换|替换|统一)(?:成|为)\s*([\u4e00-\u9fa5A-Za-z0-9]{2,12})/g, old: '' },
+    { re: /([\u4e00-\u9fa5A-Za-z0-9]{2,12}?)\s*统一(?:叫|称为|改成|写成)\s*([\u4e00-\u9fa5A-Za-z0-9]{2,12})/g, old: '' },
+    { re: /(?:别|不要|不用|禁止)(?:再)?(?:提|用|叫|写)\s*([\u4e00-\u9fa5A-Za-z0-9]{2,12})/g, old: '' },
+  ];
+
+  const olds = new Set<string>();
+  for (const p of patterns) {
+    let m: RegExpExecArray | null;
+    p.re.lastIndex = 0;
+    while ((m = p.re.exec(fb)) !== null) {
+      // 第一式：m[1] 是被替换的旧词
+      olds.add(m[1].trim());
+    }
+  }
+  if (olds.size === 0) return [];
+
+  const leftovers: string[] = [];
+  const draftLen = Math.max(draft.length, 1);
+  for (const old of olds) {
+    if (old.length < 2) continue;
+    const count = (draft.match(new RegExp(old.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length;
+    // 出现 3 次以上，且占篇幅明显 → 判定没改到位
+    if (count >= 3 && count / draftLen > 0.002) leftovers.push(old);
+  }
+  return leftovers;
+}
+
+/**
  * 按驳回意见重写（2026-12-29 BOSS 要求）
  *
  * 闭环：驳回（带意见）→ AI 按意见重写同一篇 → 重新进待审 → 再审。
@@ -695,6 +740,15 @@ export async function rewriteRejected(
     return {
       ok: false,
       message: `重写后 GEO 巡检只有 ${scan.score} 分（低于 ${GEO_SCORE_FLOOR} 分门槛），未提交，请调整驳回意见或人工改写`,
+    };
+  }
+
+  // 措辞替换类意见的机械校验：意见里点名要换掉的词，若在重写稿里仍大量出现 → 判定没改到位
+  const leftover = checkWordingFeedback(feedback, masterText);
+  if (leftover.length > 0) {
+    return {
+      ok: false,
+      message: `重写稿里「${leftover.join('、')}」仍然大量出现，意见似乎没落实 —— 未提交。可把驳回意见写得更具体（如「把星野全部替换成路耐，不要只加前缀」），或用「我自己改」自己处理`,
     };
   }
 
