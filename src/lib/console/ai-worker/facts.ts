@@ -159,6 +159,11 @@ export function findFactIssues(
   return [...new Set(issues)];
 }
 
+/** 事实源里的正式产品名（用于校验「替换型 vs 前缀型」驳回意见） */
+export function productNameList(): string {
+  return PRODUCTS.map((p) => p.name).join('、');
+}
+
 /**
  * 事实卡：喂给模型的「唯一可用事实」文本。
  *

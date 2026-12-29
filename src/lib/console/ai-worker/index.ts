@@ -37,7 +37,7 @@ import { getPlatformTemplates } from '../permissions';
 import { composeMasterText } from '../content-compose';
 import { scanAndSummarize } from '@/lib/geo/checklist';
 import { addDays, todayShanghai, weekStartOf, dayStart } from '../content-dates';
-import { buildFactCard, findFactIssues } from './facts';
+import { buildFactCard, findFactIssues, productNameList } from './facts';
 import { pickTopics, type Topic } from './topics';
 import { writeMaster } from './writer';
 import { scanForbiddenWords } from '@/lib/forbidden-words';
@@ -623,7 +623,11 @@ export async function reopenReview(
  * 判定：若 old 词在重写稿里出现次数 ≥ 3（且占比明显），视为没替换到位。
  * 命中不了句式就返回空数组 —— 宁可漏检，不要误伤正常的重写。
  */
-function checkWordingFeedback(feedback: string, draft: string): string[] {
+function checkWordingFeedback(
+  feedback: string,
+  draft: string,
+  vars: Record<string, string> = {}
+): string[] {
   const fb = (feedback || '').trim();
   if (!fb) return [];
 
@@ -634,24 +638,46 @@ function checkWordingFeedback(feedback: string, draft: string): string[] {
     { re: /(?:别|不要|不用|禁止)(?:再)?(?:提|用|叫|写)\s*([\u4e00-\u9fa5A-Za-z0-9]{2,12})/g, old: '' },
   ];
 
-  const olds = new Set<string>();
+  // 记录「旧词 → 新词」的对应关系（第一、二式能拿到新词）
+  const olds = new Map<string, string>();
   for (const p of patterns) {
     let m: RegExpExecArray | null;
     p.re.lastIndex = 0;
     while ((m = p.re.exec(fb)) !== null) {
-      // 第一式：m[1] 是被替换的旧词
-      olds.add(m[1].trim());
+      const old = m[1].trim();
+      const neu = (m[2] ?? '').trim();
+      if (old) olds.set(old, neu);
     }
   }
   if (olds.size === 0) return [];
 
   const leftovers: string[] = [];
   const draftLen = Math.max(draft.length, 1);
-  for (const old of olds) {
+  // 事实源里的正式产品名（改这些名会与参数/SKU 对不上）
+  const productNames = (vars.productNames ?? '')
+    .split(/[、,，|]/)
+    .map((x) => x.trim())
+    .filter((x) => x.length >= 2);
+
+  for (const [old, neu] of olds) {
     if (old.length < 2) continue;
     const count = (draft.match(new RegExp(old.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length;
-    // 出现 3 次以上，且占篇幅明显 → 判定没改到位
-    if (count >= 3 && count / draftLen > 0.002) leftovers.push(old);
+    if (count < 3 || count / draftLen <= 0.002) continue;
+
+    // 新词是产品名 → 真替换，旧词应消失
+    if (neu && productNames.includes(neu)) {
+      leftovers.push(old);
+      continue;
+    }
+    // 新词是品牌/前缀 → 产品名要保留，但每处产品名前都应出现该前缀。
+    // 判据：正文中出现「前缀 + 旧词」的次数应不少于旧词总次数（允许少量漏网）
+    if (neu) {
+      const withPrefix = (draft.match(new RegExp(neu.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + old.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length;
+      if (withPrefix < count - 1) leftovers.push(old);
+    } else {
+      // 没给新词（「别再用 X」）→ 旧词应基本消失
+      leftovers.push(old);
+    }
   }
   return leftovers;
 }
@@ -744,11 +770,19 @@ export async function rewriteRejected(
   }
 
   // 措辞替换类意见的机械校验：意见里点名要换掉的词，若在重写稿里仍大量出现 → 判定没改到位
-  const leftover = checkWordingFeedback(feedback, masterText);
+  //
+  // ⚠️ 区分两种意图（事实源决定）：
+  //   「把星野改成路耐」→ Y 是品牌前缀，不是产品名 → 产品名必须保留，只校验「是否每处都加了前缀」；
+  //   「把星野改成凌云」→ Y 是另一个产品名 → 这是真替换，旧词应基本消失。
+  // 一律按「旧词必须消失」判定会误伤前者（产品名本来就是星野，改了反而违背事实卡）。
+  const leftover = checkWordingFeedback(feedback, masterText, {
+    ...vars,
+    productNames: productNameList(),
+  });
   if (leftover.length > 0) {
     return {
       ok: false,
-      message: `重写稿里「${leftover.join('、')}」仍然大量出现，意见似乎没落实 —— 未提交。可把驳回意见写得更具体（如「把星野全部替换成路耐，不要只加前缀」），或用「我自己改」自己处理`,
+      message: `重写稿里「${leftover.join('、')}」仍然大量出现，意见似乎没落实 —— 未提交。可把驳回意见写得更具体，或用「我自己改」自己处理`,
     };
   }
 
