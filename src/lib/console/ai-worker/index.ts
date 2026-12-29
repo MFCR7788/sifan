@@ -94,7 +94,21 @@ function choosePlatforms(topic: Topic, keywords: { keyword: string; category: st
 }
 
 /** 本周剩余可用空位（同平台当天已排则跳过） */
-async function planSlots(platforms: string[], weekStart: string) {
+/**
+ * 为本次运行的各平台各取一个空位。
+ *
+ * @param platforms 目标平台列表
+ * @param weekStart 本周周一（YYYY-MM-DD）
+ * @param reserved 本次运行内已被前面选题占用的槽位（key = 日期|平台）——
+ *        必须跨选题共享，否则同一轮里 3 条稿子会全部抢到周一的同一个位置
+ * @param todayStr 今天（北京时间），早于今天的日期不再排 —— 排到过去等于永远过期
+ */
+async function planSlots(
+  platforms: string[],
+  weekStart: string,
+  reserved: Set<string> = new Set(),
+  todayStr: string = todayShanghai()
+) {
   const db = await getDb();
   const from = dayStart(weekStart).toISOString();
   const to = dayStart(addDays(weekStart, 7)).toISOString();
@@ -113,12 +127,15 @@ async function planSlots(platforms: string[], weekStart: string) {
       )
     );
 
-  // 已占用计数：key = 日期|平台（库里已有的 + 本次运行新增的）
+  // 已占用计数：key = 日期|平台（库里已有的 + 本次运行已占用的）
   const occupied = new Map<string, number>();
   for (const e of existing) {
     if (!e.plannedAt) continue;
     const d = new Date(new Date(e.plannedAt).getTime() + 8 * 3600_000).toISOString().slice(0, 10);
     const key = `${d}|${e.platform}`;
+    occupied.set(key, (occupied.get(key) ?? 0) + 1);
+  }
+  for (const key of reserved) {
     occupied.set(key, (occupied.get(key) ?? 0) + 1);
   }
 
@@ -145,6 +162,8 @@ async function planSlots(platforms: string[], weekStart: string) {
     const times = timeByPlatform[p] ?? ['12:00'];
     for (let day = 0; day < 7; day += 1) {
       const date = addDays(weekStart, day);
+      // 不排到已经过去的日期：过期的条目在发布闸门里会被判「已过时未发」
+      if (date < todayStr) continue;
       const key = `${date}|${p}`;
       const used = occupied.get(key) ?? 0;
       if (used >= MAX_PER_PLATFORM_PER_DAY) continue;
@@ -183,10 +202,12 @@ export async function runAiWorker(opts: AiRunOptions = {}): Promise<AiRunResult>
     }
 
     const weekStart = weekStartOf(date);
+    // 本次运行内已被占用的槽位（跨选题共享，保证同一天不重复排同一平台）
+    const reserved = new Set<string>();
 
     for (const topic of topics) {
       const platforms = choosePlatforms(topic, keywords);
-      const slots = await planSlots(platforms, weekStart);
+      const slots = await planSlots(platforms, weekStart, reserved, date);
       if (slots.length === 0) {
         details.push({
           topic: topic.targetQuestion,
@@ -256,6 +277,11 @@ export async function runAiWorker(opts: AiRunOptions = {}): Promise<AiRunResult>
       // 平台适配
       const adapted = adaptForPlatforms(master, platforms, templates, vars);
       const slotByPlatform = new Map(slots.map((s) => [s.platform, s]));
+      // 占用标记：后续选题不再抢这些位置
+      for (const sl of slots) {
+        const d = new Date(new Date(sl.plannedAt).getTime() + 8 * 3600_000).toISOString().slice(0, 10);
+        reserved.add(`${d}|${sl.platform}`);
+      }
       const entries: AiReviewEntry[] = [];
       const skippedPlatforms: string[] = [];
       for (const a of adapted) {
