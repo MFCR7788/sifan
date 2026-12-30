@@ -165,6 +165,35 @@ export function productNameList(): string {
 }
 
 /**
+ * 已废弃的产品系列名（2026-12-30 BOSS 定：产品品牌名一律用「路耐」）
+ *
+ * 星野 / 凌云 / 风行 曾经是官网在售系列的对外名称，2026-12-30 起统一改为
+ * 「路耐 + 参数/品类」（路耐 10000mm 防水冲锋衣、路耐 95g 白鸭绒鹅绒服、
+ * 路耐软壳外套）。旧名只保留作历史别名与 URL 兼容，不再对外使用。
+ *
+ * 为什么要有这层机械检查：光在 system prompt 里写「不要用旧名」不够 ——
+ * 模型仍可能因为训练语料里的产品名、或因为驳回意见里引用了旧名而写出来。
+ * 所以生成后再扫一遍，命中就拦下来标红，和事实越界检查一个层级。
+ */
+export const LEGACY_SERIES_NAMES = ['星野', '凌云', '风行'] as const;
+
+/**
+ * 扫出生成文本里残留的旧系列名。
+ *
+ * 返回的是「在什么位置出现了几次」，便于审核人一眼看出严重程度。
+ */
+export function findLegacyNameIssues(text: string): string[] {
+  const src = text || '';
+  if (!src) return [];
+  const issues: string[] = [];
+  for (const name of LEGACY_SERIES_NAMES) {
+    const count = src.split(name).length - 1;
+    if (count > 0) issues.push(`「${name}」出现 ${count} 次（产品名应统一用「路耐」）`);
+  }
+  return issues;
+}
+
+/**
  * 事实卡：喂给模型的「唯一可用事实」文本。
  *
  * 结构刻意做成「键：值」的紧凑清单 —— 模型对清单式输入的抽取准确率显著高于散文，
@@ -185,6 +214,7 @@ export function buildFactCard(vars: Record<string, string> = {}): string {
 
   lines.push('');
   lines.push('【产品事实】（只能使用下列参数与价格，不得推断或取整）');
+  lines.push('  命名口径：产品对外一律称「路耐」，不得出现任何旧系列名（星野 / 凌云 / 风行）。');
   for (const p of PRODUCTS) {
     lines.push(`■ ${p.name}（${p.category}，SKU ${p.sku}，官方指导价 ¥${p.price}）`);
     lines.push(`  一句话：${p.summary}`);

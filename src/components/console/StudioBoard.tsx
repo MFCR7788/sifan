@@ -723,7 +723,7 @@ export default function StudioBoard() {
                 className={field}
                 value={draft.title}
                 onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-                placeholder="例：星野冲锋衣怎么选？滨江店实测 10000mm 防水"
+                placeholder="例：路耐冲锋衣怎么选？滨江店实测 10000mm 防水"
               />
             </label>
             <label className="block md:col-span-2">
@@ -732,7 +732,7 @@ export default function StudioBoard() {
                 className={`${field} min-h-[64px]`}
                 value={draft.hook}
                 onChange={(e) => setDraft({ ...draft, hook: e.target.value })}
-                placeholder="路耐星野冲锋衣 10000mm 静水压、90% 白鸭绒 95g 充绒，-5℃ 至 15℃ 通勤可穿。"
+                placeholder="路耐冲锋衣 10000mm 静水压、90% 白鸭绒 95g 充绒，-5℃ 至 15℃ 通勤可穿。"
               />
               <span className="mt-1 block text-[0.68rem] text-gray-400">
                 当前 {(draft.hook.match(/[一-龥]/g) || []).length} 个中文字
@@ -836,7 +836,7 @@ export default function StudioBoard() {
                 className={field}
                 value={draft.brandAnchors}
                 onChange={(e) => setDraft({ ...draft, brandAnchors: e.target.value })}
-                placeholder="路耐户外、星野系列、杭州滨江门店"
+                placeholder="路耐户外、杭州滨江门店"
               />
             </label>
           </div>

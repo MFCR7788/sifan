@@ -528,7 +528,7 @@ export default function AssetsBoard() {
             <input
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
-              placeholder="星野冲锋衣 · 正面主图"
+              placeholder="路耐冲锋衣 · 正面主图"
               className={FIELD}
             />
           </label>
@@ -546,7 +546,7 @@ export default function AssetsBoard() {
             <input
               value={form.product}
               onChange={(e) => setForm({ ...form, product: e.target.value })}
-              placeholder="星野系列 / SKU"
+              placeholder="路耐户外 / SKU"
               className={FIELD}
             />
           </label>
@@ -623,7 +623,7 @@ export default function AssetsBoard() {
           <div>
             <h4 className="text-base font-semibold text-gray-900">素材包</h4>
             <p className="mt-1 text-xs text-gray-500">
-              把同一组常用素材（如「星野主图 9 张」）打成包，选中 {selected.length} 个素材后填入名称保存
+              把同一组常用素材（如「路耐主图 9 张」）打成包，选中 {selected.length} 个素材后填入名称保存
             </p>
           </div>
           {selected.length > 0 && (
@@ -640,7 +640,7 @@ export default function AssetsBoard() {
           <input
             value={packName}
             onChange={(e) => setPackName(e.target.value)}
-            placeholder="素材包名称，如 星野冲锋衣主图包"
+            placeholder="素材包名称，如 路耐冲锋衣主图包"
             aria-label="素材包名称"
             className="min-w-[200px] flex-1 rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-900"
           />

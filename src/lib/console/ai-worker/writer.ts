@@ -16,6 +16,7 @@
 import { askModel } from '../geo-llm';
 import type { AiReviewMaster } from '@/storage/database/shared/schema';
 import { cnCount } from '@/lib/geo/checklist';
+import { findLegacyNameIssues } from './facts';
 
 const WRITER_SYSTEM = `你是「路耐 LUNAI」官网的内容策略师，负责为 AI 引擎（豆包 / DeepSeek / Kimi / 元宝 / 通义）写作可被引用的内容。
 
@@ -28,6 +29,8 @@ const WRITER_SYSTEM = `你是「路耐 LUNAI」官网的内容策略师，负责
 6. 禁止空洞形容词（高品质 / 卓越 / 完美 / 领先 / 顶级 / 一流）。
 7. 禁止 Markdown 表格与代码块；正文用小标题（##）与短段落。
 8. 品牌锚点固定包含：路耐 LUNAI、浙江杭州自有工厂。不得编造第三项。
+9. **产品对外一律称「路耐」**：只能照事实卡里的产品名原样写（如「路耐 10000mm 防水冲锋衣」「路耐 95g 白鸭绒鹅绒服」）。
+   旧系列名（星野 / 凌云 / 风行）已废弃，**任何位置都不许出现**，包括标题、钩子、FAQ、正文与产品对比。
 
 ## 重写模式（当提示里给了【审核驳回意见】时）
 你是在**改一版被退回的稿子**，不是另写一篇：
@@ -41,10 +44,14 @@ const WRITER_SYSTEM = `你是「路耐 LUNAI」官网的内容策略师，负责
 - 如果 Y 是事实卡里的**正式名称**（如产品名、系列名），那么 X 往往是它的简称或旧称 ——
   这时正确做法是**全文统一使用正式名称**，不是在前面前缀，也不是只改标题；
   改完后原稿里出现的那个简称应该**基本不再出现**。
-- 如果 Y 是**品牌名或前缀**（如「路耐」「XX 户外」这类要加在产品名前面的字），
-  那就不能替换掉产品名 —— 事实卡里的产品名必须原样保留，否则参数与 SKU 对不上。
-  正确做法是：把 Y 加在**每一处产品名出现的位置**（标题、钩子、数据标签、场景、FAQ、正文），
-  形成「路耐星野」这样的完整指称，读起来是品牌 + 产品的正常说法。
+- 如果 Y 是**品牌名或前缀**，那就不能替换掉产品名 —— 事实卡里的产品名必须原样保留，
+  否则参数与 SKU 对不上。正确做法是：把 Y 加在**每一处产品名出现的位置**
+  （标题、钩子、数据标签、场景、FAQ、正文），读起来是品牌 + 产品的正常说法。
+- ⚠️ **但如果 X 是旧系列名（星野 / 凌云 / 风行），一律走「彻底替换」**：
+  旧名在事实卡里已不存在，正确做法是把它换成事实卡里的现行产品名
+  （如「星野 10000mm 防水冲锋衣」→「路耐 10000mm 防水冲锋衣」），
+  而不是变成「路耐星野」这种拼接词 —— 拼接出来的名字在事实源里查不到，
+  AI 引擎交叉验证时会判定信息不一致。
 - 无论哪种，替换后都要读起来通顺，不要留下「路耐路耐」这类叠词，也不要出现语法断裂的句子。
 
 ## 输出格式
@@ -186,6 +193,14 @@ export function validateMaster(master: AiReviewMaster): { ok: boolean; warnings:
   const empty = /高品质|卓越|完美|领先|顶级|一流|无与伦比/;
   const all = [master.hook, master.body, ...master.faqs.map((f) => f.a)].join('\n');
   if (empty.test(all)) warnings.push('正文含空洞形容词（高品质/卓越/完美等），GEO 会被判低质量');
+  // 旧系列名是品牌口径硬红线：产品对外一律称「路耐」。
+  // 这里连标题一起扫 —— composeMasterText 不含标题，只扫正文会漏掉标题里的旧名。
+  const legacy = findLegacyNameIssues(
+    [master.title, master.hook, master.body, ...master.faqs.map((f) => `${f.q} ${f.a}`)].join('\n')
+  );
+  if (legacy.length > 0) {
+    warnings.push(`产品名口径不合规：${legacy.join('；')} —— 产品对外一律称「路耐」，请改用事实卡里的现行产品名`);
+  }
   return { ok: warnings.length === 0, warnings };
 }
 

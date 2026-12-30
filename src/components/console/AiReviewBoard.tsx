@@ -144,7 +144,7 @@ export default function AiReviewBoard() {
       const issues = target?.factIssues?.length ?? 0;
       const msg =
         issues > 0
-          ? `该稿有 ${issues} 处事实越界（AI 写了事实源之外的数字）。仍要通过并落库吗？`
+          ? `该稿有 ${issues} 处事实越界或命名不合规（AI 写了事实源之外的数字，或用了已废弃的产品名）。仍要通过并落库吗？`
           : '确认通过并落库？落库后会写入正式内容库与排期。';
       if (!window.confirm(msg)) return;
     }
@@ -192,7 +192,7 @@ export default function AiReviewBoard() {
           { k: '待审条数', v: String(pending) },
           { k: '今日提交', v: String(items.filter((i) => i.runDate === items[0]?.runDate).length) },
           { k: 'GEO 巡检均分', v: geoAvg ? String(geoAvg) : '—' },
-          { k: '事实越界', v: String(factIssues) },
+          { k: '事实/命名异常', v: String(factIssues) },
         ].map((s) => (
           <div key={s.k} className="rounded-xl border border-gray-200 bg-white p-5">
             <p className="text-xs tracking-wide text-gray-500">{s.k}</p>
@@ -268,7 +268,7 @@ export default function AiReviewBoard() {
               {issues.length > 0 && (
                 <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-4">
                   <p className="text-sm font-medium text-red-800">
-                    ⚠ 事实越界：生成内容里出现事实源之外的数字，请人工确认
+                    ⚠ 事实越界 / 命名不合规：出现事实源之外的数字或已废弃的产品名，请人工确认
                   </p>
                   <p className="mt-1.5 text-sm text-red-700">{issues.join('、')}</p>
                 </div>

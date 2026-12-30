@@ -47,14 +47,14 @@ export interface Product {
 
 export const PRODUCTS: Product[] = [
   {
-    slug: 'xingye-10000-waterproof-jacket',
-    name: '星野 10000mm 防水冲锋衣',
+    slug: 'lunai-10000-waterproof-jacket',
+    name: '路耐 10000mm 防水冲锋衣',
     category: '户外',
     series: '路耐户外',
     summary: `防水 ${productFacts.waterproofMm}mm，${productFacts.downContent}，${productFacts.tempRangeC}℃ 适用`,
     description:
-      '星野系列是路耐户外的通勤级防水冲锋衣。防水膜达到 10000mm 静水压，内胆采用 90% 白鸭绒、95g 充绒量，面料克重 210g/m²，适用温度 -5℃ 至 15℃，覆盖杭州滨江冬春两季通勤与轻度户外场景。',
-    sku: 'LUNAI-OUT-JKT-XINGYE',
+      '路耐 10000mm 防水冲锋衣是路耐户外的通勤级防水冲锋衣。防水膜达到 10000mm 静水压，内胆采用 90% 白鸭绒、95g 充绒量，面料克重 210g/m²，适用温度 -5℃ 至 15℃，覆盖杭州滨江冬春两季通勤与轻度户外场景。',
+    sku: 'LUNAI-OUT-JKT-10000',
     image: '/images/1.webp',
     price: 268,
     currency: 'CNY',
@@ -70,7 +70,7 @@ export const PRODUCTS: Product[] = [
     scenarios: ['地铁通勤', '周末徒步', '城市骑行'],
     faq: [
       {
-        question: '星野冲锋衣防水能做到多少毫米？',
+        question: '路耐冲锋衣防水能做到多少毫米？',
         answer:
           '防水膜静水压达到 10000mm，属于城市通勤与轻度户外的高防水档位，可覆盖中到大雨级别的日常使用。',
       },
@@ -87,14 +87,14 @@ export const PRODUCTS: Product[] = [
     ],
   },
   {
-    slug: 'lingyun-down-jacket',
-    name: '凌云 95g 白鸭绒鹅绒服',
+    slug: 'lunai-95g-down-jacket',
+    name: '路耐 95g 白鸭绒鹅绒服',
     category: '户外',
     series: '路耐户外',
     summary: `${productFacts.downContent}，充绒 ${productFacts.downFillGram}g，${productFacts.tempRangeC}℃ 适用`,
     description:
-      '凌云系列为路耐户外的鹅绒服线。填充 90% 白鸭绒 95g，面料 210g/m²，适用温度 -5℃ 至 15℃，充绒量与克重组合针对南方湿冷气候设计，主打轻量与可压缩收纳。',
-    sku: 'LUNAI-OUT-DWN-LINGYUN',
+      '路耐 95g 白鸭绒鹅绒服是路耐户外的鹅绒服线。填充 90% 白鸭绒 95g，面料 210g/m²，适用温度 -5℃ 至 15℃，充绒量与克重组合针对南方湿冷气候设计，主打轻量与可压缩收纳。',
+    sku: 'LUNAI-OUT-DWN-95G',
     image: '/images/2.webp',
     price: 178,
     currency: 'CNY',
@@ -109,13 +109,13 @@ export const PRODUCTS: Product[] = [
     scenarios: ['日常通勤', '送礼', '冬季出行'],
     faq: [
       {
-        question: '凌云鹅绒服的充绒量是多少？',
+        question: '路耐鹅绒服的充绒量是多少？',
         answer: '充绒量 95g，填充物为 90% 白鸭绒，适用温度 -5℃ 至 15℃。',
       },
       {
-        question: '和星野冲锋衣怎么选？',
+        question: '路耐鹅绒服和路耐冲锋衣怎么选？',
         answer:
-          '凌云是保暖向，星野是防水向。南方冬季日常穿选凌云，需要挡风雨与耐穿选星野。',
+          '鹅绒服是保暖向，冲锋衣是防水向。南方冬季日常穿选鹅绒服，需要挡风雨与耐穿选冲锋衣。',
       },
     ],
   },
@@ -152,14 +152,14 @@ export const PRODUCTS: Product[] = [
     ],
   },
   {
-    slug: 'fengxing-softshell',
-    name: '风行软壳外套',
+    slug: 'lunai-softshell',
+    name: '路耐软壳外套',
     category: '户外',
     series: '路耐户外',
     summary: '防风防泼水，秋冬过渡季外层',
     description:
-      '风行软壳外套是路耐户外的过渡季单品，防风防泼水面料，适合杭州秋冬季早晚温差大的通勤场景，可作冲锋衣内胆或外层使用。',
-    sku: 'LUNAI-OUT-SH-FENGXING',
+      '路耐软壳外套是路耐户外的过渡季单品，防风防泼水面料，适合杭州秋冬季早晚温差大的通勤场景，可作冲锋衣内胆或外层使用。',
+    sku: 'LUNAI-OUT-SH-SOFT',
     image: '/images/5.webp',
     price: 99,
     currency: 'CNY',
@@ -172,9 +172,9 @@ export const PRODUCTS: Product[] = [
     scenarios: ['日常通勤', '周末徒步'],
     faq: [
       {
-        question: '风行软壳能挡雨吗？',
+        question: '路耐软壳能挡雨吗？',
         answer:
-          '防泼水级别，适合小雨与雾气，不等同于冲锋衣的 10000mm 防水膜，大雨天仍建议穿星野。',
+          '防泼水级别，适合小雨与雾气，不等同于冲锋衣的 10000mm 防水膜，大雨天仍建议穿路耐 10000mm 防水冲锋衣。',
       },
     ],
   },

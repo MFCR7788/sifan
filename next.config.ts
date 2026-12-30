@@ -82,6 +82,12 @@ const nextConfig: NextConfig = {
       { source: "/video-gen", destination: "/tool/video-generation", statusCode: 301 },
       { source: "/general-web", destination: "/tool/general-web", statusCode: 301 },
       { source: "/order/:orderNumber", destination: "/orders/:orderNumber", statusCode: 301 },
+      // 2026-12-30 品牌口径统一：产品对外一律称「路耐」，原系列名（星野/凌云/风行）
+      // 只作历史别名保留，URL 全部 301 到新地址 —— 外链、老书签、AI 引擎已收录的
+      // 链接都不能断，否则 GEO 侧的引用权重会掉。
+      { source: "/products/xingye-10000-waterproof-jacket", destination: "/products/lunai-10000-waterproof-jacket", statusCode: 301 },
+      { source: "/products/lingyun-down-jacket", destination: "/products/lunai-95g-down-jacket", statusCode: 301 },
+      { source: "/products/fengxing-softshell", destination: "/products/lunai-softshell", statusCode: 301 },
     ];
   },
   images: {

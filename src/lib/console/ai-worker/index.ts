@@ -37,7 +37,7 @@ import { getPlatformTemplates } from '../permissions';
 import { composeMasterText } from '../content-compose';
 import { scanAndSummarize } from '@/lib/geo/checklist';
 import { addDays, todayShanghai, weekStartOf, dayStart } from '../content-dates';
-import { buildFactCard, findFactIssues, productNameList } from './facts';
+import { buildFactCard, findFactIssues, findLegacyNameIssues, LEGACY_SERIES_NAMES, productNameList } from './facts';
 import { pickTopics, type Topic } from './topics';
 import { writeMaster } from './writer';
 import { scanForbiddenWords } from '@/lib/forbidden-words';
@@ -256,7 +256,29 @@ export async function runAiWorker(opts: AiRunOptions = {}): Promise<AiRunResult>
         brandAnchors: master.brandAnchors,
         body: master.body,
       });
-      const factIssues = findFactIssues(masterText, vars);
+      // 事实越界（数字）+ 命名不合规（旧系列名）—— 两类都必须在审核台标红
+      const factIssues = [
+        ...findFactIssues(masterText, vars),
+        ...findLegacyNameIssues(masterText),
+      ];
+
+      // 旧系列名是品牌口径硬红线：产品对外一律称「路耐」。
+      // 命中就不提交 —— 不是标红让人判断，是根本不让它进待审队列。
+      // （写稿器内部已重试过一次；到这一步还留着旧名，说明模型改不掉。）
+      const legacyIssues = findLegacyNameIssues(masterText);
+      if (legacyIssues.length > 0) {
+        details.push({
+          topic: topic.targetQuestion,
+          sourceType: topic.sourceType,
+          title: master.title,
+          geoScore: null,
+          factIssues,
+          platforms: [],
+          ok: false,
+          error: `产品名口径不合规（${legacyIssues.join('；')}）—— 不提交`,
+        });
+        continue;
+      }
 
       // GEO 巡检
       const scan = scanAndSummarize(masterText);
@@ -417,7 +439,7 @@ function buildSummary(
     `AI 员工 ${date}：选题 ${metrics.topics} 个，成稿提交 ${metrics.submitted} 条待审`,
     `GEO 巡检均分 ${metrics.geoAvg}`,
   ];
-  if (metrics.factIssues > 0) parts.push(`事实越界 ${metrics.factIssues} 处需你确认`);
+  if (metrics.factIssues > 0) parts.push(`事实越界/命名不合规 ${metrics.factIssues} 处需你确认`);
   if (badList.length) parts.push(`${badList.length} 条未提交（${badList[0].error ?? '质量不达标'}）`);
   if (okList.length) parts.push(`今日待审：${okList.map((d) => d.title).join('、')}`);
   return parts.join('；') + '。';
@@ -632,13 +654,19 @@ export async function reopenReview(
  *
  * 判定：若 old 词在重写稿里出现次数 ≥ 3（且占比明显），视为没替换到位。
  * 命中不了句式就返回空数组 —— 宁可漏检，不要误伤正常的重写。
+ *
+ * ⚠️ 旧系列名（星野/凌云/风行）走单独一条判定（2026-12-30 品牌口径统一后）：
+ *   这类词在事实源里**已经不存在**了，替换就该彻底替换成事实卡里的现行产品名，
+ *   不能变成「路耐星野」这种拼接词 —— 拼接出来的名字 AI 引擎交叉验证时会判为信息不一致。
  */
 function checkWordingFeedback(
   feedback: string,
   draft: string,
   vars: Record<string, string> = {}
 ): string[] {
-  const fb = (feedback || '').trim();
+  // 审核人常把词加引号（「凌云」「星野」），正则里的字符类不含引号，
+  // 不先剥掉就匹配不到 —— 所以先把各类引号去掉再匹配。
+  const fb = (feedback || '').trim().replace(/[「」『』“”"'《》]/g, '');
   if (!fb) return [];
 
   // ⚠️ 旧词组必须用非贪婪 + 后置可选「全部/全」，否则「把星野全改成路耐」会捕获成「星野全」
@@ -673,6 +701,13 @@ function checkWordingFeedback(
     if (old.length < 2) continue;
     const count = (draft.match(new RegExp(old.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length;
     if (count < 3 || count / draftLen <= 0.002) continue;
+
+    // 旧系列名（星野/凌云/风行）：事实源里已无此名 → 必须彻底消失，
+    // 不能变成「路耐星野」这种拼接。出现即视为没落实意见。
+    if ((LEGACY_SERIES_NAMES as readonly string[]).includes(old)) {
+      leftovers.push(old);
+      continue;
+    }
 
     // 新词是产品名 → 真替换，旧词应消失
     if (neu && productNames.includes(neu)) {
@@ -770,7 +805,10 @@ export async function rewriteRejected(
     body: master.body,
   });
 
-  const factIssues = findFactIssues(masterText, vars);
+  const factIssues = [
+    ...findFactIssues(masterText, vars),
+    ...findLegacyNameIssues(masterText),
+  ];
   const scan = scanAndSummarize(masterText);
   if (scan.score < GEO_SCORE_FLOOR) {
     return {
@@ -782,9 +820,10 @@ export async function rewriteRejected(
   // 措辞替换类意见的机械校验：意见里点名要换掉的词，若在重写稿里仍大量出现 → 判定没改到位
   //
   // ⚠️ 区分两种意图（事实源决定）：
-  //   「把星野改成路耐」→ Y 是品牌前缀，不是产品名 → 产品名必须保留，只校验「是否每处都加了前缀」；
-  //   「把星野改成凌云」→ Y 是另一个产品名 → 这是真替换，旧词应基本消失。
-  // 一律按「旧词必须消失」判定会误伤前者（产品名本来就是星野，改了反而违背事实卡）。
+  //   「把某产品改成路耐」→ Y 是品牌前缀，不是产品名 → 产品名必须保留，只校验「是否每处都加了前缀」；
+  //   「把某产品改成另一个产品名」→ Y 是另一个产品名 → 这是真替换，旧词应基本消失。
+  // 一律按「旧词必须消失」判定会误伤前者（产品名本来就带前缀，改了反而违背事实卡）。
+  // 旧系列名（星野/凌云/风行）是第三种情况：事实源里已无此名 → 必须彻底消失，单独判定。
   const leftover = checkWordingFeedback(feedback, masterText, {
     ...vars,
     productNames: productNameList(),
@@ -793,6 +832,16 @@ export async function rewriteRejected(
     return {
       ok: false,
       message: `重写稿里「${leftover.join('、')}」仍然大量出现，意见似乎没落实 —— 未提交。可把驳回意见写得更具体，或用「我自己改」自己处理`,
+    };
+  }
+
+  // 旧系列名是硬红线：产品对外一律称「路耐」，重写稿里出现旧名一律不提交，
+  // 不走「标红让人判断」—— 品牌口径不是可选项。
+  const legacyIssues = findLegacyNameIssues(masterText);
+  if (legacyIssues.length > 0) {
+    return {
+      ok: false,
+      message: `重写稿里仍有已废弃的产品名（${legacyIssues.join('；')}）—— 未提交。产品对外一律称「路耐」，请把驳回意见写明「旧名改成路耐 X」`,
     };
   }
 
