@@ -228,7 +228,7 @@ export async function collectCandidates(now = new Date()): Promise<Candidate[]> 
         level: 'warn',
         title: `${platformLabel(it.platform)} 30 分钟内到点：${titleShort}`,
         body: `${fmtBeijing(it.plannedAt)} 应发布，当前状态「${ENTRY_STATUS_META[it.status as EntryStatus]?.label ?? it.status}」。${
-          pendingReview ? '还没审核 —— 先去周视图把它审核通过。' : '发布包已备好，复制后到平台后台发布并回填链接。'
+          pendingReview ? '还没审核 —— 到发布闸门点「审核通过」就能排进待发清单。' : '发布包已备好，复制后到平台后台发布并回填链接。'
         }`,
         link: '/console/publish',
         entryId: it.id,

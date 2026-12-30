@@ -60,6 +60,7 @@ interface ReviewItem {
   factIssues: string[] | null;
   status: string;
   reviewNote: string | null;
+  appliedRefs?: { masterId: string; entryIds: string[] } | null;
   createdAt: string;
 }
 
@@ -218,7 +219,8 @@ export default function AiReviewBoard() {
         <div className="flex items-baseline justify-between">
           <h3 className="text-base font-semibold text-gray-900">待审队列</h3>
           <p className="text-xs text-gray-500">
-            AI 只产出，不发布。点「通过并落库」后进入 M1 排期，发布仍走 M4 发布闸门。
+            AI 只产出，不发布。点「通过并落库」后，平台条目直接进入 M4 发布闸门的待审队列，
+            在闸门点一次「审核通过」即可排进发布流程。
           </p>
         </div>
 
@@ -403,6 +405,25 @@ export default function AiReviewBoard() {
                     </span>
                   )}
                 </p>
+              )}
+
+              {item.status === 'applied' && (
+                <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+                  <p className="text-sm text-emerald-800">
+                    ✓ 已落库：1 个母版 +{' '}
+                    {item.appliedRefs?.entryIds?.length ?? item.payload?.entries?.length ?? 0} 个平台条目，
+                    已进入 M4 发布闸门的「待审」队列。
+                  </p>
+                  <p className="mt-1 text-xs text-emerald-700">
+                    下一步：到发布闸门点一次「审核通过」，条目就排进待发清单；到点前 30 分钟飞书会提醒你。
+                  </p>
+                  <Link
+                    href="/console/publish"
+                    className="mt-2 inline-block text-xs text-emerald-800 underline hover:text-emerald-900"
+                  >
+                    去发布闸门 →
+                  </Link>
+                </div>
               )}
 
               {item.status === 'rejected' && (

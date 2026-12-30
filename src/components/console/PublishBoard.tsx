@@ -66,6 +66,8 @@ export default function PublishBoard() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [pubFor, setPubFor] = useState<{ id: string; url: string } | null>(null);
   const [showAccounts, setShowAccounts] = useState(false);
+  /** 队列筛选：全部 / 待审 / 待处理 / 已发布 —— AI 落库的条目计划时间常在几天后，不筛容易找不到 */
+  const [filter, setFilter] = useState<'all' | 'awaiting' | 'actionable' | 'published'>('all');
   const [accForm, setAccForm] = useState({
     platform: 'douyin',
     label: '',
@@ -109,9 +111,18 @@ export default function PublishBoard() {
   const grouped = useMemo(() => {
     const m = new Map<GateBucket, GateItem[]>();
     for (const b of ORDER) m.set(b, []);
-    gate?.items.forEach((it) => m.get(it.bucket)?.push(it));
+    gate?.items
+      .filter((it) => {
+        if (filter === 'all') return true;
+        if (filter === 'awaiting') return it.status === 'pending_review';
+        if (filter === 'actionable') return (
+          ['approved', 'notified', 'publishing', 'failed'] as string[]
+        ).includes(it.status);
+        return it.status === 'published';
+      })
+      .forEach((it) => m.get(it.bucket)?.push(it));
     return m;
-  }, [gate]);
+  }, [gate, filter]);
 
   async function patchEntry(id: string, payload: Record<string, unknown>, okMsg: string) {
     setBusyId(id);
@@ -236,7 +247,7 @@ export default function PublishBoard() {
             ⏰ 30 分钟内有 {dueSoon.length} 条内容到点
             {dueSoon.some((it) => it.status === 'pending_review') && (
               <span className="ml-2 font-normal text-amber-700">
-                （其中 {dueSoon.filter((it) => it.status === 'pending_review').length} 条还没审核，先到周视图审核通过）
+                （其中 {dueSoon.filter((it) => it.status === 'pending_review').length} 条还没审核，在下面队列点「审核通过」即可）
               </span>
             )}
           </p>
@@ -286,8 +297,9 @@ export default function PublishBoard() {
           </div>
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-gray-100 pt-5 md:grid-cols-4">
+        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-gray-100 pt-5 md:grid-cols-5">
           {[
+            { k: '待审（等审核通过）', v: gate.counts.awaitingReview, danger: false },
             { k: '待处理（该发未发）', v: gate.counts.actionable, danger: gate.counts.overdue > 0 },
             { k: '30 分钟内到点', v: gate.counts.dueSoon, danger: gate.counts.dueSoon > 0 },
             { k: '已过时未发', v: gate.counts.overdue, danger: gate.counts.overdue > 0 },
@@ -301,13 +313,37 @@ export default function PublishBoard() {
             </div>
           ))}
         </div>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <span className="text-xs text-gray-500">队列筛选：</span>
+          {(
+            [
+              { k: 'all', t: '全部' },
+              { k: 'awaiting', t: `待审（${gate.counts.awaitingReview}）` },
+              { k: 'actionable', t: `待处理（${gate.counts.actionable}）` },
+              { k: 'published', t: '已发布' },
+            ] as const
+          ).map((f) => (
+            <button
+              key={f.k}
+              type="button"
+              onClick={() => setFilter(f.k)}
+              className={`rounded-full border px-3.5 py-1.5 text-xs transition-colors ${
+                filter === f.k
+                  ? 'border-gray-900 bg-gray-900 text-white'
+                  : 'border-gray-200 text-gray-700 hover:border-gray-900'
+              }`}
+            >
+              {f.t}
+            </button>
+          ))}
+        </div>
         <p className="mt-3 text-[0.68rem] text-gray-400">
           「待处理」指状态为 已审 / 已提醒 / 发布中 / 失败 的条目；待审条目（{gate.counts.awaitingReview} 条）
-          请先在
+          在下面队列里点「审核通过」就能排进待发清单（也可到
           <Link href="/console/schedule" className="mx-1 underline hover:text-gray-700">
             周视图
           </Link>
-          里审核通过。
+          处理）。
         </p>
       </section>
 
@@ -427,6 +463,13 @@ export default function PublishBoard() {
           生成平台条目，并在周视图里审核通过后就会出现在这里。
         </section>
       )}
+
+      {gate.items.length > 0 &&
+        ORDER.every((b) => (grouped.get(b) ?? []).length === 0) && (
+          <section className="rounded-xl border border-dashed border-gray-200 bg-white px-6 py-10 text-center text-sm text-gray-400">
+            当前筛选下没有条目。切回「全部」看看其他状态的内容。
+          </section>
+        )}
 
       {ORDER.map((b) => {
         const list = grouped.get(b) ?? [];

@@ -473,6 +473,14 @@ async function notifyBoss(date: string, summary: string, submitted: number): Pro
  * 审核通过 → 落正式内容库（母版 + 平台条目 + 排期）
  *
  * 只有 BOSS 在审核台点「通过」才走这里。AI 自己绝不调用。
+ *
+ * 落库后平台条目的状态直接写 `pending_review`（待审），不是 `draft`（草稿）：
+ *   - `draft` 不在 M4 发布闸门的 GATE_STATUSES 里，落下去等于躺在工坊里没人看得见；
+ *   - `pending_review` 会立刻出现在 /console/publish 的闸门队列与「待审条目」计数里，
+ *     运营在闸门上点一次「审核通过」即可进入发布队列，
+ *     不必再回 M2 工坊手工点一次「提交待审」。
+ * 换句话说：审核台这一关管「内容写得好不好」，发布闸门这一关管「什么时候发、发不发」，
+ * 两关都留着，只是不让人多跑一趟。
  */
 export async function applyApprovedReview(
   itemId: string,
@@ -552,9 +560,11 @@ export async function applyApprovedReview(
           hashtags: e.hashtags,
           mediaIds: [],
           couponTier: 'none',
-          status: 'draft',
+          // 直接进「待审」：M4 发布闸门的 GATE_STATUSES 含 pending_review，
+          // 落库即进闸门队列，不用再回工坊手工点「提交待审」。
+          status: 'pending_review',
           plannedAt: e.plannedAt,
-          notes: `AI 员工产出 · 待审通过 · ${item.sourceNote ?? ''}`.slice(0, 500),
+          notes: `AI 员工产出 · 已过审核台，等发布闸门审核 · ${item.sourceNote ?? ''}`.slice(0, 500),
           ownerId: actor.id,
         })
         .returning();
@@ -574,7 +584,7 @@ export async function applyApprovedReview(
 
     return {
       ok: true,
-      message: `已落库：1 个母版 + ${entryIds.length} 个平台条目`,
+      message: `已落库：1 个母版 + ${entryIds.length} 个平台条目（已进入 M4 发布闸门待审）`,
       masterId: master.id,
       entryIds,
     };
