@@ -147,7 +147,10 @@ export function findFactIssues(
 
   const issues: string[] = [];
   const src = text || '';
-  const re = /(-?\d[\d,，]*(?:\.\d+)?)\s*(mm|cm|m²|㎡|g\/m²|g|kg|℃|°C|元|块|%|％|年|个月|天|小时|款|档|层|人|家|个|条|万|件|次|倍)/g;
+  // ⚠️ 必须复用 QUANTITY_RE，不能另写一份：
+  //   之前这里曾用一份「简化版」正则，丢了负向前瞻（家(?!庭|属|长|常|乡|电) 等），
+  //   于是「999 家庭年卡」被判成「999家」→ 误报。两份正则各自演化必然出这种错。
+  const re = new RegExp(QUANTITY_RE.source, 'g');
   let m: RegExpExecArray | null;
   const generic = new Set(['个月', '天', '小时', '次', '倍', '家', '个', '条', '块', '款', '层', '人', '件']);
   while ((m = re.exec(src)) !== null) {
