@@ -45,10 +45,17 @@ export function extractQuantities(text: string): string[] {
   let m: RegExpExecArray | null;
   QUANTITY_RE.lastIndex = 0;
   while ((m = QUANTITY_RE.exec(src)) !== null) {
-    const num = normalizeNumber(m[1]);
+    // 全角逗号是句子分隔符，不是千分位 —— 见 findFactIssues 里的同款说明
+    const segs = m[1].includes('，')
+      ? m[1].split('，').filter((s) => s.trim().length > 0)
+      : [m[1]];
     const unit = m[2];
-    if (!num || num === '-') continue;
-    out.add(`${num}${unit}`);
+    for (let i = 0; i < segs.length; i += 1) {
+      const num = normalizeNumber(segs[i]);
+      const segUnit = i === segs.length - 1 ? unit : '';
+      if (!num || num === '-') continue;
+      out.add(`${num}${segUnit}`);
+    }
   }
   return [...out];
 }
@@ -144,17 +151,28 @@ export function findFactIssues(
   let m: RegExpExecArray | null;
   const generic = new Set(['个月', '天', '小时', '次', '倍', '家', '个', '条', '块', '款', '层', '人', '件']);
   while ((m = re.exec(src)) !== null) {
-    const num = normalizeNumber(m[1]);
+    // ⚠️ 全角逗号「，」是句子分隔符，不是千分位：
+    //   「创立于 2018，2026 年完成品牌升级」里 2018 与 2026 是两个独立数字，
+    //   若当成千分位拼成「20182026」再比白名单 → 必然误报（2026 本身是合法事实）。
+    //   半角逗号「,」才是千分位（1,000），保持原有的整体处理。
+    const segs = m[1].includes('，')
+      ? m[1].split('，').filter((s) => s.trim().length > 0)
+      : [m[1]];
     const unit = m[2];
-    if (!num || num === '-') continue;
-    const bare = num.replace(/^-/, '');
-    if (allowed.has(num) || allowed.has(bare)) continue;
-    // 泛用计数词 + 小数字 → 视为正常表述
-    if (generic.has(unit)) {
-      const n = Number(bare);
-      if (Number.isFinite(n) && n >= 1 && n <= 12) continue;
+    for (let i = 0; i < segs.length; i += 1) {
+      const num = normalizeNumber(segs[i]);
+      // 只有最后一段带单位（「2026年」）；前面的段（「2018」）是裸数字，不构成量纲声明
+      const segUnit = i === segs.length - 1 ? unit : '';
+      if (!num || num === '-') continue;
+      const bare = num.replace(/^-/, '');
+      if (allowed.has(num) || allowed.has(bare)) continue;
+      // 泛用计数词 + 小数字 → 视为正常表述
+      if (generic.has(segUnit)) {
+        const n = Number(bare);
+        if (Number.isFinite(n) && n >= 1 && n <= 12) continue;
+      }
+      issues.push(`${num}${segUnit}`);
     }
-    issues.push(`${num}${unit}`);
   }
   return [...new Set(issues)];
 }
